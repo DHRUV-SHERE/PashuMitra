@@ -1,42 +1,24 @@
 version: 2
 
-# Weekly dependency updates for the three apps.
-# Major-version bumps are ignored on purpose: they can contain breaking changes (e.g. mongoose, bcrypt,
-# nodemailer, eslint) and should be done deliberately, one at a time, not by an automated PR.
-# Minor and patch updates are grouped into a single PR per app so they are easy to review (CI must pass).
+# ONE weekly dependency pull request for the whole repo.
+# - `directories` lets a single update entry cover all three apps, and the single group below puts every
+#   minor/patch update from all of them into one PR (so there is one thing to review, test and merge).
+# - Major-version bumps are ignored on purpose: they can contain breaking changes (e.g. mongoose, bcrypt,
+#   nodemailer, eslint) and should be done deliberately, one at a time, not by an automated PR.
+# Security updates for vulnerable dependencies are separate (GitHub Dependabot security updates setting).
 updates:
   - package-ecosystem: npm
-    directory: /pashumitra_backend
+    directories:
+      - /pashumitra_backend
+      - /pashumitra_frontend
+      - /admin-panel
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-
-  - package-ecosystem: npm
-    directory: /pashumitra_frontend
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-
-  - package-ecosystem: npm
-    directory: /admin-panel
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    groups:
-      minor-and-patch:
+      all-minor-and-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
