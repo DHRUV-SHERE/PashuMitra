@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { useState, useEffect } from "react";
@@ -38,7 +39,7 @@ export default function AdminMedicineVerification() {
   const fetchMedicines = async () => {
     try {
       setLoading(true);
-      let url = "http://localhost:5000/api/admin/communitymedicines";
+      let url = `${API_BASE_URL}/api/admin/communitymedicines`;
 
       if (filter === "pending") {
         url += "?verified=false";
@@ -68,7 +69,7 @@ export default function AdminMedicineVerification() {
     try {
       setActionLoading(medicineId);
       await axios.patch(
-        `http://localhost:5000/api/admin/communitymedicines/${medicineId}/verify`
+        `${API_BASE_URL}/api/admin/communitymedicines/${medicineId}/verify`
       );
 
       // Update local state
@@ -94,7 +95,7 @@ export default function AdminMedicineVerification() {
     try {
       setActionLoading(medicineId);
       await axios.delete(
-        `http://localhost:5000/api/admin/communitymedicines/${medicineId}`
+        `${API_BASE_URL}/api/admin/communitymedicines/${medicineId}`
       );
 
       // Update local state
@@ -121,14 +122,14 @@ export default function AdminMedicineVerification() {
   const getStatusBadge = (medicine) => {
     if (medicine.verifiedByAdmin) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-green-50 text-green-800 border-green-200">
           <CheckCircle className="w-3 h-3 mr-1" />
           Verified
         </span>
       );
     } else {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-amber-50 text-amber-800 border-amber-200">
           <Clock className="w-3 h-3 mr-1" />
           Pending
         </span>
@@ -158,14 +159,14 @@ export default function AdminMedicineVerification() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="space-y-0">
       {/* Stats and Filters */}
-      <div className=" mx-auto px-4 py-6">
+      <div className="mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-          <div className="bg-white rounded-lg shadow-sm  p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <Clock className="h-8 w-8 text-yellow-500" />
+                <Clock className="h-8 w-8 text-amber-500" />
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-500">
@@ -178,7 +179,7 @@ export default function AdminMedicineVerification() {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm  p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <CheckCircle className="h-8 w-8 text-green-500" />
@@ -192,7 +193,7 @@ export default function AdminMedicineVerification() {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <Package className="h-8 w-8 text-blue-500" />
@@ -208,7 +209,7 @@ export default function AdminMedicineVerification() {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <Building className="h-8 w-8 text-purple-500" />
@@ -226,7 +227,7 @@ export default function AdminMedicineVerification() {
         </div>
 
         {/* Filters and Search */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex items-center space-x-2">
@@ -276,14 +277,13 @@ export default function AdminMedicineVerification() {
                 placeholder="Search medicines..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" aria-label="Search medicines"/>
             </div>
           </div>
         </div>
 
         {/* Medicines Table */}
-        <div className="bg-white rounded-lg shadow-sm  overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           {loading ? (
             <div className="flex justify-center items-center py-12">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -305,32 +305,29 @@ export default function AdminMedicineVerification() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                       Medicine Details
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                       Organization
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                       Quantity & Expiry
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                       Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {filteredMedicines.map((medicine) => (
-                    <motion.tr
+                    <tr
                       key={medicine._id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="hover:bg-gray-50 transition-colors"
-                    >
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className="flex-shrink-0 h-10 w-10 bg-blue-50 rounded-lg flex items-center justify-center">
                             <Package className="h-5 w-5 text-blue-600" />
@@ -354,7 +351,7 @@ export default function AdminMedicineVerification() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <div className="text-sm text-gray-900">
                           {medicine.organizationName}
                         </div>
@@ -377,7 +374,7 @@ export default function AdminMedicineVerification() {
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <div className="text-sm text-gray-900">
                           <strong>{medicine.quantity}</strong> units
                         </div>
@@ -391,10 +388,10 @@ export default function AdminMedicineVerification() {
                           Max {medicine.distributionLimit} per farmer
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         {getStatusBadge(medicine)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td className="px-4 py-3 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => openModal(medicine)}
@@ -433,7 +430,7 @@ export default function AdminMedicineVerification() {
                           </button>
                         </div>
                       </td>
-                    </motion.tr>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -445,22 +442,24 @@ export default function AdminMedicineVerification() {
       {/* Medicine Details Modal */}
       <AnimatePresence>
         {showModal && selectedMedicine && (
-          <div className="fixed inset-0 bg-white/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              role="dialog" aria-modal="true" aria-label="Medicine details"
+              className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             >
               <div className="p-6">
                 {/* Header */}
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-gray-900">
+                  <h2 className="text-xl font-semibold text-gray-900">
                     Medicine Details
                   </h2>
                   <button
                     onClick={closeModal}
-                    className="text-gray-400 hover:text-gray-600 transition-colors"
+                    aria-label="Close"
+                    className="text-gray-500 hover:text-gray-700 transition-colors"
                   >
                     <XCircle className="w-6 h-6" />
                   </button>

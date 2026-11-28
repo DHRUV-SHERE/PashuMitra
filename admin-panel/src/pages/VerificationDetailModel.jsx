@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -26,7 +27,7 @@ const VerificationDetailsModal = ({
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [loading, setLoading] = useState(false);
-  const BASE_URL = "http://localhost:5000";
+  const BASE_URL = API_BASE_URL;
 
   if (!verification) return null;
 
@@ -243,20 +244,21 @@ const VerificationDetailsModal = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-white/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
             onClick={onClose}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
+              role="dialog" aria-modal="true" aria-label="Verification details"
               className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-gray-200">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">
+                  <h2 className="text-xl font-semibold text-gray-900">
                     Verification Details -{" "}
                     {verification.fullName || verification.user?.email}
                   </h2>
@@ -266,8 +268,8 @@ const VerificationDetailsModal = ({
                 </div>
                 <button
                   onClick={onClose}
-                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                >
+                  aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                 aria-label="Close">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -409,7 +411,7 @@ const VerificationDetailsModal = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-60"
+              className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-60"
               onClick={() => setShowDocumentViewer(false)}
             >
               <motion.div
@@ -425,7 +427,7 @@ const VerificationDetailsModal = ({
                   </h3>
                   <button
                     onClick={() => setShowDocumentViewer(false)}
-                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                    aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -455,7 +457,7 @@ const VerificationDetailsModal = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-60"
+              className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-60"
               onClick={() => setShowApproveModal(false)}
             >
               <motion.div
@@ -496,7 +498,7 @@ const VerificationDetailsModal = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-60"
+              className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-60"
               onClick={() => setShowRejectModal(false)}
             >
               <motion.div
@@ -512,7 +514,7 @@ const VerificationDetailsModal = ({
                   </h3>
                   <button
                     onClick={() => setShowRejectModal(false)}
-                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                    aria-label="Close" className="p-1 hover:bg-gray-100 rounded transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -525,8 +527,7 @@ const VerificationDetailsModal = ({
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="Enter rejection reason..."
-                  className="w-full p-3 border-2 border-blue-200 rounded-lg focus:border-blue-500 focus:outline-none resize-none h-24 mb-4"
-                />
+                  className="w-full p-3 border-2 border-blue-200 rounded-lg focus:border-blue-500 focus:outline-none resize-none h-24 mb-4" aria-label="Enter rejection reason"/>
                 <div className="flex gap-3">
                   <button
                     onClick={() => setShowRejectModal(false)}

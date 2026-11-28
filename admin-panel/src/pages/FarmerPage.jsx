@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { motion } from "framer-motion";
@@ -14,12 +15,12 @@ const FarmersPage = () => {
   ]);
   const [farmers, setFarmers] = useState([]);
 
-  // ✅ Fetch farmers from API
+  // Fetch farmers from API
   useEffect(() => {
     const fetchFarmers = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:5000/api/admin/users/Farmer"
+          `${API_BASE_URL}/api/admin/users/Farmer`
         );
         setFarmers(res.data);
 
@@ -47,14 +48,14 @@ const FarmersPage = () => {
 
   const getStatusBadge = (status, color) => {
     const colorClasses = {
-      green: "bg-green-100 text-green-800 border-green-200",
-      orange: "bg-orange-100 text-orange-800 border-orange-200",
-      gray: "bg-gray-100 text-gray-800 border-gray-200",
+      green: "bg-green-50 text-green-800 border-green-200",
+      orange: "bg-amber-50 text-amber-800 border-amber-200",
+      gray: "bg-gray-50 text-gray-800 border-gray-200",
     };
 
     return (
       <span
-        className={`inline-flex px-2 py-1 rounded-full text-xs font-medium border ${colorClasses[color]}`}
+        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClasses[color]}`}
       >
         {status}
       </span>
@@ -63,14 +64,14 @@ const FarmersPage = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
     >
       {/* Page Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-2xl font-semibold text-gray-900 mb-2">
             Veterinary Farmers
           </h1>
           <p className="text-gray-600">
@@ -100,15 +101,15 @@ const FarmersPage = () => {
         {statsCards.map((card, index) => (
           <motion.div
             key={index}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2}}
             className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm"
           >
             <h3 className="text-sm font-medium text-gray-600 mb-1">
               {card.title}
             </h3>
-            <p className="text-3xl font-bold text-gray-900">{card.value}</p>
+            <p className="text-2xl font-semibold text-gray-900">{card.value}</p>
           </motion.div>
         ))}
       </div>
@@ -120,16 +121,15 @@ const FarmersPage = () => {
           <input
             type="text"
             placeholder="Search farmers..."
-            className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
+            className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" aria-label="Search farmers"/>
         </div>
       </div>
 
       {/* Farmers Table */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2}}
         className="bg-white rounded-xl border border-gray-200 shadow-sm"
       >
         <div className="p-6 border-b border-gray-200">
@@ -137,64 +137,65 @@ const FarmersPage = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full text-sm">
             <thead className="bg-gray-50">
               <tr>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   ID
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Name
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Contact
                 </th>
 
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Address
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Village
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   City
                 </th>
 
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   State
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Pin Code
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Joined
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Verification
                 </th>
 
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody>
-              {farmers.map((farmer, index) => {
+              {farmers.length === 0 && (
+                <tr>
+                  <td colSpan={11} className="py-10 px-4 text-center text-sm text-gray-500">No farmers to show.</td>
+                </tr>
+              )}
+              {farmers.map((farmer) => {
                 const profile = farmer.farmerProfile || {};
                 return (
-                  <motion.tr
+                  <tr
                     key={farmer.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: index * 0.1 }}
-                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="py-4 px-6">
+                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td className="py-3 px-4">
                       <div className="font-medium text-gray-900">
                         {farmer.id}{" "}
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       <div className="font-medium text-gray-900">
                         {profile.fullName || farmer.email}
                       </div>
@@ -202,29 +203,29 @@ const FarmersPage = () => {
                         {farmer.email}
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-gray-600">{farmer.phone}</td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">{farmer.phone}</td>
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.address}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.village}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">{profile.city}</td>
-                    <td className="py-4 px-6 text-gray-600">{profile.state}</td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">{profile.city}</td>
+                    <td className="py-3 px-4 text-gray-600">{profile.state}</td>
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.pincode}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {new Date(farmer.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       {farmer.isVerified
                         ? getStatusBadge("Verified", "green")
                         : farmer.verificationStatus === "pending"
                         ? getStatusBadge("Pending", "orange")
                         : getStatusBadge("Not Verified", "gray")}
                     </td>
-                    <td className="py-4 px-6 flex gap-2">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <button
                         onClick={async () => {
                           if (
@@ -236,7 +237,7 @@ const FarmersPage = () => {
                           ) {
                             try {
                               await axios.delete(
-                                `http://localhost:5000/api/admin/user/${farmer.id}`
+                                `${API_BASE_URL}/api/admin/user/${farmer.id}`
                               );
                               setFarmers((prev) =>
                                 prev.filter((f) => f.id !== farmer.id)
@@ -248,12 +249,12 @@ const FarmersPage = () => {
                             }
                           }
                         }}
-                        className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                        className="px-3 py-1.5 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                       >
                         Delete
                       </button>
                     </td>
-                  </motion.tr>
+                  </tr>
                 );
               })}
             </tbody>

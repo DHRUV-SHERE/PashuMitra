@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { motion } from "framer-motion";
@@ -22,7 +23,7 @@ const VerificationsPage = () => {
   const fetchVerifications = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:5000/api/admin/verification"
+        `${API_BASE_URL}/api/admin/verification`
       );
       console.log("API response:", res.data);
 
@@ -72,14 +73,14 @@ const VerificationsPage = () => {
 
   const getStatusBadge = (status) => {
     const colorClasses = {
-      pending: "bg-orange-100 text-orange-800 border-orange-200",
-      approved: "bg-green-100 text-green-800 border-green-200",
-      rejected: "bg-red-100 text-red-800 border-red-200",
+      pending: "bg-amber-50 text-amber-800 border-amber-200",
+      approved: "bg-green-50 text-green-800 border-green-200",
+      rejected: "bg-red-50 text-red-800 border-red-200",
     };
 
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${colorClasses[status]}`}
+        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClasses[status]}`}
       >
         {getStatusIcon(status)}
         {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -107,14 +108,14 @@ const VerificationsPage = () => {
   return (
     <>
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
       >
         {/* Page Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            <h1 className="text-2xl font-semibold text-gray-900 mb-2">
               Verifications
             </h1>
             <p className="text-gray-600">
@@ -135,15 +136,15 @@ const VerificationsPage = () => {
           {statsCards.map((card, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2}}
               className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm"
             >
               <h3 className="text-sm font-medium text-gray-600 mb-1">
                 {card.title}
               </h3>
-              <p className="text-3xl font-bold text-gray-900">{card.value}</p>
+              <p className="text-2xl font-semibold text-gray-900">{card.value}</p>
             </motion.div>
           ))}
         </div>
@@ -155,16 +156,15 @@ const VerificationsPage = () => {
             <input
               type="text"
               placeholder="Search verifications..."
-              className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+              className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" aria-label="Search verifications"/>
           </div>
         </div>
 
         {/* Verification Requests Table */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2}}
           className="bg-white rounded-xl border border-gray-200 shadow-sm"
         >
           <div className="p-6 border-b border-gray-200">
@@ -174,42 +174,43 @@ const VerificationsPage = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     User Details
                   </th>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     Role
                   </th>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     Contact
                   </th>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     Documents
                   </th>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     Submitted
                   </th>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     Status
                   </th>
-                  <th className="text-left py-3 px-6 font-medium text-gray-600">
+                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {verifications.map((verification, index) => (
-                  <motion.tr
+              {verifications.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-10 px-4 text-center text-sm text-gray-500">No verification requests to show.</td>
+                </tr>
+              )}
+                {verifications.map((verification) => (
+                  <tr
                     key={verification._id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: index * 0.1 }}
-                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="py-4 px-6">
+                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td className="py-3 px-4">
                       <div>
                         <div className="font-medium text-gray-900">
                           {verification.fullName ||
@@ -221,23 +222,23 @@ const VerificationsPage = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {verification.user?.role}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {verification.user?.phone || "N/A"}
                     </td>
 
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {verification.verificationDocument ? "1 doc" : "No docs"}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {new Date(verification.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       {getStatusBadge(verification.verificationStatus)}
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       <button
                         onClick={() => handleViewVerification(verification)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-blue-50 border border-transparent hover:border-blue-600 rounded-lg transition-colors"
@@ -246,7 +247,7 @@ const VerificationsPage = () => {
                         View
                       </button>
                     </td>
-                  </motion.tr>
+                  </tr>
                 ))}
               </tbody>
             </table>

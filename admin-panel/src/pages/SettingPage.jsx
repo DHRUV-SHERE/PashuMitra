@@ -1,3 +1,4 @@
+import { API_BASE_URL, apiFetch } from "../config/api";
 "use client"
 
 import { useState } from "react"
@@ -61,7 +62,7 @@ const SettingsPage = () => {
     }
 
     try {
-      const res = await fetch("http://localhost:5000/api/admin/auth/create", {
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/auth/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: newAdminEmail, password: newAdminPassword }),
@@ -84,7 +85,7 @@ const SettingsPage = () => {
 
   const fetchAdmins = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/admin/auth/list")
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/auth/list`)
       const data = await res.json()
       if (data.success) {
         setAdmins(data.admins)
@@ -96,7 +97,7 @@ const SettingsPage = () => {
 
   const handleRemoveAdmin = async (email) => {
     try {
-      const res = await fetch("http://localhost:5000/api/admin/auth/remove", {
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/auth/remove`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -115,10 +116,10 @@ const SettingsPage = () => {
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Settings</h1>
+        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Settings</h1>
         <p className="text-gray-600">Manage your admin panel preferences and configurations</p>
       </div>
 
@@ -127,11 +128,10 @@ const SettingsPage = () => {
         {settingsSections.map((section, index) => (
           <motion.div
             key={index}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-            whileHover={{ y: -4 }}
-            className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all p-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2}}
+            className="bg-white rounded-xl border border-gray-200 shadow-sm p-6"
           >
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -144,7 +144,7 @@ const SettingsPage = () => {
                   onClick={() => handleSettingAction(section.title)}
                   className="text-blue-600 hover:text-blue-700 font-medium text-sm transition-colors"
                 >
-                  {section.action} →
+                  {section.action}
                 </button>
               </div>
             </div>
@@ -154,9 +154,9 @@ const SettingsPage = () => {
 
       {/* Quick Actions */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2}}
         className="mt-8 bg-white rounded-xl border border-gray-200 shadow-sm p-6"
       >
         <h2 className="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
@@ -190,10 +190,10 @@ const SettingsPage = () => {
 
       {/* Admin Management Modal */}
       {showAdminModal && (
-  <div className="fixed inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm z-50">
-    <div className="bg-white rounded-xl shadow-lg w-full max-w-lg p-6 relative">
+  <div className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 p-4" onClick={() => setShowAdminModal(false)}>
+    <div role="dialog" aria-modal="true" aria-label="Manage admins" onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl shadow-lg w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 relative">
       <button
-        className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+        aria-label="Close" className="absolute top-3 right-3 p-1 rounded text-gray-500 hover:text-gray-700 hover:bg-gray-100"
         onClick={() => setShowAdminModal(false)}
       >
         <X className="w-5 h-5" />
@@ -229,8 +229,8 @@ const SettingsPage = () => {
               <li key={index} className="flex items-center justify-between py-2">
                 <span className="text-gray-800">{admin.email}</span>
                 <button
-                  onClick={() => handleRemoveAdmin(admin.email)}
-                  className="text-red-600 hover:text-red-700 flex items-center gap-1"
+                  onClick={() => { if (window.confirm(`Remove admin ${admin.email}?`)) handleRemoveAdmin(admin.email) }}
+                  className="text-red-600 hover:text-red-700 flex items-center gap-1 text-sm font-medium"
                 >
                   <Trash2 className="w-4 h-4" /> Remove
                 </button>
@@ -245,18 +245,16 @@ const SettingsPage = () => {
             placeholder="Admin email"
             value={newAdminEmail}
             onChange={(e) => setNewAdminEmail(e.target.value)}
-            className="p-2 border border-gray-300 rounded-md"
-          />
+            className="px-3 py-2 border border-gray-300 rounded-lg" aria-label="Admin email"/>
           <input
             type="password"
             placeholder="Password"
             value={newAdminPassword}
             onChange={(e) => setNewAdminPassword(e.target.value)}
-            className="p-2 border border-gray-300 rounded-md"
-          />
+            className="px-3 py-2 border border-gray-300 rounded-lg" aria-label="Password"/>
           <button
             onClick={handleCreateAdmin}
-            className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
           >
             Create Admin
           </button>

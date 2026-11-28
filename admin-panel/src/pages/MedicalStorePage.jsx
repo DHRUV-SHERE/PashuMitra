@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { motion } from "framer-motion";
@@ -14,12 +15,12 @@ const MedicalStoresPage = () => {
   ]);
   const [stores, setStores] = useState([]);
 
-  // ✅ Fetch medical stores from API
+  // Fetch medical stores from API
   useEffect(() => {
     const fetchStores = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:5000/api/admin/users/MedicalStore"
+          `${API_BASE_URL}/api/admin/users/MedicalStore`
         );
         setStores(res.data);
 
@@ -46,14 +47,14 @@ const MedicalStoresPage = () => {
 
   const getStatusBadge = (status, color) => {
     const colorClasses = {
-      green: "bg-green-100 text-green-800 border-green-200",
-      orange: "bg-orange-100 text-orange-800 border-orange-200",
-      gray: "bg-gray-100 text-gray-800 border-gray-200",
+      green: "bg-green-50 text-green-800 border-green-200",
+      orange: "bg-amber-50 text-amber-800 border-amber-200",
+      gray: "bg-gray-50 text-gray-800 border-gray-200",
     };
 
     return (
       <span
-        className={`inline-flex px-2 py-1 rounded-full text-xs font-medium border ${colorClasses[color]}`}
+        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClasses[color]}`}
       >
         {status}
       </span>
@@ -64,7 +65,7 @@ const MedicalStoresPage = () => {
     if (confirm(`Are you sure you want to delete ${storeName}?`)) {
       try {
         await axios.delete(
-          `http://localhost:5000/api/admin/user/${storeId}`
+          `${API_BASE_URL}/api/admin/user/${storeId}`
         );
         setStores((prev) => prev.filter((store) => store.id !== storeId));
         toast.success("Medical store deleted successfully");
@@ -77,14 +78,14 @@ const MedicalStoresPage = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
     >
       {/* Page Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-2xl font-semibold text-gray-900 mb-2">
             Medical Stores
           </h1>
           <p className="text-gray-600">
@@ -114,15 +115,15 @@ const MedicalStoresPage = () => {
         {statsCards.map((card, index) => (
           <motion.div
             key={index}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2}}
             className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm"
           >
             <h3 className="text-sm font-medium text-gray-600 mb-1">
               {card.title}
             </h3>
-            <p className="text-3xl font-bold text-gray-900">{card.value}</p>
+            <p className="text-2xl font-semibold text-gray-900">{card.value}</p>
           </motion.div>
         ))}
       </div>
@@ -134,16 +135,15 @@ const MedicalStoresPage = () => {
           <input
             type="text"
             placeholder="Search medical stores..."
-            className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
+            className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" aria-label="Search medical stores"/>
         </div>
       </div>
 
       {/* Medical Stores Table */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2}}
         className="bg-white rounded-xl border border-gray-200 shadow-sm"
       >
         <div className="p-6 border-b border-gray-200">
@@ -153,58 +153,59 @@ const MedicalStoresPage = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full text-sm">
             <thead className="bg-gray-50">
               <tr>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   ID
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Store Name
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Contact
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Owner
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Specialization
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Location
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Established
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Joined
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Verification
                 </th>
-                <th className="text-left py-3 px-6 font-medium text-gray-600">
+                <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody>
-              {stores.map((store, index) => {
+              {stores.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="py-10 px-4 text-center text-sm text-gray-500">No medical stores to show.</td>
+                </tr>
+              )}
+              {stores.map((store) => {
                 const profile = store.storeProfile || {};
                 return (
-                  <motion.tr
+                  <tr
                     key={store.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: index * 0.1 }}
-                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="py-4 px-6">
+                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td className="py-3 px-4">
                       <div className="font-medium text-gray-900">
                         {store.id}
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       <div>
                         <div className="font-medium text-gray-900">
                           {profile.storeName || store.email}
@@ -214,7 +215,7 @@ const MedicalStoresPage = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       <div>
                         <div className="text-gray-900">{store.phone}</div>
                         <div className="text-sm text-gray-500">
@@ -222,43 +223,43 @@ const MedicalStoresPage = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.ownerName}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.specialization}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.address}, {profile.city}, {profile.state} - {profile.pincode}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {profile.established ? new Date(profile.established).toLocaleDateString() : 'N/A'}
                     </td>
-                    <td className="py-4 px-6 text-gray-600">
+                    <td className="py-3 px-4 text-gray-600">
                       {new Date(store.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 px-4">
                       {store.isVerified
                         ? getStatusBadge("Verified", "green")
                         : store.verificationStatus === "pending"
                         ? getStatusBadge("Pending", "orange")
                         : getStatusBadge("Not Verified", "gray")}
                     </td>
-                    <td className="py-4 px-6 flex gap-2">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <button
                         onClick={() => handleDeleteStore(store.id, profile.storeName || store.email)}
-                        className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                        className="px-3 py-1.5 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                       >
                         Delete
                       </button>
                       <button
-                        onClick={() => toast.success(`Actions for ${profile.storeName || store.email}`)}
+                        aria-label="More actions" onClick={() => toast.success(`Actions for ${profile.storeName || store.email}`)}
                         className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                       >
                         <MoreHorizontal className="w-4 h-4 text-gray-600" />
                       </button>
                     </td>
-                  </motion.tr>
+                  </tr>
                 );
               })}
             </tbody>

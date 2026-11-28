@@ -1,3 +1,4 @@
+import { API_BASE_URL, apiFetch } from "../config/api";
 // components/Admin/AdminOrders.jsx
 import React, { useState, useEffect } from 'react';
 import {
@@ -23,26 +24,26 @@ const AdminOrders = () => {
   const [stats, setStats] = useState({});
 
   const statusColors = {
-    pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-    approved: 'bg-blue-100 text-blue-800 border-blue-200',
-    completed: 'bg-green-100 text-green-800 border-green-200',
-    rejected: 'bg-red-100 text-red-800 border-red-200',
-    cancelled: 'bg-gray-100 text-gray-800 border-gray-200',
-    transferred: 'bg-purple-100 text-purple-800 border-purple-200'
+    pending: 'bg-amber-50 text-amber-800 border-amber-200',
+    approved: 'bg-blue-50 text-blue-800 border-blue-200',
+    completed: 'bg-green-50 text-green-800 border-green-200',
+    rejected: 'bg-red-50 text-red-800 border-red-200',
+    cancelled: 'bg-gray-100 text-gray-700 border-gray-200',
+    transferred: 'bg-slate-100 text-slate-700 border-slate-200'
   };
 
   const typeColors = {
-    community: 'bg-blue-100 text-blue-800 border-blue-200',
-    regular: 'bg-purple-100 text-purple-800 border-purple-200'
+    community: 'bg-blue-50 text-blue-800 border-blue-200',
+    regular: 'bg-gray-100 text-gray-700 border-gray-200'
   };
 
-  const API_BASE = 'http://localhost:5000/api/admin/orders';
+  const API_BASE = `${API_BASE_URL}/api/admin/orders`;
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
       const queryParams = new URLSearchParams(filters);
-      const response = await fetch(`${API_BASE}/orders?${queryParams}`);
+      const response = await apiFetch(`${API_BASE}/orders?${queryParams}`);
       const result = await response.json();
       
       if (result.success) {
@@ -58,7 +59,7 @@ const AdminOrders = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_BASE}/stats`);
+      const response = await apiFetch(`${API_BASE}/stats`);
       const result = await response.json();
       
       if (result.success) {
@@ -92,7 +93,7 @@ const handleExport = async (format) => {
       endDate: filters.endDate || ''
     });
     
-    const response = await fetch(`${API_BASE}/export/${format}?${queryParams}`);
+    const response = await apiFetch(`${API_BASE}/export/${format}?${queryParams}`);
     
     if (!response.ok) {
       throw new Error('Export failed');
@@ -122,31 +123,30 @@ const handleExport = async (format) => {
 };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div>
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-            <Package className="w-8 h-8" />
+          <h1 className="text-2xl font-semibold text-gray-900 flex items-center gap-2">
+            <Package className="w-6 h-6" />
             Medicine Orders Management
           </h1>
           <p className="text-gray-600 mt-1">Manage and monitor all medicine orders</p>
         </div>
-        // In your component's JSX
 <div className="flex flex-wrap gap-2">
   <button
     onClick={() => handleExport('pdf')}
-    className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+    className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
   >
     <FileText className="w-4 h-4" />
     Export PDF
   </button>
   <button
     onClick={() => handleExport('excel')}
-    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+    className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
   >
     <Download className="w-4 h-4" />
-    Export Excel (.xlsx)
+    Export Excel
   </button>
 </div>
       </div>
@@ -157,7 +157,7 @@ const handleExport = async (format) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Orders</p>
-              <p className="text-3xl font-bold text-gray-900 mt-2">
+              <p className="text-2xl font-semibold text-gray-900 mt-2">
                 {stats.overall?.totalOrders || 0}
               </p>
             </div>
@@ -169,7 +169,7 @@ const handleExport = async (format) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Community Orders</p>
-              <p className="text-3xl font-bold text-gray-900 mt-2">
+              <p className="text-2xl font-semibold text-gray-900 mt-2">
                 {stats.community?.total || 0}
               </p>
             </div>
@@ -181,11 +181,11 @@ const handleExport = async (format) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Regular Orders</p>
-              <p className="text-3xl font-bold text-gray-900 mt-2">
+              <p className="text-2xl font-semibold text-gray-900 mt-2">
                 {stats.regular?.total || 0}
               </p>
             </div>
-            <Users className="w-8 h-8 text-purple-600" />
+            <Users className="w-8 h-8 text-blue-600" />
           </div>
         </div>
 
@@ -193,7 +193,7 @@ const handleExport = async (format) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Revenue</p>
-              <p className="text-3xl font-bold text-gray-900 mt-2 flex items-center">
+              <p className="text-2xl font-semibold text-gray-900 mt-2 flex items-center">
                 <IndianRupee className="w-5 h-5 mr-1" />
                 {stats.overall?.totalRevenue || 0}
               </p>
@@ -216,7 +216,7 @@ const handleExport = async (format) => {
             </label>
             <select
               value={filters.type}
-              onChange={(e) => handleFilterChange('type', e.target.value)}
+              aria-label="Order type" onChange={(e) => handleFilterChange('type', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="all">All Orders</option>
@@ -231,7 +231,7 @@ const handleExport = async (format) => {
             </label>
             <select
               value={filters.status}
-              onChange={(e) => handleFilterChange('status', e.target.value)}
+              aria-label="Status" onChange={(e) => handleFilterChange('status', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">All Status</option>
@@ -249,7 +249,7 @@ const handleExport = async (format) => {
             </label>
             <input
               type="date"
-              onChange={(e) => handleFilterChange('startDate', e.target.value)}
+              aria-label="Start date" onChange={(e) => handleFilterChange('startDate', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
@@ -260,7 +260,7 @@ const handleExport = async (format) => {
             </label>
             <input
               type="date"
-              onChange={(e) => handleFilterChange('endDate', e.target.value)}
+              aria-label="End date" onChange={(e) => handleFilterChange('endDate', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
@@ -278,18 +278,18 @@ const handleExport = async (format) => {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Order ID</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Type</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Medicine</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Farmer</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Store</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Quantity</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Price</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Status</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Date</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Order ID</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Type</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Medicine</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Farmer</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Store</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Quantity</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Price</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Status</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">Date</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -341,7 +341,7 @@ const handleExport = async (format) => {
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColors[order.status]}`}>
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${statusColors[order.status] || "bg-gray-100 text-gray-700 border-gray-200"}`}>
                             {order.status}
                           </span>
                         </td>
@@ -370,7 +370,7 @@ const handleExport = async (format) => {
                   <button
                     onClick={() => handleFilterChange('page', pagination.currentPage - 1)}
                     disabled={pagination.currentPage === 1}
-                    className="px-3 py-1 border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
                     Previous
                   </button>
@@ -382,7 +382,7 @@ const handleExport = async (format) => {
                   <button
                     onClick={() => handleFilterChange('page', pagination.currentPage + 1)}
                     disabled={pagination.currentPage === pagination.totalPages}
-                    className="px-3 py-1 border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
                     Next
                   </button>
