@@ -1,263 +1,149 @@
+import { useState } from "react";
+import axios from "axios";
+import toast from "react-hot-toast";
+import { Bell, Send, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
-"use client"
+import { useConfirm } from "../lib/confirm-context";
+import { errMsg, fmtDate, useAsync } from "../lib/utils";
+import { Badge, EmptyState, ErrorState, Field, LoadingState, PageHeader, btnPrimary, card, inputCls } from "../components/ui";
 
-import { motion } from "framer-motion"
-import { Bell, Send, Users, ChevronDown } from "lucide-react"
-import { useState } from "react"
-import toast from "react-hot-toast"
-import axios from "axios"
+const ROLES = [
+  { value: "all", label: "All users" },
+  { value: "farmers", label: "Farmers" },
+  { value: "doctors", label: "Doctors" },
+  { value: "stores", label: "Medical stores" },
+];
+const TYPES = [
+  { value: "info", label: "Info" },
+  { value: "consultation", label: "Consultation" },
+  { value: "alert", label: "Alert" },
+  { value: "important", label: "Important" },
+];
+const TONE = { info: "gray", consultation: "blue", alert: "amber", important: "red", medicine_order: "blue" };
+const EMPTY = { role: "", title: "", message: "", type: "info" };
 
 const NotificationsPage = () => {
-  const [formData, setFormData] = useState({
-    role: "",
-    title: "",
-    message: "",
-    type: "",
-  })
-  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false)
-  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false)
+  const confirm = useConfirm();
+  const [form, setForm] = useState(EMPTY);
+  const [sending, setSending] = useState(false);
+  const history = useAsync(
+    () => axios.get(`${API_BASE_URL}/api/admin/notifications?limit=50`).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    []
+  );
 
-  const roleOptions = [
-    { value: "all", label: "Send to all users" },
-    { value: "farmers", label: "Veterinary Farmers" },
-    { value: "doctors", label: "Veterinary Doctors" },
-    { value: "stores", label: "Medical Stores" },
-  ]
-
-  const typeOptions = [
-    { value: "consultation", label: "Consultation" },
-    { value: "info", label: "Info" },
-    { value: "alert", label: "Alert" },
-    { value: "important", label: "Important" },
-  ]
-
-  const handleInputChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const roleLabel = ROLES.find((r) => r.value === form.role)?.label;
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (!formData.role || !formData.title || !formData.message || !formData.type) {
-      toast.error("Please fill in all fields")
-      return
+    e.preventDefault();
+    if (!form.role || !form.title.trim() || !form.message.trim()) {
+      toast.error("Choose recipients and fill in the title and message");
+      return;
     }
-
+    const ok = await confirm({
+      title: "Send notification?",
+      message: `This will be delivered to: ${roleLabel}. It cannot be recalled once sent.`,
+      confirmLabel: "Send",
+    });
+    if (!ok) return;
+    setSending(true);
     try {
-      const res = await axios.post(`${API_BASE_URL}/api/admin/notifications/send`, formData)
-      toast.success(res.data.message)
-      setFormData({ role: "", title: "", message: "", type: "" })
+      const res = await axios.post(`${API_BASE_URL}/api/admin/notifications/send`, form);
+      toast.success(res.data?.message || "Notification sent");
+      setForm(EMPTY);
+      history.reload();
     } catch (err) {
-      console.error(err)
-      toast.error("Failed to send notification")
+      toast.error(errMsg(err, "Failed to send notification"));
+    } finally {
+      setSending(false);
     }
-  }
+  };
 
-  const getTypeColor = (type) => {
-    const colors = {
-      consultation: "bg-blue-50 text-blue-800 border-blue-200",
-      info: "bg-gray-50 text-gray-800 border-gray-200",
-      alert: "bg-yellow-50 text-yellow-800 border-yellow-200",
-      important: "bg-red-50 text-red-800 border-red-200",
+  const remove = async (n) => {
+    const ok = await confirm({
+      title: "Delete notification?",
+      message: `"${n.title}" will be removed for all recipients.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await axios.delete(`${API_BASE_URL}/api/admin/notifications/${n._id}`);
+      history.setData((prev) => (prev || []).filter((x) => x._id !== n._id));
+      toast.success("Notification deleted");
+    } catch (err) {
+      toast.error(errMsg(err, "Failed to delete notification"));
     }
-    return colors[type] || colors.info
-  }
+  };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Notifications</h1>
-        <p className="text-gray-600">Send notifications to users based on their roles</p>
-      </div>
+    <div>
+      <PageHeader title="Notifications" description="Broadcast a message to users by role, and review what has been sent." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Send Notification Form */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2}}
-          className="bg-white rounded-xl border border-gray-200 shadow-sm p-6"
-        >
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Send className="w-5 h-5 text-blue-600" />
-            </div>
-            <h2 className="text-xl font-semibold text-gray-900">Send Notification</h2>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <form onSubmit={handleSubmit} className={`${card} space-y-5 p-6`} aria-labelledby="send-title">
+          <h2 id="send-title" className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+            <Send className="h-5 w-5 text-blue-600" aria-hidden="true" /> Send notification
+          </h2>
+          <Field id="n-role" label="Send to">
+            <select id="n-role" value={form.role} onChange={set("role")} className={inputCls} required>
+              <option value="" disabled>Select recipients</option>
+              {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </Field>
+          <Field id="n-type" label="Type">
+            <select id="n-type" value={form.type} onChange={set("type")} className={inputCls}>
+              {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </Field>
+          <Field id="n-title" label="Title">
+            <input id="n-title" type="text" value={form.title} onChange={set("title")} maxLength={120} className={inputCls} placeholder="Short headline" required />
+          </Field>
+          <Field id="n-message" label="Message" hint={`${form.message.length}/500`}>
+            <textarea id="n-message" value={form.message} onChange={set("message")} rows={4} maxLength={500} className={`${inputCls} resize-none`} placeholder="Write your message" required />
+          </Field>
+          <button type="submit" disabled={sending} className={`${btnPrimary} w-full`}>
+            <Send className="h-4 w-4" aria-hidden="true" /> {sending ? "Sending..." : "Send notification"}
+          </button>
+        </form>
+
+        <section className={card} aria-labelledby="hist-title">
+          <div className="border-b border-gray-200 p-5">
+            <h2 id="hist-title" className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+              <Bell className="h-5 w-5 text-gray-500" aria-hidden="true" /> Sent notifications
+            </h2>
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Role Selection */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Send to</label>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setRoleDropdownOpen(!roleDropdownOpen)}
-                  className="w-full flex items-center justify-between px-4 py-3 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors"
-                >
-                  <span className={formData.role ? "text-gray-900" : "text-gray-500"}>
-                    {formData.role ? roleOptions.find((r) => r.value === formData.role)?.label : "Select recipient"}
-                  </span>
-                  <ChevronDown className="w-4 h-4 text-gray-400" />
-                </button>
-
-                {roleDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg"
-                  >
-                    {roleOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => {
-                          handleInputChange("role", option.value)
-                          setRoleDropdownOpen(false)
-                        }}
-                        className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-gray-400" />
-                          {option.label}
-                        </div>
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </div>
-            </div>
-
-            {/* Title */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
-              <input
-                type="text"
-                value={formData.title}
-                onChange={(e) => handleInputChange("title", e.target.value)}
-                placeholder="Enter notification title"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" aria-label="Enter notification title"/>
-            </div>
-
-            {/* Message */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
-              <textarea
-                value={formData.message}
-                onChange={(e) => handleInputChange("message", e.target.value)}
-                placeholder="Enter your message here..."
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" aria-label="Enter your message here"/>
-            </div>
-
-            {/* Type Selection */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setTypeDropdownOpen(!typeDropdownOpen)}
-                  className="w-full flex items-center justify-between px-4 py-3 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors"
-                >
-                  <span className={formData.type ? "text-gray-900" : "text-gray-500"}>
-                    {formData.type
-                      ? typeOptions.find((t) => t.value === formData.type)?.label
-                      : "Select notification type"}
-                  </span>
-                  <ChevronDown className="w-4 h-4 text-gray-400" />
-                </button>
-
-                {typeDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg"
-                  >
-                    {typeOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => {
-                          handleInputChange("type", option.value)
-                          setTypeDropdownOpen(false)
-                        }}
-                        className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span>{option.label}</span>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${getTypeColor(option.value)}`}
-                          >
-                            {option.label}
-                          </span>
-                        </div>
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-            >
-              <Send className="w-4 h-4" />
-              Send Notification
-            </button>
-          </form>
-        </motion.div>
-
-        {/* Preview */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2}}
-          className="bg-white rounded-xl border border-gray-200 shadow-sm p-6"
-        >
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-              <Bell className="w-5 h-5 text-gray-600" />
-            </div>
-            <h2 className="text-xl font-semibold text-gray-900">Preview</h2>
-          </div>
-
-          {formData.title || formData.message || formData.type ? (
-            <div className="border border-gray-200 rounded-lg p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900 mb-1">{formData.title || "Notification Title"}</h3>
-                  {formData.type && (
-                    <span
-                      className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${getTypeColor(formData.type)}`}
-                    >
-                      {typeOptions.find((t) => t.value === formData.type)?.label}
-                    </span>
-                  )}
-                </div>
-                <Bell className="w-5 h-5 text-blue-600" />
-              </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                {formData.message || "Your notification message will appear here..."}
-              </p>
-              <div className="mt-3 pt-3 border-t border-gray-100">
-                <p className="text-xs text-gray-500">
-                  Recipients:{" "}
-                  {formData.role ? roleOptions.find((r) => r.value === formData.role)?.label : "Select recipients"}
-                </p>
-              </div>
-            </div>
+          {history.error ? (
+            <ErrorState message={history.error} onRetry={history.reload} />
+          ) : history.loading && !history.data ? (
+            <LoadingState />
+          ) : (history.data || []).length === 0 ? (
+            <EmptyState>No notifications sent yet.</EmptyState>
           ) : (
-            <div className="text-center py-12 text-gray-500">
-              <Bell className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-              <p>Fill in the form to see a preview of your notification</p>
-            </div>
+            <ul className="max-h-[32rem] divide-y divide-gray-100 overflow-y-auto">
+              {history.data.slice(0, 50).map((n) => (
+                <li key={n._id} className="flex items-start justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-gray-900">{n.title}</span>
+                      <Badge tone={TONE[n.type] || "gray"}>{n.type}</Badge>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-sm text-gray-600">{n.message}</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {fmtDate(n.createdAt)} - {n.userIds?.length ?? 0} recipients
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => remove(n)} aria-label={`Delete notification ${n.title}`} className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-700">
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-        </motion.div>
+        </section>
       </div>
-    </motion.div>
-  )
-}
+    </div>
+  );
+};
 
-export default NotificationsPage
+export default NotificationsPage;

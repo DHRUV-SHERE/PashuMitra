@@ -1,54 +1,60 @@
-import { useEffect, useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { Routes, Route, Navigate } from "react-router-dom"
-import MainDashboard from "./pages/MainDashboardPage"
+import { Toaster } from "react-hot-toast"
 import LoginPage from "./pages/Login"
+import ConfirmProvider from "./components/ConfirmProvider"
+import { LoadingState } from "./components/ui"
+
+const Layout = lazy(() => import("./pages/MainDashboardPage"))
+const Dashboard = lazy(() => import("./pages/Dashboard"))
+const FarmersPage = lazy(() => import("./pages/FarmerPage"))
+const DoctorsPage = lazy(() => import("./pages/DoctorPage"))
+const MedicalStoresPage = lazy(() => import("./pages/MedicalStorePage"))
+const VerificationsPage = lazy(() => import("./pages/VerificationPage"))
+const NotificationsPage = lazy(() => import("./pages/NotificationPage"))
+const AdminOrders = lazy(() => import("./pages/AdminOrders"))
+const MedicineVerificationPage = lazy(() => import("./pages/MedicineVerificationPage"))
+const SettingsPage = lazy(() => import("./pages/SettingPage"))
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    !!localStorage.getItem("adminToken")
-  )
+  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem("adminToken"))
 
-  // ✅ Function to login
   const handleLogin = (token) => {
     localStorage.setItem("adminToken", token)
-    setIsAuthenticated(true) // <- triggers rerender & redirect
+    setIsAuthenticated(true)
   }
 
-  // ✅ Function to logout
   const handleLogout = () => {
     localStorage.removeItem("adminToken")
-    setIsAuthenticated(false) // <- triggers rerender & redirect
+    setIsAuthenticated(false)
   }
 
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          isAuthenticated ? <Navigate to="/dashboard" /> : <Navigate to="/login" />
-        }
-      />
-      <Route
-        path="/login"
-        element={
-          isAuthenticated ? (
-            <Navigate to="/dashboard" />
-          ) : (
-            <LoginPage onLogin={handleLogin} />
-          )
-        }
-      />
-      <Route
-        path="/dashboard"
-        element={
-          isAuthenticated ? (
-            <MainDashboard onLogout={handleLogout} />
-          ) : (
-            <Navigate to="/login" />
-          )
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <ConfirmProvider>
+      <Toaster position="bottom-right" />
+      <Suspense fallback={<LoadingState label="Loading..." />}>
+        <Routes>
+          <Route path="/" element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />} />
+          <Route
+            path="/login"
+            element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage onLogin={handleLogin} />}
+          />
+          {isAuthenticated ? (
+            <Route element={<Layout onLogout={handleLogout} />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/users/farmers" element={<FarmersPage />} />
+              <Route path="/users/doctors" element={<DoctorsPage />} />
+              <Route path="/users/stores" element={<MedicalStoresPage />} />
+              <Route path="/verifications" element={<VerificationsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/medicine-verifications" element={<MedicineVerificationPage />} />
+              <Route path="/orders" element={<AdminOrders />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+          ) : null}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </ConfirmProvider>
   )
 }

@@ -1,283 +1,150 @@
-import { API_BASE_URL } from "../config/api";
-"use client";
-
-import { motion } from "framer-motion";
-import { Search, Filter, Eye, Clock, CheckCircle, XCircle } from "lucide-react";
-import toast from "react-hot-toast";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import axios from "axios";
+import { Eye, Clock, CheckCircle, XCircle, RefreshCw } from "lucide-react";
+import { API_BASE_URL } from "../config/api";
 import VerificationDetailsModal from "./VerificationDetailModel";
+import { Badge, EmptyState, ErrorState, LoadingState, PageHeader, Pagination, SearchInput, SortTh, StatCard, btnSecondary, card, inputCls, thCls } from "../components/ui";
+import { fmtDate, norm, useAsync, useTable } from "../lib/utils";
+
+const TONE = { pending: "amber", approved: "green", rejected: "red" };
+const ICON = { pending: Clock, approved: CheckCircle, rejected: XCircle };
+const FILTERS = [
+  { value: "all", label: "All requests" },
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+];
+const nameOf = (v) => v.fullName || v.storeName || v.user?.email || "N/A";
 
 const VerificationsPage = () => {
-  const [statsCards, setStatsCards] = useState([
-    { title: "Total Requests", value: "0", color: "blue" },
-    { title: "Pending", value: "0", color: "orange" },
-    { title: "Approved", value: "0", color: "green" },
-  ]);
+  const { data, loading, error, reload, setData } = useAsync(
+    () => axios.get(`${API_BASE_URL}/api/admin/verification`).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    []
+  );
+  const [selected, setSelected] = useState(null);
+  const list = data || [];
 
-  const [verifications, setVerifications] = useState([]);
-  const [selectedVerification, setSelectedVerification] = useState(null);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const t = useTable(list, {
+    searchText: (v) => [nameOf(v), v.user?.email, v.user?.phone, v.user?.role].map(norm).join(" "),
+    filterFn: (v, f) => f === "all" || v.verificationStatus === f,
+    sorters: {
+      name: (v) => norm(nameOf(v)),
+      role: (v) => norm(v.user?.role),
+      submitted: (v) => new Date(v.createdAt).getTime() || 0,
+      status: (v) => v.verificationStatus || "",
+    },
+    defaultSort: { key: "submitted", dir: "desc" },
+  });
 
-  // Fetch verification requests
-  const fetchVerifications = async () => {
-    try {
-      const res = await axios.get(
-        `${API_BASE_URL}/api/admin/verification`
-      );
-      console.log("API response:", res.data);
-
-      // Filter out rejected verifications from the main list
-      const filteredVerifications = res.data.filter(
-        (v) => v.verificationStatus !== "rejected"
-      );
-
-      setVerifications(filteredVerifications);
-
-      // update stats (excluding rejected from total)
-      const total = filteredVerifications.length;
-      const pending = filteredVerifications.filter(
-        (v) => v.verificationStatus === "pending"
-      ).length;
-      const approved = filteredVerifications.filter(
-        (v) => v.verificationStatus === "approved"
-      ).length;
-      
-      setStatsCards([
-        { title: "Total Requests", value: total.toString(), color: "blue" },
-        { title: "Pending", value: pending.toString(), color: "orange" },
-        { title: "Approved", value: approved.toString(), color: "green" },
-      ]);
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to fetch verifications");
-    }
-  };
-
-  useEffect(() => {
-    fetchVerifications();
-  }, []);
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case "pending":
-        return <Clock className="w-4 h-4" />;
-      case "approved":
-        return <CheckCircle className="w-4 h-4" />;
-      case "rejected":
-        return <XCircle className="w-4 h-4" />;
-      default:
-        return <Clock className="w-4 h-4" />;
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    const colorClasses = {
-      pending: "bg-amber-50 text-amber-800 border-amber-200",
-      approved: "bg-green-50 text-green-800 border-green-200",
-      rejected: "bg-red-50 text-red-800 border-red-200",
-    };
-
-    return (
-      <span
-        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClasses[status]}`}
-      >
-        {getStatusIcon(status)}
-        {status.charAt(0).toUpperCase() + status.slice(1)}
-      </span>
-    );
-  };
-
-  const handleViewVerification = (verification) => {
-    setSelectedVerification(verification);
-    setShowDetailsModal(true);
-  };
-
-  const closeDetailsModal = () => {
-    setShowDetailsModal(false);
-    setSelectedVerification(null);
-  };
-
-  // Remove verification from list after rejection
-  const handleVerificationRemoval = (verificationId) => {
-    setVerifications((prev) => 
-      prev.filter((v) => v._id !== verificationId)
-    );
-  };
+  const count = (s) => list.filter((v) => v.verificationStatus === s).length;
 
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2 }}
-      >
-        {/* Page Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900 mb-2">
-              Verifications
-            </h1>
-            <p className="text-gray-600">
-              Review and approve user verification requests
-            </p>
-          </div>
-          <button
-            className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            onClick={() => toast.success("Filter applied")}
-          >
-            <Filter className="w-4 h-4" />
-            Filter
+    <div>
+      <PageHeader
+        title="Verifications"
+        description="Review and approve user verification requests."
+        actions={
+          <button type="button" onClick={reload} className={btnSecondary}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
           </button>
-        </div>
+        }
+      />
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {statsCards.map((card, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.2}}
-              className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm"
-            >
-              <h3 className="text-sm font-medium text-gray-600 mb-1">
-                {card.title}
-              </h3>
-              <p className="text-2xl font-semibold text-gray-900">{card.value}</p>
-            </motion.div>
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard title="Pending" value={loading && !data ? "-" : count("pending")} icon={Clock} tone="amber" />
+        <StatCard title="Approved" value={loading && !data ? "-" : count("approved")} icon={CheckCircle} tone="green" />
+        <StatCard title="Rejected" value={loading && !data ? "-" : count("rejected")} icon={XCircle} tone="gray" />
+      </div>
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SearchInput value={t.query} onChange={t.setQuery} placeholder="Search by name, email, phone or role" label="Search verifications" />
+        <select aria-label="Filter by status" value={t.filter} onChange={(e) => t.setFilter(e.target.value)} className={`${inputCls} sm:w-44`}>
+          {FILTERS.map((f) => (
+            <option key={f.value} value={f.value}>{f.label}</option>
           ))}
-        </div>
+        </select>
+      </div>
 
-        {/* Search Bar */}
-        <div className="mb-6">
-          <div className="relative max-w-md">
-            <Search className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search verifications..."
-              className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" aria-label="Search verifications"/>
-          </div>
-        </div>
-
-        {/* Verification Requests Table */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2}}
-          className="bg-white rounded-xl border border-gray-200 shadow-sm"
-        >
-          <div className="p-6 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Verification Requests
-            </h2>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    User Details
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    Role
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    Contact
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    Documents
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    Submitted
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    Status
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wide text-gray-600 whitespace-nowrap">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-              {verifications.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-10 px-4 text-center text-sm text-gray-500">No verification requests to show.</td>
-                </tr>
-              )}
-                {verifications.map((verification) => (
-                  <tr
-                    key={verification._id}
-                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                    <td className="py-3 px-4">
-                      <div>
-                        <div className="font-medium text-gray-900">
-                          {verification.fullName ||
-                            verification.user?.email ||
-                            "N/A"}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {verification.user?.email}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-gray-600">
-                      {verification.user?.role}
-                    </td>
-                    <td className="py-3 px-4 text-gray-600">
-                      {verification.user?.phone || "N/A"}
-                    </td>
-
-                    <td className="py-3 px-4 text-gray-600">
-                      {verification.verificationDocument ? "1 doc" : "No docs"}
-                    </td>
-                    <td className="py-3 px-4 text-gray-600">
-                      {new Date(verification.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="py-3 px-4">
-                      {getStatusBadge(verification.verificationStatus)}
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        onClick={() => handleViewVerification(verification)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-blue-50 border border-transparent hover:border-blue-600 rounded-lg transition-colors"
-                      >
-                        <Eye className="w-4 h-4" />
-                        View
-                      </button>
-                    </td>
+      <div className={card}>
+        {error ? (
+          <ErrorState message={`Could not load verifications. ${error}`} onRetry={reload} />
+        ) : loading && !data ? (
+          <LoadingState label="Loading verifications..." />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="sr-only">Verification requests</caption>
+                <thead className="bg-gray-50">
+                  <tr>
+                    <SortTh label="User" sortKey="name" sort={t.sort} onSort={t.toggleSort} />
+                    <SortTh label="Role" sortKey="role" sort={t.sort} onSort={t.toggleSort} />
+                    <th scope="col" className={thCls}>Phone</th>
+                    <th scope="col" className={thCls}>Document</th>
+                    <SortTh label="Submitted" sortKey="submitted" sort={t.sort} onSort={t.toggleSort} />
+                    <SortTh label="Status" sortKey="status" sort={t.sort} onSort={t.toggleSort} />
+                    <th scope="col" className={thCls}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </motion.div>
-      </motion.div>
+                </thead>
+                <tbody>
+                  {t.pageRows.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="p-0">
+                        <EmptyState>{list.length ? "No requests match your search or filter." : "No verification requests yet."}</EmptyState>
+                      </td>
+                    </tr>
+                  )}
+                  {t.pageRows.map((v) => {
+                    const Icon = ICON[v.verificationStatus] || Clock;
+                    return (
+                      <tr key={v._id} className="border-b border-gray-100 transition-colors hover:bg-gray-50">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-gray-900">{nameOf(v)}</div>
+                          <div className="text-xs text-gray-500">{v.user?.email}</div>
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">{v.user?.role || "-"}</td>
+                        <td className="px-4 py-3 text-gray-600">{v.user?.phone || "-"}</td>
+                        <td className="px-4 py-3 text-gray-600">{v.verificationDocument ? "Attached" : "None"}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-gray-600">{fmtDate(v.createdAt)}</td>
+                        <td className="px-4 py-3">
+                          <Badge tone={TONE[v.verificationStatus] || "gray"}>
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            {String(v.verificationStatus || "unknown").replace(/^./, (c) => c.toUpperCase())}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={() => setSelected(v)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                            aria-label={`Review ${nameOf(v)}`}
+                          >
+                            <Eye className="h-4 w-4" aria-hidden="true" /> Review
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Pagination page={t.page} pages={t.pages} total={t.total} pageSize={t.pageSize} onPage={t.setPage} />
+          </>
+        )}
+      </div>
 
-      {/* Verification Details Modal */}
       <VerificationDetailsModal
-        isOpen={showDetailsModal}
-        onClose={closeDetailsModal}
-        verification={selectedVerification}
-        onStatusChange={(updatedVerification) => {
-          // If rejected, remove from list
-          if (updatedVerification.verificationStatus === "rejected") {
-            handleVerificationRemoval(updatedVerification._id);
-          } else {
-            // Update the verification in the table
-            setVerifications((prev) =>
-              prev.map((v) =>
-                v._id === updatedVerification._id ? updatedVerification : v
-              )
-            );
+        isOpen={!!selected}
+        onClose={() => setSelected(null)}
+        verification={selected}
+        onStatusChange={(updated) => {
+          if (updated?._id) {
+            setData((prev) => (prev || []).map((v) => (v._id === updated._id ? { ...v, verificationStatus: updated.verificationStatus } : v)));
           }
-
-          // Refresh stats
-          fetchVerifications();
+          reload();
         }}
       />
-    </>
+    </div>
   );
 };
 

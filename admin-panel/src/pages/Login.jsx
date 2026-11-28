@@ -2,10 +2,8 @@ import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { useState } from "react";
-import { MotionConfig } from "framer-motion";
 import { Eye, EyeOff, Shield, User, Lock } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import resources from "../resource";
 
 export default function LoginPage({ onLogin }) {
@@ -13,7 +11,6 @@ export default function LoginPage({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -26,17 +23,17 @@ export default function LoginPage({ onLogin }) {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.success) {
-        toast.error(data.message || "Invalid credentials");
+        toast.error(data.message || "Invalid email or password");
       } else {
         toast.success("Login successful!");
         onLogin(data.token);
       }
     } catch (err) {
       console.error(err);
-      toast.error("Server not reachable");
+      toast.error("Cannot reach the server. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -46,10 +43,7 @@ export default function LoginPage({ onLogin }) {
     "h-11 w-full rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/30 focus:outline-none";
 
   return (
-    <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-gray-50 flex">
-        <Toaster position="bottom-right" />
-
         {/* Brand panel */}
         <div className="hidden lg:flex lg:w-1/2 bg-blue-700 flex-col items-center justify-center p-12 text-white">
           <img
@@ -100,7 +94,7 @@ export default function LoginPage({ onLogin }) {
                       id="email"
                       type="email"
                       autoComplete="username"
-                      placeholder="admin@pashumitra.com"
+                      placeholder="Enter your email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={`pl-10 pr-3 ${inputCls}`}
@@ -164,6 +158,5 @@ export default function LoginPage({ onLogin }) {
           </div>
         </main>
       </div>
-    </MotionConfig>
   );
 }

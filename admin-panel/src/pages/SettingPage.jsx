@@ -1,271 +1,365 @@
-import { API_BASE_URL, apiFetch } from "../config/api";
-"use client"
+/* global __APP_VERSION__ */
+import { useRef, useState } from "react";
+import axios from "axios";
+import toast from "react-hot-toast";
+import { Activity, Download, KeyRound, RefreshCw, ShieldCheck, Trash2, UserPlus, UserRound } from "lucide-react";
+import { API_BASE_URL } from "../config/api";
+import { useConfirm } from "../lib/confirm-context";
+import { downloadCsv, errMsg, fmtDate, useAsync } from "../lib/utils";
+import { Badge, ErrorState, Field, LoadingState, PageHeader, btnPrimary, btnSecondary, card, inputCls } from "../components/ui";
 
-import { useState } from "react"
-import { motion } from "framer-motion"
-import { Settings, User, Shield, Bell, Database, Palette, Trash2, X } from "lucide-react"
-import toast from "react-hot-toast"
+const MIN_PASSWORD = 8;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TABS = [
+  { id: "account", label: "Account", icon: UserRound },
+  { id: "admins", label: "Admin accounts", icon: ShieldCheck },
+  { id: "system", label: "System", icon: Activity },
+];
+const AUTH = `${API_BASE_URL}/api/admin/auth`;
 
-const SettingsPage = () => {
-  const [newAdminEmail, setNewAdminEmail] = useState("")
-  const [newAdminPassword, setNewAdminPassword] = useState("")
-  const [showAdminModal, setShowAdminModal] = useState(false)
-  const [admins, setAdmins] = useState([])
-  const [activeTab, setActiveTab] = useState("list")
+/* ---------------------------------- Account --------------------------------- */
+function AccountTab() {
+  const me = useAsync(() => axios.get(`${AUTH}/me`).then((r) => r.data.admin), []);
+  const [form, setForm] = useState({ current: "", next: "", confirm: "" });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const settingsSections = [
-    {
-      icon: User,
-      title: "Manage Admins",
-      description: "View and manage admin users",
-      action: "Open",
-    },
-    {
-      icon: Shield,
-      title: "Security",
-      description: "Password, two-factor authentication, and security logs",
-      action: "Manage Security",
-    },
-    {
-      icon: Bell,
-      title: "Notification Preferences",
-      description: "Configure how and when you receive notifications",
-      action: "Configure",
-    },
-    {
-      icon: Database,
-      title: "Data Management",
-      description: "Backup, export, and data retention settings",
-      action: "Manage Data",
-    },
-    {
-      icon: Palette,
-      title: "Appearance",
-      description: "Theme, layout, and display preferences",
-      action: "Customize",
-    },
-  ]
-
-  const handleSettingAction = (title) => {
-    if (title === "Manage Admins") {
-      fetchAdmins()
-      setActiveTab("list")
-      setShowAdminModal(true)
-    } else {
-      toast.success(`${title} settings opened`)
-    }
-  }
-
-  const handleCreateAdmin = async () => {
-    if (!newAdminEmail || !newAdminPassword) {
-      return toast.error("Email and password are required")
-    }
-
+  const submit = async (e) => {
+    e.preventDefault();
+    setProblem("");
+    if (form.next.length < MIN_PASSWORD) return setProblem(`New password must be at least ${MIN_PASSWORD} characters.`);
+    if (form.next !== form.confirm) return setProblem("New password and confirmation do not match.");
+    if (form.next === form.current) return setProblem("New password must be different from the current one.");
+    setBusy(true);
     try {
-      const res = await apiFetch(`${API_BASE_URL}/api/admin/auth/create`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: newAdminEmail, password: newAdminPassword }),
-      })
-      const data = await res.json()
-      if (data.success) {
-        toast.success(data.message)
-        setNewAdminEmail("")
-        setNewAdminPassword("")
-        fetchAdmins()
-        setActiveTab("list")
-      } else {
-        toast.error(data.message)
-      }
+      await axios.put(`${AUTH}/change-password`, { currentPassword: form.current, newPassword: form.next });
+      toast.success("Password updated");
+      setForm({ current: "", next: "", confirm: "" });
     } catch (err) {
-      console.error(err)
-      toast.error("Server error")
+      setProblem(errMsg(err, "Could not change password"));
+    } finally {
+      setBusy(false);
     }
-  }
-
-  const fetchAdmins = async () => {
-    try {
-      const res = await apiFetch(`${API_BASE_URL}/api/admin/auth/list`)
-      const data = await res.json()
-      if (data.success) {
-        setAdmins(data.admins)
-      }
-    } catch (err) {
-      console.error(err)
-    }
-  }
-
-  const handleRemoveAdmin = async (email) => {
-    try {
-      const res = await apiFetch(`${API_BASE_URL}/api/admin/auth/remove`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      })
-      const data = await res.json()
-      if (data.success) {
-        toast.success(data.message)
-        fetchAdmins()
-      } else {
-        toast.error(data.message)
-      }
-    } catch (err) {
-      console.error(err)
-      toast.error("Server error")
-    }
-  }
+  };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Settings</h1>
-        <p className="text-gray-600">Manage your admin panel preferences and configurations</p>
-      </div>
+    <div className="space-y-6">
+      <section className={`${card} p-6`}>
+        <h2 className="mb-1 text-lg font-semibold text-gray-900">Signed in as</h2>
+        {me.error ? (
+          <ErrorState message={me.error} onRetry={me.reload} />
+        ) : me.loading ? (
+          <LoadingState />
+        ) : (
+          <p className="text-gray-700">{me.data?.email}</p>
+        )}
+      </section>
 
-      {/* Settings Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {settingsSections.map((section, index) => (
-          <motion.div
-            key={index}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2}}
-            className="bg-white rounded-xl border border-gray-200 shadow-sm p-6"
+      <form onSubmit={submit} className={`${card} max-w-xl space-y-4 p-6`} aria-labelledby="pw-title">
+        <h2 id="pw-title" className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+          <KeyRound className="h-5 w-5 text-blue-600" aria-hidden="true" /> Change password
+        </h2>
+        <Field id="pw-current" label="Current password">
+          <input id="pw-current" type="password" autoComplete="current-password" value={form.current} onChange={set("current")} className={inputCls} required />
+        </Field>
+        <Field id="pw-new" label="New password" hint={`At least ${MIN_PASSWORD} characters.`}>
+          <input id="pw-new" type="password" autoComplete="new-password" value={form.next} onChange={set("next")} className={inputCls} required minLength={MIN_PASSWORD} />
+        </Field>
+        <Field id="pw-confirm" label="Confirm new password">
+          <input id="pw-confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} className={inputCls} required />
+        </Field>
+        {problem && (
+          <p role="alert" className="text-sm text-red-700">
+            {problem}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className={btnPrimary}>
+          {busy ? "Updating..." : "Update password"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* ------------------------------- Admin accounts ------------------------------ */
+function AdminsTab() {
+  const confirm = useConfirm();
+  const me = useAsync(() => axios.get(`${AUTH}/me`).then((r) => r.data.admin), []);
+  const list = useAsync(() => axios.get(`${AUTH}/list`).then((r) => r.data.admins || []), []);
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const emailRef = useRef(null);
+
+  const admins = list.data || [];
+  const myEmail = (me.data?.email || "").toLowerCase();
+
+  const create = async (e) => {
+    e.preventDefault();
+    setProblem("");
+    const email = form.email.trim();
+    if (!EMAIL_RE.test(email)) return setProblem("Enter a valid email address.");
+    if (form.password.length < MIN_PASSWORD) return setProblem(`Password must be at least ${MIN_PASSWORD} characters.`);
+    setBusy(true);
+    try {
+      const res = await axios.post(`${AUTH}/create`, { email, password: form.password });
+      toast.success(res.data?.message || "Admin created");
+      setForm({ email: "", password: "" });
+      list.reload();
+      emailRef.current?.focus();
+    } catch (err) {
+      setProblem(errMsg(err, "Could not create admin"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (a) => {
+    const ok = await confirm({
+      title: "Remove admin?",
+      message: `${a.email} will lose access to the admin panel immediately.`,
+      confirmLabel: "Remove",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const res = await axios.delete(`${AUTH}/remove`, { data: { email: a.email } });
+      toast.success(res.data?.message || "Admin removed");
+      list.reload();
+    } catch (err) {
+      toast.error(errMsg(err, "Could not remove admin"));
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className={card} aria-labelledby="admins-title">
+        <div className="border-b border-gray-200 p-5">
+          <h2 id="admins-title" className="text-lg font-semibold text-gray-900">
+            Administrators
+          </h2>
+        </div>
+        {list.error ? (
+          <ErrorState message={list.error} onRetry={list.reload} />
+        ) : list.loading && !list.data ? (
+          <LoadingState />
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {admins.map((a) => {
+              const isMe = a.email.toLowerCase() === myEmail;
+              const last = admins.length <= 1;
+              return (
+                <li key={a._id || a.email} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-gray-800">{a.email}</span>
+                    {isMe && <Badge tone="blue">You</Badge>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => remove(a)}
+                    disabled={isMe || last}
+                    title={isMe ? "You cannot remove your own account" : last ? "The last admin cannot be removed" : undefined}
+                    aria-label={`Remove ${a.email}`}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <form onSubmit={create} className={`${card} space-y-4 self-start p-6`} aria-labelledby="add-admin-title">
+        <h2 id="add-admin-title" className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+          <UserPlus className="h-5 w-5 text-blue-600" aria-hidden="true" /> Add admin
+        </h2>
+        <Field id="new-admin-email" label="Email">
+          <input id="new-admin-email" ref={emailRef} type="email" autoComplete="off" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputCls} required />
+        </Field>
+        <Field id="new-admin-password" label="Temporary password" hint={`At least ${MIN_PASSWORD} characters. Ask them to change it after signing in.`}>
+          <input id="new-admin-password" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className={inputCls} required minLength={MIN_PASSWORD} />
+        </Field>
+        {problem && (
+          <p role="alert" className="text-sm text-red-700">
+            {problem}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className={btnPrimary}>
+          {busy ? "Creating..." : "Create admin"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* ----------------------------------- System ---------------------------------- */
+const probe = async (path) => {
+  const started = performance.now();
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
+    const body = await res.json().catch(() => ({}));
+    return { ok: res.ok, ms: Math.round(performance.now() - started), body };
+  } catch {
+    return { ok: false, ms: null, body: {} };
+  }
+};
+
+const EXPORTS = [
+  { role: "Farmer", label: "Farmers", profile: "farmerProfile", name: (p) => p.fullName },
+  { role: "Doctor", label: "Doctors", profile: "doctorProfile", name: (p) => p.fullName },
+  { role: "MedicalStore", label: "Medical stores", profile: "storeProfile", name: (p) => p.storeName },
+];
+
+function SystemTab() {
+  const status = useAsync(async () => {
+    const [health, db, stats] = await Promise.all([
+      probe("/api/health"),
+      probe("/api/keepalive"),
+      axios.get(`${API_BASE_URL}/api/admin/stats`).then((r) => r.data).catch(() => null),
+    ]);
+    return { health, db, stats, checkedAt: new Date() };
+  }, []);
+  const [exporting, setExporting] = useState(null);
+
+  const exportUsers = async (x) => {
+    setExporting(x.role);
+    try {
+      const { data } = await axios.get(`${API_BASE_URL}/api/admin/users/${x.role}`);
+      const rows = Array.isArray(data) ? data : [];
+      downloadCsv(`${x.label.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`, [
+        { label: "Name", value: (u) => x.name(u[x.profile] || {}) || u.email },
+        { label: "Email", value: (u) => u.email },
+        { label: "Phone", value: (u) => u.phone },
+        { label: "Verification", value: (u) => u.verificationStatus },
+        { label: "Joined", value: (u) => fmtDate(u.createdAt) },
+      ], rows);
+      toast.success(`Exported ${rows.length} ${x.label.toLowerCase()}`);
+    } catch (err) {
+      toast.error(errMsg(err, "Export failed"));
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const d = status.data;
+  const Row = ({ label, children }) => (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt className="text-sm text-gray-600">{label}</dt>
+      <dd className="text-sm font-medium text-gray-900">{children}</dd>
+    </div>
+  );
+  const apiHost = (() => {
+    try {
+      return new URL(API_BASE_URL).host;
+    } catch {
+      return API_BASE_URL;
+    }
+  })();
+
+  return (
+    <div className="space-y-6">
+      <section className={card} aria-labelledby="sys-title">
+        <div className="flex items-center justify-between border-b border-gray-200 p-5">
+          <h2 id="sys-title" className="text-lg font-semibold text-gray-900">
+            Service status
+          </h2>
+          <button type="button" onClick={status.reload} disabled={status.loading} className={btnSecondary}>
+            <RefreshCw className={`h-4 w-4 ${status.loading ? "animate-spin" : ""}`} aria-hidden="true" /> Re-check
+          </button>
+        </div>
+        {status.error ? (
+          <ErrorState message={status.error} onRetry={status.reload} />
+        ) : !d ? (
+          <LoadingState label="Checking services..." />
+        ) : (
+          <dl className="divide-y divide-gray-100 px-5">
+            <Row label="Backend API">
+              {d.health.ok ? <Badge tone="green">Online{d.health.ms != null ? ` (${d.health.ms} ms)` : ""}</Badge> : <Badge tone="red">Unreachable</Badge>}
+            </Row>
+            <Row label="Database">
+              {d.db.ok ? <Badge tone="green">Connected</Badge> : d.health.ok ? <Badge tone="red">Down</Badge> : <Badge tone="gray">Unknown</Badge>}
+            </Row>
+            <Row label="Farmers">{d.stats?.totalFarmers ?? "-"}</Row>
+            <Row label="Doctors">{d.stats?.totalDoctors ?? "-"}</Row>
+            <Row label="Medical stores">{d.stats?.totalStores ?? "-"}</Row>
+            <Row label="Pending verifications">{d.stats?.pendingVerifications ?? "-"}</Row>
+            <Row label="API server">{apiHost}</Row>
+            <Row label="Panel version">{__APP_VERSION__}</Row>
+            <Row label="Environment">{import.meta.env.MODE}</Row>
+            <Row label="Last checked">{d.checkedAt.toLocaleTimeString()}</Row>
+          </dl>
+        )}
+      </section>
+
+      <section className={`${card} p-6`} aria-labelledby="export-title">
+        <h2 id="export-title" className="mb-1 text-lg font-semibold text-gray-900">
+          Export users
+        </h2>
+        <p className="mb-4 text-sm text-gray-600">Download the current user lists as CSV files (name, email, phone, verification status, join date).</p>
+        <div className="flex flex-wrap gap-3">
+          {EXPORTS.map((x) => (
+            <button key={x.role} type="button" onClick={() => exportUsers(x)} disabled={!!exporting} className={btnSecondary}>
+              <Download className="h-4 w-4" aria-hidden="true" /> {exporting === x.role ? "Exporting..." : x.label}
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ------------------------------------ Page ----------------------------------- */
+const SettingsPage = () => {
+  const [tab, setTab] = useState("account");
+  const tabRefs = useRef({});
+
+  const onKeyDown = (e) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    let next = null;
+    if (e.key === "ArrowRight") next = TABS[(i + 1) % TABS.length];
+    else if (e.key === "ArrowLeft") next = TABS[(i - 1 + TABS.length) % TABS.length];
+    if (next) {
+      e.preventDefault();
+      setTab(next.id);
+      tabRefs.current[next.id]?.focus();
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader title="Settings" description="Your account, administrator access and system status." />
+
+      <div role="tablist" aria-label="Settings sections" onKeyDown={onKeyDown} className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            ref={(el) => (tabRefs.current[t.id] = el)}
+            id={`tab-${t.id}`}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium ${
+              tab === t.id ? "border-blue-600 text-blue-700" : "border-transparent text-gray-600 hover:text-gray-900"
+            }`}
           >
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <section.icon className="w-6 h-6 text-blue-600" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{section.title}</h3>
-                <p className="text-gray-600 text-sm mb-4">{section.description}</p>
-                <button
-                  onClick={() => handleSettingAction(section.title)}
-                  className="text-blue-600 hover:text-blue-700 font-medium text-sm transition-colors"
-                >
-                  {section.action}
-                </button>
-              </div>
-            </div>
-          </motion.div>
+            <t.icon className="h-4 w-4" aria-hidden="true" /> {t.label}
+          </button>
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2}}
-        className="mt-8 bg-white rounded-xl border border-gray-200 shadow-sm p-6"
-      >
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <button
-            onClick={() => toast.success("System backup initiated")}
-            className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left"
-          >
-            <Database className="w-5 h-5 text-gray-600 mb-2" />
-            <div className="font-medium text-gray-900">Backup System</div>
-            <div className="text-sm text-gray-600">Create system backup</div>
-          </button>
-          <button
-            onClick={() => toast.success("Cache cleared successfully")}
-            className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left"
-          >
-            <Settings className="w-5 h-5 text-gray-600 mb-2" />
-            <div className="font-medium text-gray-900">Clear Cache</div>
-            <div className="text-sm text-gray-600">Clear system cache</div>
-          </button>
-          <button
-            onClick={() => toast.success("System logs exported")}
-            className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left"
-          >
-            <Shield className="w-5 h-5 text-gray-600 mb-2" />
-            <div className="font-medium text-gray-900">Export Logs</div>
-            <div className="text-sm text-gray-600">Download system logs</div>
-          </button>
-        </div>
-      </motion.div>
-
-      {/* Admin Management Modal */}
-      {showAdminModal && (
-  <div className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 p-4" onClick={() => setShowAdminModal(false)}>
-    <div role="dialog" aria-modal="true" aria-label="Manage admins" onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl shadow-lg w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 relative">
-      <button
-        aria-label="Close" className="absolute top-3 right-3 p-1 rounded text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-        onClick={() => setShowAdminModal(false)}
-      >
-        <X className="w-5 h-5" />
-      </button>
-
-      {/* Tabs */}
-      <div className="flex border-b border-gray-200 mb-4">
-        <button
-          className={`px-4 py-2 font-medium ${
-            activeTab === "list" ? "border-b-2 border-blue-600 text-blue-600" : "text-gray-600"
-          }`}
-          onClick={() => setActiveTab("list")}
-        >
-          Admins
-        </button>
-        <button
-          className={`px-4 py-2 font-medium ${
-            activeTab === "create" ? "border-b-2 border-blue-600 text-blue-600" : "text-gray-600"
-          }`}
-          onClick={() => setActiveTab("create")}
-        >
-          Add New
-        </button>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "account" && <AccountTab />}
+        {tab === "admins" && <AdminsTab />}
+        {tab === "system" && <SystemTab />}
       </div>
-
-      {/* Tab Content */}
-      {activeTab === "list" ? (
-        admins.length === 0 ? (
-          <p className="text-gray-600 text-sm">No admins found</p>
-        ) : (
-          <ul className="divide-y divide-gray-200">
-            {admins.map((admin, index) => (
-              <li key={index} className="flex items-center justify-between py-2">
-                <span className="text-gray-800">{admin.email}</span>
-                <button
-                  onClick={() => { if (window.confirm(`Remove admin ${admin.email}?`)) handleRemoveAdmin(admin.email) }}
-                  className="text-red-600 hover:text-red-700 flex items-center gap-1 text-sm font-medium"
-                >
-                  <Trash2 className="w-4 h-4" /> Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : (
-        <div className="flex flex-col gap-3">
-          <input
-            type="email"
-            placeholder="Admin email"
-            value={newAdminEmail}
-            onChange={(e) => setNewAdminEmail(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg" aria-label="Admin email"/>
-          <input
-            type="password"
-            placeholder="Password"
-            value={newAdminPassword}
-            onChange={(e) => setNewAdminPassword(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg" aria-label="Password"/>
-          <button
-            onClick={handleCreateAdmin}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            Create Admin
-          </button>
-        </div>
-      )}
     </div>
-  </div>
-)}
+  );
+};
 
-    </motion.div>
-  )
-}
-
-export default SettingsPage
+export default SettingsPage;
