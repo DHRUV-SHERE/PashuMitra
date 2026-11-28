@@ -26,6 +26,9 @@ const UserVerificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    rejectionReason: { type: String },
+    reviewedAt: { type: Date },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
   },
   { timestamps: true }
 );

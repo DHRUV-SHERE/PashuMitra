@@ -79,9 +79,19 @@ const ConsultationRequestSchema = new mongoose.Schema(
     recommendations: {
       type: String,
       default: ""
-    }
+    },
+    completedAt: { type: Date },
+    followUpNotes: { type: String, default: "" },
+    followUpScheduledAt: { type: Date },
+    // reminder de-duplication (services/reminderCron.js)
+    reminderSentAt: { type: Date },
+    soonReminderSentAt: { type: Date },
+    followUpReminderSentAt: { type: Date }
   },
   { timestamps: true }
 );
+
+ConsultationRequestSchema.index({ doctorId: 1, status: 1, date: 1 });
+ConsultationRequestSchema.index({ farmerId: 1, createdAt: -1 });
 
 export default mongoose.model("ConsultationRequest", ConsultationRequestSchema);

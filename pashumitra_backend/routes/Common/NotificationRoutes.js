@@ -10,9 +10,11 @@ router.get("/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
   const { userId } = req.params;
 
   try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 200);
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const notifications = await Notification.find({
       userIds: userId,
-    }).sort({ createdAt: -1 });
+    }).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit);
 
     res.json(notifications);
   } catch (err) {

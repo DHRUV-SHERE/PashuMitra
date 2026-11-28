@@ -14,11 +14,15 @@ router.get("/messages/:farmerId/:doctorId", requireParticipant("params", "farmer
   try {
     const { farmerId, doctorId } = req.params;
     
-    const messages = await ChatMessage.find({ 
-      farmerId, 
-      doctorId 
-    }).sort({ timestamp: 1 });
-    
+    // Newest `limit` messages (default 100, max 500), returned oldest-first as before; ?before=<ISO date> pages back
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+    const filter = { farmerId, doctorId };
+    if (req.query.before && !isNaN(new Date(req.query.before).getTime())) {
+      filter.timestamp = { $lt: new Date(req.query.before) };
+    }
+    const messages = await ChatMessage.find(filter).sort({ timestamp: -1 }).limit(limit);
+    messages.reverse();
+
     res.json(messages);
   } catch (err) {
     console.error("Error fetching messages:", err);
@@ -41,6 +45,13 @@ router.post("/send", requireParticipant("body", "farmerId", "doctorId"), async (
         (sender === "farmer" && req.user.role === "Farmer" && String(farmerId) === req.user.id) ||
         (sender === "doctor" && req.user.role === "Doctor" && String(doctorId) === req.user.id);
       if (!ok) return res.status(403).json({ error: "Invalid sender for this conversation" });
+    }
+
+    if (typeof message !== "string" || !message.trim() || message.length > 5000) {
+      return res.status(400).json({ error: "Message must be a non-empty string up to 5000 characters" });
+    }
+    if (!["farmer", "doctor"].includes(sender)) {
+      return res.status(400).json({ error: "Invalid sender" });
     }
 
     const newMessage = new ChatMessage({ 

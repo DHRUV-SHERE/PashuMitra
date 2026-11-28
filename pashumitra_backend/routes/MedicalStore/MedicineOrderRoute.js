@@ -3,7 +3,9 @@ import express from "express";
 import mongoose from "mongoose";
 import RegularMedicineOrder from "../../models/MedicalStore/MedicineOrder.js";
 import Medicine from "../../models/MedicalStore/Medicine.js";
-import Notification from "../../models/Common/notificationModel.js";
+import User from "../../models/UserModel.js";
+import { notifyUsers } from "../../services/notify.js";
+import { isExpired } from "../../services/expiry.js";
 import auth from "../../middleware/auth.js";
 const { requireRole, requireSelfOrAdmin } = auth;
 
@@ -51,6 +53,48 @@ const getFarmerDetails = async (farmerId) => {
   }
 };
 
+
+const isAdmin = (req) => req.user && req.user.role === "Admin";
+// Optional ?limit: undefined when absent (keeps legacy "return everything"), capped at 500
+const parseLimit = (v) => {
+  const n = parseInt(v, 10);
+  return n > 0 ? Math.min(n, 500) : undefined;
+};
+// The store that owns the order (Admin always passes)
+const ownsOrderAsStore = (order, req) => isAdmin(req) || String(order.storeId) === req.user.id;
+// Anyone legitimately party to the order: farmer, original store, or the store it was transferred to
+const isOrderParty = (order, userId) =>
+  [order.farmerId, order.storeId, order.transferredToStore && order.transferredToStore.storeId]
+    .filter(Boolean)
+    .some((id) => String(id._id || id) === String(userId));
+
+// Batched lookup: Map(farmerUserId -> { farmer, user }) using two queries total (no per-order N+1)
+const farmerMapFor = async (userIds) => {
+  const ids = [...new Set((userIds || []).filter(Boolean).map(String))].filter((i) => mongoose.isValidObjectId(i));
+  const map = new Map();
+  if (!ids.length) return map;
+  const FarmerModel = await loadFarmerModel();
+  if (!FarmerModel) return map;
+  const [farmers, users] = await Promise.all([
+    FarmerModel.find({ userId: { $in: ids } }),
+    User.find({ _id: { $in: ids } }).select("email phone")
+  ]);
+  const userById = new Map(users.map((u) => [String(u._id), u]));
+  farmers.forEach((f) => map.set(String(f.userId), { farmer: f, user: userById.get(String(f.userId)) || null }));
+  return map;
+};
+const fullFarmerDetails = ({ farmer, user }) => ({
+  name: farmer.fullName,
+  email: user && user.email,
+  phone: user && user.phone,
+  address: farmer.address,
+  village: farmer.village,
+  city: farmer.city,
+  state: farmer.state,
+  pincode: farmer.pincode,
+  completeAddress: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
+});
+
 // Create regular medicine order
 router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
   try {
@@ -82,6 +126,13 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
       });
     }
 
+    if (!mongoose.isValidObjectId(medicineId) || !mongoose.isValidObjectId(storeId)) {
+      return res.status(400).json({ success: false, message: "Invalid medicine or store id" });
+    }
+    if (!Number.isInteger(Number(quantityRequested)) || Number(quantityRequested) < 1) {
+      return res.status(400).json({ success: false, message: "quantityRequested must be a positive whole number" });
+    }
+
     // Check medicine availability
     const medicine = await Medicine.findById(medicineId);
     if (!medicine) {
@@ -89,6 +140,13 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
         success: false,
         message: "Medicine not found"
       });
+    }
+    // The order's store must be the store that actually stocks this medicine (blocks spoofed storeId)
+    if (String(medicine.storeId) !== String(storeId)) {
+      return res.status(400).json({ success: false, message: "Medicine does not belong to the selected store" });
+    }
+    if (isExpired(medicine.expiry)) {
+      return res.status(400).json({ success: false, message: "This medicine stock has expired and cannot be ordered" });
     }
 
     if (medicine.status !== "In Stock") {
@@ -154,27 +212,13 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
 
     const savedOrder = await newOrder.save();
 
-    // 🔔 NOTIFICATION FOR STORE
-    try {
-      const notification = new Notification({
-        userIds: [storeId],
-        title: "New Regular Medicine Order",
-        message: `Farmer ${farmerName} has ordered ${quantityRequested} units of ${medicine.name} for ${animalType}.`,
-        type: "medicine_order",
-        metadata: {
-          orderId: savedOrder._id,
-          type: "regular_medicine_order",
-          farmerName,
-          medicineName: medicine.name,
-          quantity: quantityRequested,
-          animalType
-        }
-      });
-      await notification.save();
-      // console.log("🔔 Notification created for store");
-    } catch (notificationError) {
-      console.error("❌ Failed to create notification:", notificationError);
-    }
+    await notifyUsers({
+      userIds: [storeId],
+      type: "medicine_order",
+      title: "New Regular Medicine Order",
+      message: `Farmer ${farmerName} has ordered ${quantityRequested} units of ${medicine.name} for ${animalType}.`,
+      data: { orderId: String(savedOrder._id), event: "regular_medicine_order" }
+    });
 
     res.status(201).json({
       success: true,
@@ -191,13 +235,18 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
     });
   }
 });
-// Get orders for store - INCLUDING ACCEPTED TRANSFERS
+// Get orders for store - INCLUDING ACCEPTED TRANSFERS (optional ?limit, max 500)
 router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
     const { status } = req.query;
 
-    console.log("🔍 Fetching orders for store (including accepted transfers):", storeId);
+    if (!mongoose.isValidObjectId(storeId)) {
+      return res.status(400).json({ success: false, message: "Invalid store id" });
+    }
+    if (!isAdmin(req) && storeId !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's orders" });
+    }
 
     // Build filter to include:
     // 1. Orders where this store is the original store (storeId)
@@ -205,25 +254,25 @@ router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, 
     const filter = {
       $or: [
         { storeId }, // Original orders
-        { 
+        {
           "transferredToStore.storeId": storeId,
           status: { $in: ["approved", "completed", "accepted"] } // Accepted transfers
         }
       ]
     };
-    
+
     // Apply status filter if provided
     if (status && status !== "All") {
       const statusMap = {
         "Pending": "pending",
-        "Approved": "approved", 
+        "Approved": "approved",
         "Rejected": "rejected",
         "Completed": "completed",
         "Transferred": "transferred"
       };
-      
+
       const statusValue = statusMap[status] || status.toLowerCase();
-      
+
       // Apply status filter to both conditions
       filter.$or = filter.$or.map(condition => ({
         ...condition,
@@ -231,73 +280,32 @@ router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, 
       }));
     }
 
-    // Get basic orders first
-    const orders = await RegularMedicineOrder.find(filter)
+    let query = RegularMedicineOrder.find(filter)
       .populate("medicineId", "name price manufacturer composition")
       .sort({ createdAt: -1 });
+    const limit = parseLimit(req.query.limit);
+    if (limit) query = query.limit(limit);
+    const orders = await query;
 
-    console.log(`✅ Found ${orders.length} orders (including accepted transfers)`);
+    // One batched farmer lookup instead of one query per order
+    const farmerMap = await farmerMapFor(orders.map((o) => o.farmerId));
 
-    // Load Farmer model
-    const FarmerModel = await loadFarmerModel();
-    
-    // Add farmer details to each order
-    const ordersWithFarmerDetails = await Promise.all(
-      orders.map(async (order) => {
-        try {
-          const orderObj = order.toObject();
-          
-          // Add order type for frontend identification
-          orderObj.orderType = "regular";
-          
-          if (FarmerModel) {
-            // Fetch farmer details using the dynamic model
-            const farmer = await FarmerModel.findOne({ userId: order.farmerId })
-              .populate('userId', 'email phone');
-
-            if (farmer && farmer.userId) {
-              orderObj.farmerDetails = {
-                name: farmer.fullName,
-                email: farmer.userId.email,
-                phone: farmer.userId.phone,
-                address: farmer.address,
-                village: farmer.village,
-                city: farmer.city,
-                state: farmer.state,
-                pincode: farmer.pincode,
-                completeAddress: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
-              };
-            } else {
-              orderObj.farmerDetails = {
-                name: "Farmer details not found",
-                email: "N/A",
-                phone: "N/A",
-                address: "N/A"
-              };
-            }
-          } else {
-            orderObj.farmerDetails = {
-              name: "Farmer model not available",
-              email: "N/A",
-              phone: "N/A",
-              address: "N/A"
-            };
-          }
-          
-          return orderObj;
-        } catch (farmerError) {
-          console.error(`❌ Error fetching farmer for order ${order._id}:`, farmerError);
-          const orderObj = order.toObject();
-          orderObj.farmerDetails = {
-            name: "Error loading farmer details",
-            email: "N/A",
-            phone: "N/A",
-            address: "N/A"
-          };
-          return orderObj;
-        }
-      })
-    );
+    const ordersWithFarmerDetails = orders.map((order) => {
+      const orderObj = order.toObject();
+      orderObj.orderType = "regular"; // for frontend identification
+      const entry = farmerMap.get(String(order.farmerId));
+      if (entry && entry.user) {
+        orderObj.farmerDetails = fullFarmerDetails(entry);
+      } else {
+        orderObj.farmerDetails = {
+          name: "Farmer details not found",
+          email: "N/A",
+          phone: "N/A",
+          address: "N/A"
+        };
+      }
+      return orderObj;
+    });
 
     res.json({
       success: true,
@@ -306,7 +314,7 @@ router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, 
     });
 
   } catch (error) {
-    console.error("❌ Error fetching store orders:", error);
+    console.error("Error fetching store orders:", error);
     res.status(500).json({
       success: false,
       message: "Error fetching orders",
@@ -314,122 +322,59 @@ router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, 
     });
   }
 });
-// Get orders for farmer - FIXED VERSION
+
+// Get orders for farmer (optional ?limit, max 500)
 router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res) => {
   try {
     const { farmerId } = req.params;
     const { status } = req.query;
 
-    // console.log("🔍 Fetching REGULAR orders for farmer:", farmerId);
-
     const filter = { farmerId };
     if (status) filter.status = status;
 
-    const orders = await RegularMedicineOrder.find(filter)
+    let query = RegularMedicineOrder.find(filter)
       .populate("medicineId", "name price manufacturer composition")
       .populate("storeId", "email")
       .populate("transferredToStore.storeId", "email")
       .sort({ createdAt: -1 });
+    const limit = parseLimit(req.query.limit);
+    if (limit) query = query.limit(limit);
+    const orders = await query;
 
-    // console.log(`✅ Found ${orders.length} REGULAR orders for farmer ${farmerId}`);
+    // All orders here belong to one farmer: a single profile lookup
+    const farmerMap = await farmerMapFor([farmerId]);
+    const entry = farmerMap.get(String(farmerId));
+    const farmer = entry && entry.farmer;
 
-    // Load Farmer model
-    let FarmerModel;
-    try {
-      const farmerModule = await import("../../models/Farmer/FarmerModel.js");
-      FarmerModel = farmerModule.default;
-      // console.log("✅ Farmer_User model loaded successfully");
-    } catch (error) {
-      console.error("❌ Failed to load Farmer_User model:", error);
-      FarmerModel = null;
-    }
-
-    // Add farmer details to each order - FIXED LOGIC
-    const ordersWithFarmerDetails = await Promise.all(
-      orders.map(async (order) => {
-        try {
-          const orderObj = order.toObject();
-          
-          if (FarmerModel) {
-            const farmer = await FarmerModel.findOne({ userId: order.farmerId });
-            
-            // console.log("👨‍🌾 Farmer details found for order:", order._id, farmer ? {
-            //   fullName: farmer.fullName,
-            //   address: farmer.address,
-            //   village: farmer.village,
-            //   city: farmer.city,
-            //   state: farmer.state,
-            //   pincode: farmer.pincode
-            // } : 'No farmer found');
-
-            if (farmer) {
-              // Create complete address
-              const completeAddress = `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`;
-              
-              orderObj.farmerDetails = {
-                name: farmer.fullName,
-                address: farmer.address,
-                village: farmer.village,
-                city: farmer.city,
-                state: farmer.state,
-                pincode: farmer.pincode,
-                completeAddress: completeAddress
-              };
-              
-              // CRITICAL FIX: Override farmerLocation with the complete address
-              orderObj.farmerLocation = completeAddress; // This is the key fix!
-              
-              // Also set farmerAddress if missing
-              if (!orderObj.farmerAddress) {
-                orderObj.farmerAddress = farmer.address;
-              }
-            } else {
-              console.log("❌ No farmer found for userId:", order.farmerId);
-              orderObj.farmerDetails = {
-                name: order.farmerName || "Farmer details not found",
-                address: "Not specified",
-                village: "Not specified", 
-                city: "Not specified",
-                state: "Not specified",
-                pincode: "Not specified",
-                completeAddress: "Location not specified"
-              };
-              
-              // Set fallback location
-              orderObj.farmerLocation = "Location not specified";
-            }
-          } else {
-            orderObj.farmerDetails = {
-              name: order.farmerName || "Farmer model not available",
-              address: "Not specified",
-              completeAddress: "Location not specified"
-            };
-            
-            orderObj.farmerLocation = "Location not specified";
-          }
-          
-          // console.log("📦 Final order data for farmer:", {
-          //   id: orderObj._id,
-          //   farmerLocation: orderObj.farmerLocation, // This should now show the complete address
-          //   deliveryAddress: orderObj.deliveryAddress,
-          //   hasFarmerDetails: !!orderObj.farmerDetails,
-          //   farmerDetailsCompleteAddress: orderObj.farmerDetails?.completeAddress
-          // });
-          
-          return orderObj;
-        } catch (farmerError) {
-          console.error(`❌ Error fetching farmer for order ${order._id}:`, farmerError);
-          const orderObj = order.toObject();
-          orderObj.farmerDetails = {
-            name: order.farmerName || "Error loading farmer details",
-            address: "Not specified",
-            completeAddress: "Location not specified"
-          };
-          orderObj.farmerLocation = "Location not specified";
-          return orderObj;
-        }
-      })
-    );
+    const ordersWithFarmerDetails = orders.map((order) => {
+      const orderObj = order.toObject();
+      if (farmer) {
+        const completeAddress = `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`;
+        orderObj.farmerDetails = {
+          name: farmer.fullName,
+          address: farmer.address,
+          village: farmer.village,
+          city: farmer.city,
+          state: farmer.state,
+          pincode: farmer.pincode,
+          completeAddress
+        };
+        orderObj.farmerLocation = completeAddress;
+        if (!orderObj.farmerAddress) orderObj.farmerAddress = farmer.address;
+      } else {
+        orderObj.farmerDetails = {
+          name: order.farmerName || "Farmer details not found",
+          address: "Not specified",
+          village: "Not specified",
+          city: "Not specified",
+          state: "Not specified",
+          pincode: "Not specified",
+          completeAddress: "Location not specified"
+        };
+        orderObj.farmerLocation = "Location not specified";
+      }
+      return orderObj;
+    });
 
     res.json({
       success: true,
@@ -438,7 +383,7 @@ router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res)
     });
 
   } catch (error) {
-    console.error("❌ Error fetching REGULAR farmer orders:", error);
+    console.error("Error fetching REGULAR farmer orders:", error);
     res.status(500).json({
       success: false,
       message: "Error fetching orders",
@@ -447,10 +392,55 @@ router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res)
   }
 });
 
-// Get farmer details for a specific order - Updated with dynamic import
+// Farmer cancels their own order while it is still pending.
+// Stock is only decremented when a store APPROVES an order, so a pending order holds no stock and
+// there is nothing to restore here.
+router.patch("/:orderId/cancel", requireRole("Farmer", "Admin"), async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    if (!mongoose.isValidObjectId(orderId)) {
+      return res.status(400).json({ success: false, message: "Invalid order id" });
+    }
+    const order = await RegularMedicineOrder.findById(orderId);
+    if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+    if (!isAdmin(req) && String(order.farmerId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only cancel your own orders" });
+    }
+    if (order.status !== "pending") {
+      return res.status(409).json({
+        success: false,
+        message: `Only pending orders can be cancelled (current status: ${order.status})`
+      });
+    }
+
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) : "";
+    order.status = "cancelled";
+    order.cancelledAt = new Date();
+    order.cancellationReason = reason || "Cancelled by farmer";
+    await order.save();
+
+    await notifyUsers({
+      userIds: [order.storeId],
+      type: "medicine_order",
+      title: "Order Cancelled",
+      message: `${order.farmerName} cancelled their order for ${order.quantityRequested} unit(s) of ${order.medicineName}.`,
+      data: { orderId: String(order._id), event: "regular_order_cancelled" }
+    });
+
+    res.json({ success: true, message: "Order cancelled successfully", data: order });
+  } catch (error) {
+    console.error("Error cancelling order:", error);
+    res.status(500).json({ success: false, message: "Error cancelling order", error: error.message });
+  }
+});
+
+// Get farmer details for a specific order (the order's store, a store it was transferred to, its farmer, or Admin)
 router.get("/:orderId/farmer-details", async (req, res) => {
   try {
     const { orderId } = req.params;
+    if (!mongoose.isValidObjectId(orderId)) {
+      return res.status(400).json({ success: false, message: "Invalid order id" });
+    }
 
     const order = await RegularMedicineOrder.findById(orderId);
     if (!order) {
@@ -459,35 +449,27 @@ router.get("/:orderId/farmer-details", async (req, res) => {
         message: "Order not found"
       });
     }
+    if (!isAdmin(req) && !isOrderParty(order, req.user.id)) {
+      return res.status(403).json({ success: false, message: "You do not have access to this order" });
+    }
 
-    const farmer = await getFarmerDetails(order.farmerId);
+    const farmerMap = await farmerMapFor([order.farmerId]);
+    const entry = farmerMap.get(String(order.farmerId));
 
-    if (!farmer) {
+    if (!entry || !entry.user) {
       return res.status(404).json({
         success: false,
         message: "Farmer details not found"
       });
     }
 
-    const farmerDetails = {
-      name: farmer.fullName,
-      email: farmer.userId.email,
-      phone: farmer.userId.phone,
-      address: farmer.address,
-      village: farmer.village,
-      city: farmer.city,
-      state: farmer.state,
-      pincode: farmer.pincode,
-      completeAddress: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
-    };
-
     res.json({
       success: true,
-      data: farmerDetails
+      data: fullFarmerDetails(entry)
     });
 
   } catch (error) {
-    console.error("❌ Error fetching farmer details:", error);
+    console.error("Error fetching farmer details:", error);
     res.status(500).json({
       success: false,
       message: "Error fetching farmer details",
@@ -497,17 +479,24 @@ router.get("/:orderId/farmer-details", async (req, res) => {
 });
 
 // Simple endpoint without farmer details (fallback)
-router.get("/store-simple/:storeId", async (req, res) => {
+router.get("/store-simple/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
     const { status } = req.query;
 
+    if (!isAdmin(req) && storeId !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's orders" });
+    }
+
     const filter = { storeId };
     if (status) filter.status = status;
 
-    const orders = await RegularMedicineOrder.find(filter)
+    let query = RegularMedicineOrder.find(filter)
       .populate("medicineId", "name price manufacturer composition")
       .sort({ createdAt: -1 });
+    const limit = parseLimit(req.query.limit);
+    if (limit) query = query.limit(limit);
+    const orders = await query;
 
     res.json({
       success: true,
@@ -516,7 +505,7 @@ router.get("/store-simple/:storeId", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Error in simple store orders:", error);
+    console.error("Error in simple store orders:", error);
     res.status(500).json({
       success: false,
       message: "Error fetching orders",
@@ -525,8 +514,7 @@ router.get("/store-simple/:storeId", async (req, res) => {
   }
 });
 
-// The other routes (approve, reject, transfer) remain the same
-// Approve regular medicine order
+// Approve regular medicine order (owning store or Admin; pending only; decrements stock)
 router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -537,6 +525,15 @@ router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (r
       return res.status(404).json({
         success: false,
         message: "Order not found"
+      });
+    }
+    if (!ownsOrderAsStore(order, req)) {
+      return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
+    }
+    if (order.status !== "pending") {
+      return res.status(409).json({
+        success: false,
+        message: `Only pending orders can be approved (current status: ${order.status})`
       });
     }
 
@@ -564,24 +561,13 @@ router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (r
 
     const updatedOrder = await order.save();
 
-    // 🔔 NOTIFICATION FOR FARMER
-    try {
-      const notification = new Notification({
-        userIds: [order.farmerId],
-        title: "Medicine Order Approved",
-        message: `Your order for ${order.medicineName} has been approved by the store. ${storeNotes || 'Please contact the store for delivery details.'}`,
-        type: "important",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "regular_medicine_approved",
-          medicineName: order.medicineName,
-          storeNotes
-        }
-      });
-      await notification.save();
-    } catch (notificationError) {
-      console.error("❌ Failed to create approval notification:", notificationError);
-    }
+    await notifyUsers({
+      userIds: [order.farmerId],
+      type: "important",
+      title: "Medicine Order Approved",
+      message: `Your order for ${order.medicineName} has been approved by the store. ${storeNotes || 'Please contact the store for delivery details.'}`,
+      data: { orderId: String(updatedOrder._id), event: "regular_medicine_approved" }
+    });
 
     res.json({
       success: true,
@@ -590,7 +576,7 @@ router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (r
     });
 
   } catch (error) {
-    console.error("❌ Error approving order:", error);
+    console.error("Error approving order:", error);
     res.status(500).json({
       success: false,
       message: "Error approving order",
@@ -599,46 +585,41 @@ router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (r
   }
 });
 
-// Reject regular medicine order
+// Reject regular medicine order (owning store or Admin; pending only)
 router.patch("/:orderId/reject", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
 
-    const order = await RegularMedicineOrder.findByIdAndUpdate(
-      orderId,
-      {
-        status: "rejected",
-        responseDate: new Date(),
-        storeNotes
-      },
-      { new: true }
-    );
-
-    if (!order) {
+    const existing = await RegularMedicineOrder.findById(orderId);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: "Order not found"
       });
     }
-
-    // 🔔 NOTIFICATION FOR FARMER
-    try {
-      const notification = new Notification({
-        userIds: [order.farmerId],
-        title: "Medicine Order Rejected",
-        message: `Your order for ${order.medicineName} has been rejected. ${storeNotes ? `Reason: ${storeNotes}` : ''}`,
-        type: "alert",
-        metadata: {
-          orderId: order._id,
-          type: "regular_medicine_rejected",
-          medicineName: order.medicineName
-        }
-      });
-      await notification.save();
-    } catch (notificationError) {
-      console.error("❌ Failed to create rejection notification:", notificationError);
+    if (!ownsOrderAsStore(existing, req)) {
+      return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
     }
+    if (existing.status !== "pending") {
+      return res.status(409).json({
+        success: false,
+        message: `Only pending orders can be rejected (current status: ${existing.status})`
+      });
+    }
+
+    existing.status = "rejected";
+    existing.responseDate = new Date();
+    existing.storeNotes = storeNotes;
+    const order = await existing.save();
+
+    await notifyUsers({
+      userIds: [order.farmerId],
+      type: "alert",
+      title: "Medicine Order Rejected",
+      message: `Your order for ${order.medicineName} has been rejected. ${storeNotes ? `Reason: ${storeNotes}` : ''}`,
+      data: { orderId: String(order._id), event: "regular_medicine_rejected" }
+    });
 
     res.json({
       success: true,
@@ -647,7 +628,7 @@ router.patch("/:orderId/reject", requireRole("MedicalStore", "Admin"), async (re
     });
 
   } catch (error) {
-    console.error("❌ Error rejecting order:", error);
+    console.error("Error rejecting order:", error);
     res.status(500).json({
       success: false,
       message: "Error rejecting order",
@@ -656,77 +637,13 @@ router.patch("/:orderId/reject", requireRole("MedicalStore", "Admin"), async (re
   }
 });
 
-// Transfer order to another store
+// Transfer a pending order to another store (owning store or Admin).
+// NOTE: this is the former "enhanced" definition (validation, pending-only, notifies farmer AND target
+// store). The older simpler duplicate registered before it shadowed it and has been removed.
 router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { targetStoreId, targetStoreName, transferReason } = req.body;
-
-    const order = await RegularMedicineOrder.findByIdAndUpdate(
-      orderId,
-      {
-        status: "transferred",
-        transferredToStore: {
-          storeId: targetStoreId,
-          storeName: targetStoreName,
-          transferDate: new Date(),
-          transferReason
-        },
-        responseDate: new Date()
-      },
-      { new: true }
-    );
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found"
-      });
-    }
-
-    // 🔔 NOTIFICATION TO FARMER
-    try {
-      const notification = new Notification({
-        userIds: [order.farmerId],
-        title: "Order Transferred to Another Store",
-        message: `Your order for ${order.medicineName} has been transferred to ${targetStoreName}. ${transferReason ? `Reason: ${transferReason}` : ''}`,
-        type: "info",
-        metadata: {
-          orderId: order._id,
-          type: "medicine_transferred",
-          medicineName: order.medicineName,
-          newStoreName: targetStoreName
-        }
-      });
-      await notification.save();
-    } catch (notificationError) {
-      console.error("❌ Failed to create transfer notification:", notificationError);
-    }
-
-    res.json({
-      success: true,
-      message: "Order transferred successfully",
-      data: order
-    });
-
-  } catch (error) {
-    console.error("❌ Error transferring order:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error transferring order",
-      error: error.message
-    });
-  }
-});
-
-
-// Enhanced transfer route with better notifications
-router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
-  try {
-    const { orderId } = req.params;
-    const { targetStoreId, targetStoreName, transferReason } = req.body;
-
-    console.log("🔄 Transferring order:", { orderId, targetStoreId, targetStoreName });
 
     // Validate required fields
     if (!targetStoreId || !targetStoreName) {
@@ -734,6 +651,9 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
         success: false,
         message: "Target store ID and name are required"
       });
+    }
+    if (!mongoose.isValidObjectId(targetStoreId)) {
+      return res.status(400).json({ success: false, message: "Invalid target store id" });
     }
 
     // Find the order with all details
@@ -746,6 +666,12 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
         success: false,
         message: "Order not found"
       });
+    }
+    if (!isAdmin(req) && String(order.storeId?._id || order.storeId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only transfer your own store's orders" });
+    }
+    if (String(targetStoreId) === String(order.storeId?._id || order.storeId)) {
+      return res.status(400).json({ success: false, message: "Cannot transfer an order to the same store" });
     }
 
     // Check if order is pending
@@ -768,50 +694,21 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
 
     const updatedOrder = await order.save();
 
-    // 🔔 NOTIFICATION TO FARMER
-    try {
-      const farmerNotification = new Notification({
-        userIds: [order.farmerId],
-        title: "Order Transferred to Another Store",
-        message: `Your order for ${order.medicineName} has been transferred to ${targetStoreName}. ${transferReason ? `Reason: ${transferReason}` : 'The new store will contact you soon.'}`,
-        type: "info",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "medicine_transferred",
-          medicineName: order.medicineName,
-          newStoreName: targetStoreName,
-          transferReason: transferReason
-        }
-      });
-      await farmerNotification.save();
-      console.log("🔔 Transfer notification sent to farmer");
-    } catch (notificationError) {
-      console.error("❌ Failed to create farmer notification:", notificationError);
-    }
+    await notifyUsers({
+      userIds: [order.farmerId],
+      type: "info",
+      title: "Order Transferred to Another Store",
+      message: `Your order for ${order.medicineName} has been transferred to ${targetStoreName}. ${transferReason ? `Reason: ${transferReason}` : 'The new store will contact you soon.'}`,
+      data: { orderId: String(updatedOrder._id), event: "medicine_transferred" }
+    });
 
-    // 🔔 NOTIFICATION TO TARGET STORE
-    try {
-      const storeNotification = new Notification({
-        userIds: [targetStoreId],
-        title: "New Transferred Order Received",
-        message: `A medicine order for ${order.quantityRequested} units of ${order.medicineName} has been transferred to your store. Farmer: ${order.farmerName}, Contact: ${order.farmerContact}`,
-        type: "medicine_order",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "transferred_order_received",
-          medicineName: order.medicineName,
-          quantity: order.quantityRequested,
-          farmerName: order.farmerName,
-          farmerContact: order.farmerContact,
-          originalStore: order.storeId?.email || "Another Pharmacy",
-          transferReason: transferReason
-        }
-      });
-      await storeNotification.save();
-      console.log("🔔 Transfer notification sent to target store");
-    } catch (notificationError) {
-      console.error("❌ Failed to create target store notification:", notificationError);
-    }
+    await notifyUsers({
+      userIds: [targetStoreId],
+      type: "medicine_order",
+      title: "New Transferred Order Received",
+      message: `A medicine order for ${order.quantityRequested} units of ${order.medicineName} has been transferred to your store. Farmer: ${order.farmerName}, Contact: ${order.farmerContact}`,
+      data: { orderId: String(updatedOrder._id), event: "transferred_order_received" }
+    });
 
     res.json({
       success: true,
@@ -820,7 +717,7 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
     });
 
   } catch (error) {
-    console.error("❌ Error transferring order:", error);
+    console.error("Error transferring order:", error);
     res.status(500).json({
       success: false,
       message: "Error transferring order",
@@ -829,147 +726,53 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
   }
 });
 
-// Add these routes to your existing MedicineOrderRoute.js file
-
-// Get incoming transfers for a store
-router.get("/transfers/incoming/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
+// Incoming / outgoing transfers share one shape
+const transferList = (field) => async (req, res) => {
   try {
     const { storeId } = req.params;
-    
-    console.log("🔍 Fetching incoming transfers for store:", storeId);
+    if (!isAdmin(req) && storeId !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's transfers" });
+    }
 
-    const incomingTransfers = await RegularMedicineOrder.find({
-      "transferredToStore.storeId": storeId,
-      status: "transferred"
-    })
-    .populate("medicineId", "name price manufacturer composition")
-    .populate("storeId", "email") // Original store
-    .sort({ createdAt: -1 });
+    const incoming = field === "incoming";
+    let query = RegularMedicineOrder.find(
+      incoming ? { "transferredToStore.storeId": storeId, status: "transferred" } : { storeId, status: "transferred" }
+    )
+      .populate("medicineId", "name price manufacturer composition")
+      .populate(incoming ? "storeId" : "transferredToStore.storeId", "email")
+      .sort({ createdAt: -1 });
+    const limit = parseLimit(req.query.limit);
+    if (limit) query = query.limit(limit);
+    const transfers = await query;
 
-    // Add farmer details
-    const transfersWithFarmerDetails = await Promise.all(
-      incomingTransfers.map(async (transfer) => {
-        try {
-          const transferObj = transfer.toObject();
-          
-          // Load Farmer model
-          const FarmerModel = await loadFarmerModel();
-          if (FarmerModel) {
-            const farmer = await FarmerModel.findOne({ userId: transfer.farmerId })
-              .populate('userId', 'email phone');
-
-            if (farmer) {
-              transferObj.farmerDetails = {
-                name: farmer.fullName,
-                email: farmer.userId.email,
-                phone: farmer.userId.phone,
-                address: farmer.address,
-                village: farmer.village,
-                city: farmer.city,
-                state: farmer.state,
-                pincode: farmer.pincode,
-                completeAddress: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
-              };
-            }
-          }
-          
-          return transferObj;
-        } catch (error) {
-          console.error(`❌ Error fetching farmer for transfer ${transfer._id}:`, error);
-          return transfer.toObject();
-        }
-      })
-    );
-
-    res.json({
-      success: true,
-      count: transfersWithFarmerDetails.length,
-      data: transfersWithFarmerDetails
+    const farmerMap = await farmerMapFor(transfers.map((t) => t.farmerId));
+    const data = transfers.map((t) => {
+      const obj = t.toObject();
+      const entry = farmerMap.get(String(t.farmerId));
+      if (entry && entry.user) obj.farmerDetails = fullFarmerDetails(entry);
+      return obj;
     });
 
+    res.json({ success: true, count: data.length, data });
   } catch (error) {
-    console.error("❌ Error fetching incoming transfers:", error);
+    console.error(`Error fetching ${field} transfers:`, error);
     res.status(500).json({
       success: false,
-      message: "Error fetching incoming transfers",
+      message: `Error fetching ${field} transfers`,
       error: error.message
     });
   }
-});
+};
+router.get("/transfers/incoming/:storeId", requireRole("MedicalStore", "Admin"), transferList("incoming"));
+router.get("/transfers/outgoing/:storeId", requireRole("MedicalStore", "Admin"), transferList("outgoing"));
 
-// Get outgoing transfers from a store
-router.get("/transfers/outgoing/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
-  try {
-    const { storeId } = req.params;
-    
-    console.log("🔍 Fetching outgoing transfers for store:", storeId);
+// The receiving store is the authenticated store (Admin may still pass store-id for support use)
+const receivingStoreId = (req) => (isAdmin(req) ? req.headers["store-id"] || req.query.storeId : req.user.id);
 
-    const outgoingTransfers = await RegularMedicineOrder.find({
-      storeId: storeId,
-      status: "transferred"
-    })
-    .populate("medicineId", "name price manufacturer composition")
-    .populate("transferredToStore.storeId", "email")
-    .sort({ createdAt: -1 });
-
-    // Add farmer details
-    const transfersWithFarmerDetails = await Promise.all(
-      outgoingTransfers.map(async (transfer) => {
-        try {
-          const transferObj = transfer.toObject();
-          
-          // Load Farmer model
-          const FarmerModel = await loadFarmerModel();
-          if (FarmerModel) {
-            const farmer = await FarmerModel.findOne({ userId: transfer.farmerId })
-              .populate('userId', 'email phone');
-
-            if (farmer) {
-              transferObj.farmerDetails = {
-                name: farmer.fullName,
-                email: farmer.userId.email,
-                phone: farmer.userId.phone,
-                address: farmer.address,
-                village: farmer.village,
-                city: farmer.city,
-                state: farmer.state,
-                pincode: farmer.pincode,
-                completeAddress: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
-              };
-            }
-          }
-          
-          return transferObj;
-        } catch (error) {
-          console.error(`❌ Error fetching farmer for transfer ${transfer._id}:`, error);
-          return transfer.toObject();
-        }
-      })
-    );
-
-    res.json({
-      success: true,
-      count: transfersWithFarmerDetails.length,
-      data: transfersWithFarmerDetails
-    });
-
-  } catch (error) {
-    console.error("❌ Error fetching outgoing transfers:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error fetching outgoing transfers",
-      error: error.message
-    });
-  }
-});
-
-// Fix the accept-transfer route - CORRECTED VERSION
 router.patch("/:orderId/accept-transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
-
-    console.log("✅ Accepting transferred order:", orderId);
 
     const order = await RegularMedicineOrder.findById(orderId);
     if (!order) {
@@ -979,77 +782,44 @@ router.patch("/:orderId/accept-transfer", requireRole("MedicalStore", "Admin"), 
       });
     }
 
-    // FIXED: Get storeId from authenticated user (you'll need to implement proper auth middleware)
-    // For now, we'll get it from request headers or query
-    const currentStoreId = req.headers['store-id'] || req.query.storeId;
-    
+    const currentStoreId = receivingStoreId(req);
     if (!currentStoreId) {
       return res.status(401).json({
         success: false,
         message: "Store ID is required"
       });
     }
-
-    // Check if this store is the target of the transfer
+    if (order.status !== "transferred" || !order.transferredToStore?.storeId) {
+      return res.status(409).json({ success: false, message: "This order has no pending transfer" });
+    }
     if (order.transferredToStore.storeId.toString() !== currentStoreId.toString()) {
-      console.log("🚫 Authorization failed:", {
-        targetStore: order.transferredToStore.storeId.toString(),
-        currentStore: currentStoreId.toString()
-      });
       return res.status(403).json({
         success: false,
         message: "Not authorized to accept this transfer. This transfer is intended for another store."
       });
     }
 
-    // Update order status to accepted (or approved for consistency)
     order.status = "approved"; // Using "approved" to match your existing status
     order.storeNotes = storeNotes;
     order.responseDate = new Date();
 
     const updatedOrder = await order.save();
 
-    // 🔔 NOTIFICATION TO FARMER
-    try {
-      const notification = new Notification({
-        userIds: [order.farmerId],
-        title: "Transferred Order Accepted",
-        message: `Your transferred order for ${order.medicineName} has been accepted by ${order.transferredToStore.storeName}. They will contact you soon.`,
-        type: "important",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "transfer_accepted",
-          medicineName: order.medicineName,
-          storeName: order.transferredToStore.storeName
-        }
-      });
-      await notification.save();
-      console.log("🔔 Notification sent to farmer");
-    } catch (notificationError) {
-      console.error("❌ Failed to create acceptance notification:", notificationError);
-    }
+    await notifyUsers({
+      userIds: [order.farmerId],
+      type: "important",
+      title: "Transferred Order Accepted",
+      message: `Your transferred order for ${order.medicineName} has been accepted by ${order.transferredToStore.storeName}. They will contact you soon.`,
+      data: { orderId: String(updatedOrder._id), event: "transfer_accepted" }
+    });
+    await notifyUsers({
+      userIds: [order.storeId],
+      type: "info",
+      title: "Transfer Accepted",
+      message: `Your transfer of ${order.medicineName} order to ${order.transferredToStore.storeName} has been accepted.`,
+      data: { orderId: String(updatedOrder._id), event: "transfer_accepted_notification" }
+    });
 
-    // 🔔 NOTIFICATION TO ORIGINAL STORE
-    try {
-      const originalStoreNotification = new Notification({
-        userIds: [order.storeId],
-        title: "Transfer Accepted",
-        message: `Your transfer of ${order.medicineName} order to ${order.transferredToStore.storeName} has been accepted.`,
-        type: "info",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "transfer_accepted_notification",
-          medicineName: order.medicineName,
-          targetStore: order.transferredToStore.storeName
-        }
-      });
-      await originalStoreNotification.save();
-      console.log("🔔 Notification sent to original store");
-    } catch (notificationError) {
-      console.error("❌ Failed to create original store notification:", notificationError);
-    }
-
-    console.log("✅ Transfer accepted successfully");
     res.json({
       success: true,
       message: "Transfer accepted successfully",
@@ -1057,7 +827,7 @@ router.patch("/:orderId/accept-transfer", requireRole("MedicalStore", "Admin"), 
     });
 
   } catch (error) {
-    console.error("❌ Error accepting transfer:", error);
+    console.error("Error accepting transfer:", error);
     res.status(500).json({
       success: false,
       message: "Error accepting transfer",
@@ -1065,13 +835,11 @@ router.patch("/:orderId/accept-transfer", requireRole("MedicalStore", "Admin"), 
     });
   }
 });
-// Fix the reject-transfer route - CORRECTED VERSION
+
 router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
-
-    console.log("❌ Rejecting transferred order:", orderId);
 
     const order = await RegularMedicineOrder.findById(orderId);
     if (!order) {
@@ -1081,17 +849,16 @@ router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), 
       });
     }
 
-    // FIXED: Get storeId from authenticated user
-    const currentStoreId = req.headers['store-id'] || req.query.storeId;
-    
+    const currentStoreId = receivingStoreId(req);
     if (!currentStoreId) {
       return res.status(401).json({
         success: false,
         message: "Store ID is required"
       });
     }
-
-    // Check authorization
+    if (order.status !== "transferred" || !order.transferredToStore?.storeId) {
+      return res.status(409).json({ success: false, message: "This order has no pending transfer" });
+    }
     if (order.transferredToStore.storeId.toString() !== currentStoreId.toString()) {
       return res.status(403).json({
         success: false,
@@ -1099,49 +866,27 @@ router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), 
       });
     }
 
-    // Update order status back to pending at original store
+    const targetStoreName = order.transferredToStore.storeName;
     order.status = "pending";
     order.transferredToStore = undefined;
     order.storeNotes = storeNotes || "Transfer rejected by receiving store";
 
     const updatedOrder = await order.save();
 
-    // 🔔 NOTIFICATION TO FARMER
-    try {
-      const notification = new Notification({
-        userIds: [order.farmerId],
-        title: "Transferred Order Rejected",
-        message: `Your transferred order for ${order.medicineName} was rejected by ${order.transferredToStore?.storeName}. The order has been returned to the original store.`,
-        type: "alert",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "transfer_rejected",
-          medicineName: order.medicineName
-        }
-      });
-      await notification.save();
-    } catch (notificationError) {
-      console.error("❌ Failed to create rejection notification:", notificationError);
-    }
-
-    // 🔔 NOTIFICATION TO ORIGINAL STORE
-    try {
-      const originalStoreNotification = new Notification({
-        userIds: [order.storeId],
-        title: "Transfer Rejected",
-        message: `Your transfer of ${order.medicineName} order to ${order.transferredToStore?.storeName} was rejected. The order is back in your pending list.`,
-        type: "info",
-        metadata: {
-          orderId: updatedOrder._id,
-          type: "transfer_returned",
-          medicineName: order.medicineName,
-          targetStore: order.transferredToStore?.storeName
-        }
-      });
-      await originalStoreNotification.save();
-    } catch (notificationError) {
-      console.error("❌ Failed to create original store notification:", notificationError);
-    }
+    await notifyUsers({
+      userIds: [order.farmerId],
+      type: "alert",
+      title: "Transferred Order Rejected",
+      message: `Your transferred order for ${order.medicineName} was rejected by ${targetStoreName}. The order has been returned to the original store.`,
+      data: { orderId: String(updatedOrder._id), event: "transfer_rejected" }
+    });
+    await notifyUsers({
+      userIds: [order.storeId],
+      type: "info",
+      title: "Transfer Rejected",
+      message: `Your transfer of ${order.medicineName} order to ${targetStoreName} was rejected. The order is back in your pending list.`,
+      data: { orderId: String(updatedOrder._id), event: "transfer_returned" }
+    });
 
     res.json({
       success: true,
@@ -1150,7 +895,7 @@ router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), 
     });
 
   } catch (error) {
-    console.error("❌ Error rejecting transfer:", error);
+    console.error("Error rejecting transfer:", error);
     res.status(500).json({
       success: false,
       message: "Error rejecting transfer",
@@ -1160,49 +905,41 @@ router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), 
 });
 
 
-// Complete regular medicine order
+// Complete an approved order (owning store, the accepting store of a transfer, or Admin)
 router.patch("/:orderId/complete", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
 
-    console.log("✅ Completing order:", orderId);
-
-    const order = await RegularMedicineOrder.findByIdAndUpdate(
-      orderId,
-      {
-        status: "completed",
-        completionDate: new Date(),
-        storeNotes: storeNotes || order.storeNotes
-      },
-      { new: true }
-    );
-
+    const order = await RegularMedicineOrder.findById(orderId);
     if (!order) {
       return res.status(404).json({
         success: false,
         message: "Order not found"
       });
     }
-
-    // 🔔 NOTIFICATION FOR FARMER
-    try {
-      const notification = new Notification({
-        userIds: [order.farmerId],
-        title: "Medicine Order Completed",
-        message: `Your order for ${order.medicineName} has been marked as completed by the store. Thank you for your order!`,
-        type: "info",
-        metadata: {
-          orderId: order._id,
-          type: "regular_medicine_completed",
-          medicineName: order.medicineName
-        }
-      });
-      await notification.save();
-      console.log("🔔 Completion notification sent to farmer");
-    } catch (notificationError) {
-      console.error("❌ Failed to create completion notification:", notificationError);
+    if (!isAdmin(req) && !isOrderParty(order, req.user.id)) {
+      return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
     }
+    if (order.status !== "approved") {
+      return res.status(409).json({
+        success: false,
+        message: `Only approved orders can be completed (current status: ${order.status})`
+      });
+    }
+
+    order.status = "completed";
+    order.completionDate = new Date();
+    if (storeNotes) order.storeNotes = storeNotes;
+    await order.save();
+
+    await notifyUsers({
+      userIds: [order.farmerId],
+      type: "info",
+      title: "Medicine Order Completed",
+      message: `Your order for ${order.medicineName} has been marked as completed by the store. Thank you for your order!`,
+      data: { orderId: String(order._id), event: "regular_medicine_completed" }
+    });
 
     res.json({
       success: true,
@@ -1211,7 +948,7 @@ router.patch("/:orderId/complete", requireRole("MedicalStore", "Admin"), async (
     });
 
   } catch (error) {
-    console.error("❌ Error completing order:", error);
+    console.error("Error completing order:", error);
     res.status(500).json({
       success: false,
       message: "Error completing order",

@@ -27,9 +27,14 @@ const campaignSchema = new mongoose.Schema(
 
     isActive: { type: Boolean, default: true }, // 🔹 चालू आहे की नाही
     status: { type: String, enum: ["upcoming", "ongoing", "completed"], default: "upcoming" },
+    isHidden: { type: Boolean, default: false },
+    hiddenReason: { type: String },
     completedAt: { type: Date }, // 🔹 कधी complete झाला ते track
   },
   { timestamps: true }
 );
+
+campaignSchema.index({ isActive: 1, endDate: 1 });
+campaignSchema.index({ organizerDoctor: 1 });
 
 export default mongoose.model("Campaign", campaignSchema);

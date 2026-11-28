@@ -14,7 +14,8 @@ const router = express.Router();
 
 router.get("/", protect, requireRole("Admin"), async (req, res) => {
   try {
-    const contacts = await Contact.find().sort({ createdAt: -1 });
+    const filter = ["pending", "resolved"].includes(req.query.status) ? { status: req.query.status } : {};
+    const contacts = await Contact.find(filter).sort({ createdAt: -1 }).limit(Math.min(parseInt(req.query.limit, 10) || 500, 500));
     res.status(200).json({ success: true, data: contacts });
   } catch (error) {
     console.error("❌ Error fetching contacts:", error.message);
@@ -38,9 +39,16 @@ router.post("/", formLimiter, async (req, res) => {
     await newContact.save();
 
     // Notify admin via the shared email service (Brevo API, or SMTP fallback in dev)
-    await sendContactEmail({ name, email, phone, subject, message });
+    // Best effort: the message is already stored, so an email failure must not fail the request
+    let emailSent = true;
+    try {
+      await sendContactEmail({ name, email, phone, subject, message });
+    } catch (mailErr) {
+      emailSent = false;
+      console.error("Contact email failed:", mailErr.message);
+    }
 
-    res.status(200).json({ success: true, message: "Contact saved & email sent!" });
+    res.status(200).json({ success: true, emailSent, message: emailSent ? "Contact saved & email sent!" : "Contact saved" });
   } catch (error) {
     console.error("❌ Error:", error.message);
     res.status(500).json({ success: false, message: "Failed to process contact form" });

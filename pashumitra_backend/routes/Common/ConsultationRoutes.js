@@ -2,7 +2,8 @@ import express from "express";
 import mongoose from "mongoose";
 import ConsultationRequest from "../../models/Common/consultationRequestModel.js";
 import Doctor from "../../models/Doctor/DoctorModel.js";
-import Notification from "../../models/Common/notificationModel.js"; // optional
+import { notifyUsers } from "../../services/notify.js";
+import { emitToUser, markStatusEmitted } from "../../services/socket.js";
 import User from "../../models/UserModel.js";
 import Farmer from "../../models/Farmer/FarmerModel.js";
 import PDFDocument from "pdfkit";
@@ -16,9 +17,67 @@ const farmerUserIdOf = async (farmerProfileId) => {
   const f = await Farmer.findById(farmerProfileId).select("userId");
   return f?.userId;
 };
-const notifyUser = async (userId, payload) => {
-  if (!userId) return;
-  await Notification.create({ ...payload, userIds: [userId] });
+const notifyUser = (userId, payload) => notifyUsers({ userIds: [userId], ...payload });
+
+// Allowed status transitions (same-status is a no-op and allowed only for content updates)
+const TRANSITIONS = {
+  pending: ["approved", "rejected"],
+  approved: ["completed", "follow_up"],
+  follow_up: ["completed", "follow_up"],
+  completed: ["follow_up"],
+  rejected: [],
+};
+const canTransition = (from, to) => (TRANSITIONS[from] || []).includes(to);
+
+// Loads a consultation and checks the caller is its doctor (or Admin). Sends the error response itself.
+const loadForDoctor = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(400).json({ error: "Invalid consultation id" });
+    return null;
+  }
+  const cr = await ConsultationRequest.findById(req.params.id);
+  if (!cr) {
+    res.status(404).json({ error: "Consultation not found" });
+    return null;
+  }
+  if (req.user.role !== "Admin" && String(cr.doctorId) !== req.user.id) {
+    res.status(403).json({ error: "You can only manage your own consultations" });
+    return null;
+  }
+  return cr;
+};
+const illegal = (res, from, to) =>
+  res.status(409).json({ error: `Cannot change consultation from '${from}' to '${to}'` });
+
+const doctorNameOf = async (doctorUserId) => {
+  try {
+    const d = await Doctor.findOne({ userId: doctorUserId }).select("fullName");
+    return d?.fullName || "Doctor";
+  } catch (_) {
+    return "Doctor";
+  }
+};
+
+// Server-side live events (same names/payloads the frontend already listens for). The matching
+// client-relayed events are de-duplicated in services/socket.js via markStatusEmitted.
+const emitStatus = async (req, cr, status, message) => {
+  markStatusEmitted(cr._id, status);
+  const farmerUserId = await farmerUserIdOf(cr.farmerId);
+  const doctorName = await doctorNameOf(cr.doctorId);
+  if (farmerUserId) {
+    emitToUser(farmerUserId, "consultationStatusChanged", {
+      requestId: String(cr._id),
+      doctorId: String(cr.doctorId),
+      status,
+      doctorName,
+      message,
+    });
+  }
+  // the acting doctor updates their own UI from the HTTP response; inform them only when an Admin acted
+  if (String(cr.doctorId) !== req.user.id) {
+    emitToUser(cr.doctorId, "consultationStatusUpdated", { requestId: String(cr._id), status });
+  }
+  return { farmerUserId, doctorName };
 };
 
 // Consultation is visible to its doctor (User _id), its farmer (via Farmer profile userId), or an Admin
@@ -104,13 +163,12 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
     });
 
     // 5️⃣ Optional notification for doctor
-    if (Notification) {
-      await notifyUser(doctorId, {
-        title: "New Consultation Request",
-        message: `New consultation request from ${farmerProfile.fullName} for ${animalType || 'animal'}`,
-        type: "consultation",
-      });
-    }
+    await notifyUser(doctorId, {
+      title: "New Consultation Request",
+      message: `New consultation request from ${farmerProfile.fullName} for ${animalType || 'animal'}`,
+      type: "consultation",
+      data: { consultationId: String(reqDoc._id) },
+    });
 
     res.status(201).json(reqDoc);
   } catch (err) {
@@ -182,7 +240,12 @@ router.get("/farmer/:farmerUserId", requireSelfOrAdmin("farmerUserId"), async (r
 
     console.log(`Found ${consultations.length} consultations for farmer ${farmerUserId}`);
 
-    // Manually populate doctor information with CORRECT lookup
+    // One batched doctor lookup (doctorId stores the Doctor's User _id)
+    const doctorDocs = await Doctor.find({
+      userId: { $in: [...new Set(consultations.map((c) => String(c.doctorId)))] },
+    });
+    const doctorByUser = new Map(doctorDocs.map((d) => [String(d.userId), d]));
+
     const consultationsWithDoctors = await Promise.all(
       consultations.map(async (consultation) => {
         let doctorInfo = {
@@ -198,9 +261,7 @@ router.get("/farmer/:farmerUserId", requireSelfOrAdmin("farmerUserId"), async (r
             console.log(`Looking up doctor with User ID: ${consultation.doctorId}`);
             
             // CORRECTED: Find Doctor document by userId field
-            const doctor = await Doctor.findOne({ userId: consultation.doctorId });
-            
-            console.log("Doctor lookup result:", doctor);
+            const doctor = doctorByUser.get(String(consultation.doctorId));
             
             if (doctor) {
               doctorInfo = {
@@ -351,25 +412,22 @@ router.get("/doctor/:doctorId/requests", requireSelfOrAdmin("doctorId"), async (
   }
 });
 
-// ✅ Approve request
+// Approve request (owning doctor or Admin; pending only)
 router.put("/:id/approve", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
-    const cr = await ConsultationRequest.findByIdAndUpdate(
-      req.params.id,
-      { status: "approved" },
-      { new: true }
-    );
+    const cr = await loadForDoctor(req, res);
+    if (!cr) return;
+    if (!canTransition(cr.status, "approved")) return illegal(res, cr.status, "approved");
+    cr.status = "approved";
+    await cr.save();
 
-    if (!cr) return res.status(404).json({ error: "Request not found" });
-
-    // optional notification to farmer
-    if (Notification) {
-      await notifyUser(await farmerUserIdOf(cr.farmerId), {
-        title: "Consultation Approved",
-        message: `Your consultation request with doctor ${cr.doctorId} was approved.`,
-        type: "consultation",
-      });
-    }
+    const { farmerUserId, doctorName } = await emitStatus(req, cr, "approved", "Your consultation has been approved");
+    await notifyUser(farmerUserId, {
+      title: "Consultation Approved",
+      message: `Your consultation request with Dr. ${doctorName} was approved.`,
+      type: "consultation",
+      data: { consultationId: String(cr._id) },
+    });
 
     res.json(cr);
   } catch (err) {
@@ -378,24 +436,22 @@ router.put("/:id/approve", requireRole("Doctor", "Admin"), async (req, res) => {
   }
 });
 
-// ✅ Reject request
+// Reject request (owning doctor or Admin; pending only)
 router.put("/:id/reject", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
-    const cr = await ConsultationRequest.findByIdAndUpdate(
-      req.params.id,
-      { status: "rejected" },
-      { new: true }
-    );
+    const cr = await loadForDoctor(req, res);
+    if (!cr) return;
+    if (!canTransition(cr.status, "rejected")) return illegal(res, cr.status, "rejected");
+    cr.status = "rejected";
+    await cr.save();
 
-    if (!cr) return res.status(404).json({ error: "Request not found" });
-
-    if (Notification) {
-      await notifyUser(await farmerUserIdOf(cr.farmerId), {
-        title: "Consultation Rejected",
-        message: `Your consultation request was rejected.`,
-        type: "consultation",
-      });
-    }
+    const { farmerUserId } = await emitStatus(req, cr, "rejected", "Your consultation has been rejected");
+    await notifyUser(farmerUserId, {
+      title: "Consultation Rejected",
+      message: `Your consultation request was rejected.`,
+      type: "consultation",
+      data: { consultationId: String(cr._id) },
+    });
 
     res.json(cr);
   } catch (err) {
@@ -404,12 +460,15 @@ router.put("/:id/reject", requireRole("Doctor", "Admin"), async (req, res) => {
   }
 });
 
-// ✅ Confirm consultation (doctor+farmer)
+// Confirm consultation (doctor+farmer)
 router.put("/confirm", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const { doctorId, farmerId } = req.body;
     if (!doctorId || !farmerId) {
       return res.status(400).json({ error: "doctorId and farmerId required" });
+    }
+    if (req.user.role !== "Admin" && String(doctorId) !== req.user.id) {
+      return res.status(403).json({ error: "You can only manage your own consultations" });
     }
 
     const farmerProfile = await Farmer.findOne({ userId: farmerId });
@@ -423,13 +482,13 @@ router.put("/confirm", requireRole("Doctor", "Admin"), async (req, res) => {
 
     if (!cr) return res.status(404).json({ error: "Request not found" });
 
-    if (Notification) {
-      await notifyUser(farmerId, {
-        title: "Consultation Confirmed",
-        message: `Doctor has confirmed your consultation.`,
-        type: "consultation",
-      });
-    }
+    await emitStatus(req, cr, "approved", "Your consultation has been approved");
+    await notifyUser(farmerId, {
+      title: "Consultation Confirmed",
+      message: `Doctor has confirmed your consultation.`,
+      type: "consultation",
+      data: { consultationId: String(cr._id) },
+    });
 
     res.json(cr);
   } catch (err) {
@@ -606,9 +665,12 @@ router.get("/doctor/:doctorId/history", requireSelfOrAdmin("doctorId"), async (r
   }
 });
 
-// ✅ Update consultation details - FIXED
+// Update consultation details (owning doctor or Admin; status changes must be legal transitions)
 router.put("/:id/update", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
+    const cr = await loadForDoctor(req, res);
+    if (!cr) return;
+
     const {
       consultationNotes,
       diagnosis,
@@ -634,12 +696,15 @@ router.put("/:id/update", requireRole("Doctor", "Admin"), async (req, res) => {
       ...(recommendations !== undefined && { recommendations })
     };
 
-    // Update status if provided
-    if (status) {
-      updateData.status = status;
-      if (status === 'follow_up') {
-        updateData.followUpRequired = true;
+    const statusChanged = status && status !== cr.status;
+    if (statusChanged) {
+      if (!ConsultationRequest.schema.path("status").enumValues.includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
       }
+      if (!canTransition(cr.status, status)) return illegal(res, cr.status, status);
+      updateData.status = status;
+      if (status === 'follow_up') updateData.followUpRequired = true;
+      if (status === 'completed') updateData.completedAt = new Date();
     }
 
     const consultation = await ConsultationRequest.findByIdAndUpdate(
@@ -648,8 +713,8 @@ router.put("/:id/update", requireRole("Doctor", "Admin"), async (req, res) => {
       { new: true, runValidators: true }
     );
 
-    if (!consultation) {
-      return res.status(404).json({ error: "Consultation not found" });
+    if (statusChanged && ["approved", "rejected", "completed"].includes(consultation.status)) {
+      emitStatus(req, consultation, consultation.status, `Your consultation is now ${consultation.status}`).catch(() => {});
     }
 
     res.json({
@@ -675,37 +740,31 @@ router.put("/:id/update", requireRole("Doctor", "Admin"), async (req, res) => {
 });
 
 
-// ✅ Complete consultation - ADD THIS ENDPOINT
+// Complete consultation (owning doctor or Admin; approved / follow_up only)
 router.put("/:id/complete", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
-    const consultation = await ConsultationRequest.findByIdAndUpdate(
-      req.params.id,
-      { 
-        status: "completed",
-        completedAt: new Date()
-      },
-      { new: true, runValidators: true }
-    );
+    const cr = await loadForDoctor(req, res);
+    if (!cr) return;
+    if (!canTransition(cr.status, "completed")) return illegal(res, cr.status, "completed");
 
-    if (!consultation) {
-      return res.status(404).json({ error: "Consultation not found" });
-    }
+    cr.status = "completed";
+    cr.completedAt = new Date();
+    await cr.save();
 
-    // Optional: Send notification to farmer
-    if (Notification) {
-      await notifyUser(await farmerUserIdOf(consultation.farmerId), {
-        title: "Consultation Completed",
-        message: `Your consultation with the doctor has been marked as completed.`,
-        type: "consultation",
-      });
-    }
+    const { farmerUserId } = await emitStatus(req, cr, "completed", "Your consultation has been marked as completed");
+    await notifyUser(farmerUserId, {
+      title: "Consultation Completed",
+      message: `Your consultation with the doctor has been marked as completed.`,
+      type: "consultation",
+      data: { consultationId: String(cr._id) },
+    });
 
     res.json({
       message: "Consultation marked as completed",
       consultation: {
-        id: consultation._id,
-        status: consultation.status,
-        completedAt: consultation.completedAt
+        id: cr._id,
+        status: cr.status,
+        completedAt: cr.completedAt
       }
     });
   } catch (err) {
@@ -714,42 +773,41 @@ router.put("/:id/complete", requireRole("Doctor", "Admin"), async (req, res) => 
   }
 });
 
-// ✅ Schedule follow-up - ADD THIS ENDPOINT TOO
+// Schedule follow-up (owning doctor or Admin; from approved / completed / follow_up)
 router.put("/:id/schedule-followup", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const { followUpDate, notes } = req.body;
-
-    const consultation = await ConsultationRequest.findByIdAndUpdate(
-      req.params.id,
-      { 
-        status: "follow_up",
-        followUpDate: followUpDate,
-        followUpNotes: notes,
-        followUpScheduledAt: new Date()
-      },
-      { new: true, runValidators: true }
-    );
-
-    if (!consultation) {
-      return res.status(404).json({ error: "Consultation not found" });
+    const cr = await loadForDoctor(req, res);
+    if (!cr) return;
+    if (!followUpDate || isNaN(new Date(followUpDate).getTime())) {
+      return res.status(400).json({ error: "A valid followUpDate is required" });
+    }
+    if (cr.status !== "follow_up" && !canTransition(cr.status, "follow_up")) {
+      return illegal(res, cr.status, "follow_up");
     }
 
-    // Optional: Send notification to farmer
-    if (Notification) {
-      await notifyUser(await farmerUserIdOf(consultation.farmerId), {
-        title: "Follow-up Scheduled",
-        message: `A follow-up consultation has been scheduled for ${new Date(followUpDate).toLocaleDateString()}.`,
-        type: "consultation",
-      });
-    }
+    cr.status = "follow_up";
+    cr.followUpRequired = true;
+    cr.followUpDate = followUpDate;
+    cr.followUpNotes = notes;
+    cr.followUpScheduledAt = new Date();
+    cr.followUpReminderSentAt = undefined;
+    await cr.save();
+
+    await notifyUser(await farmerUserIdOf(cr.farmerId), {
+      title: "Follow-up Scheduled",
+      message: `A follow-up consultation has been scheduled for ${new Date(followUpDate).toLocaleDateString()}.`,
+      type: "consultation",
+      data: { consultationId: String(cr._id) },
+    });
 
     res.json({
       message: "Follow-up scheduled successfully",
       consultation: {
-        id: consultation._id,
-        status: consultation.status,
-        followUpDate: consultation.followUpDate,
-        followUpNotes: consultation.followUpNotes
+        id: cr._id,
+        status: cr.status,
+        followUpDate: cr.followUpDate,
+        followUpNotes: cr.followUpNotes
       }
     });
   } catch (err) {

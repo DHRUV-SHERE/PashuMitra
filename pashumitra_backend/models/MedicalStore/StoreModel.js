@@ -50,6 +50,10 @@ const StoreSchema = new mongoose.Schema({
   state: { type: String, required: true },
   city: { type: String, required: true },
   pincode: { type: String, required: true },
+  ratingAvg: { type: Number, default: 0 },
+  ratingCount: { type: Number, default: 0 },
 }, { timestamps: true });
+
+StoreSchema.index({ userId: 1 });
 
 module.exports = mongoose.model('Store_User', StoreSchema);

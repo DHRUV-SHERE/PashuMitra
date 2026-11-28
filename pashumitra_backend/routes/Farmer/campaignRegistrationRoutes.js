@@ -5,21 +5,29 @@ import {
   registerFarmerToCampaign,
   getCampaignRegistrations,
   getFarmerRegistrations,
+  getMyRegistrations,
+  cancelRegistration,
   updateAttendance,
 } from "../../controllers/campaignRegistrationController.js";
 
 const router = express.Router();
 
-// Farmer registers
+// Farmer registers (identity taken from the token)
 router.post("/register", requireRole("Farmer", "Admin"), registerFarmerToCampaign);
 
-// Doctor fetches registrations for a campaign
-router.get("/campaign/:campaignId", getCampaignRegistrations);
+// Organizing doctor (or Admin) fetches registrations for a campaign
+router.get("/campaign/:campaignId", requireRole("Doctor", "Admin"), getCampaignRegistrations);
 
-// Farmer sees their registered campaigns
-router.get("/farmer/:farmerId", getFarmerRegistrations);
+// Farmer: my registrations (must precede /farmer/:farmerId)
+router.get("/farmer/me", requireRole("Farmer"), getMyRegistrations);
 
-// Doctor updates attendance
-router.put("/:regId/attendance", updateAttendance);
+// Farmer sees their registered campaigns (ownership checked in controller)
+router.get("/farmer/:farmerId", requireRole("Farmer", "Admin"), getFarmerRegistrations);
+
+// Organizing doctor (or Admin) updates attendance
+router.put("/:regId/attendance", requireRole("Doctor", "Admin"), updateAttendance);
+
+// Owning farmer (or Admin) cancels a registration
+router.delete("/:regId", requireRole("Farmer", "Admin"), cancelRegistration);
 
 export default router;

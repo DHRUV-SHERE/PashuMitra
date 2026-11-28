@@ -16,19 +16,14 @@ router.post('/signup/doctor', userController.registerDoctor);
 router.post('/signup/store', userController.registerStore);
 router.post('/login', authLimiter, loginUser);
 
-// GET all doctors with their profile
+// GET all doctors with their profile (2 queries total)
 router.get('/doctors', protect, async (req, res) => {
   try {
-    const doctors = await User.find({ role: "Doctor" }).select("-password");
+    const doctors = await User.find({ role: "Doctor", status: { $ne: "deactivated" } }).select("-password");
+    const profiles = await Doctor.find({ userId: { $in: doctors.map((u) => u._id) } });
+    const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
 
-    const doctorProfiles = await Promise.all(
-      doctors.map(async (user) => {
-        const doctorData = await Doctor.findOne({ userId: user._id });
-        return { ...user.toObject(), doctorProfile: doctorData };
-      })
-    );
-
-    res.json(doctorProfiles);
+    res.json(doctors.map((user) => ({ ...user.toObject(), doctorProfile: byUser.get(String(user._id)) || null })));
   } catch (err) {
     console.error("Error in GET /doctors:", err);
     res.status(500).json({ message: "Server error", error: err.message });
@@ -40,29 +35,28 @@ router.get("/", protect, requireRole("Admin"), async (req, res) => {
   try {
     const users = await User.find().select("-password");
 
-    const usersWithProfiles = await Promise.all(
-      users.map(async (user) => {
-        let profileData = null;
-        let profileKey = null;
+    // One batched profile query per role instead of one query per user
+    const idsOf = (role) => users.filter((u) => u.role === role).map((u) => u._id);
+    const [farmers, doctors, stores] = await Promise.all([
+      Farmer.find({ userId: { $in: idsOf("Farmer") } }),
+      Doctor.find({ userId: { $in: idsOf("Doctor") } }),
+      Store.find({ userId: { $in: idsOf("MedicalStore") } }),
+    ]);
+    const index = (docs) => new Map(docs.map((d) => [String(d.userId), d]));
+    const maps = {
+      Farmer: ["farmerProfile", index(farmers)],
+      Doctor: ["doctorProfile", index(doctors)],
+      MedicalStore: ["storeProfile", index(stores)],
+    };
 
-        if (user.role === "Farmer") {
-          profileData = await Farmer.findOne({ userId: user._id });
-          profileKey = "farmerProfile";
-        } else if (user.role === "Doctor") {
-          profileData = await Doctor.findOne({ userId: user._id });
-          profileKey = "doctorProfile";
-        } else if (user.role === "MedicalStore") {
-          profileData = await Store.findOne({ userId: user._id });
-          profileKey = "storeProfile";
-        }
-
-        return {
-          ...user.toObject(),
-          id: user._id, // 👈 needed for React-Admin
-          ...(profileKey ? { [profileKey]: profileData } : {}),
-        };
-      })
-    );
+    const usersWithProfiles = users.map((user) => {
+      const entry = maps[user.role];
+      return {
+        ...user.toObject(),
+        id: user._id, // needed for React-Admin
+        ...(entry ? { [entry[0]]: entry[1].get(String(user._id)) || null } : {}),
+      };
+    });
 
     res.json(usersWithProfiles);
   } catch (err) {
@@ -70,6 +64,13 @@ router.get("/", protect, requireRole("Admin"), async (req, res) => {
     res.status(500).json({ message: "Server error", error: err.message });
   }
 });
+
+// Change own password: { currentPassword, newPassword }. Wrong current password is a 400 (not 401) so
+// the client does not treat it as an expired session.
+router.post("/change-password", protect, userController.changePassword);
+
+// Deactivate own account (soft): { password }. The account can no longer log in.
+router.post("/deactivate-account", protect, userController.deactivateAccount);
 
 // Fetch single user by ID (user profile)
 router.get("/:id", protect, async (req, res) => {
@@ -132,6 +133,8 @@ router.put("/:id", protect, requireSelfOrAdmin("id"), async (req, res) => {
           city: req.body.city,
           state: req.body.state,
           pincode: req.body.pincode,
+          // optional profile picture URL (https only)
+          ...(typeof req.body.avatarUrl === "string" && /^https:\/\//i.test(req.body.avatarUrl) ? { avatarUrl: req.body.avatarUrl } : {}),
         },
         { new: true, runValidators: true }
       );

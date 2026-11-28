@@ -17,6 +17,7 @@ const postSchema = new mongoose.Schema(
       {
         url: { type: String, required: true },
         public_id: { type: String },
+        resource_type: { type: String },
       },
     ],
     comments: [
@@ -30,8 +31,13 @@ const postSchema = new mongoose.Schema(
 
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     hashtags: [{ type: String, trim: true }],
+    isHidden: { type: Boolean, default: false },
+    hiddenReason: { type: String },
   },
   { timestamps: true }
 );
+
+postSchema.index({ createdAt: -1 });
+postSchema.index({ author: 1 });
 
 module.exports = mongoose.model("Post", postSchema);

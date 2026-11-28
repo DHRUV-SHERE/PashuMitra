@@ -30,6 +30,8 @@ import campaignRegistrationRoutes from "./routes/Farmer/campaignRegistrationRout
 import queryRoutes from "./routes/Common/QueryRoutes.js";
 import chatRoutes from "./routes/Common/ChatRoutes.js"
 import "./services/campaignCron.js";
+import "./services/inventoryCron.js";
+import "./services/reminderCron.js";
 import DashboardRoutes from "./routes/Common/DashboardRoutes.js"
 import consultationRoutes from "./routes/Common/ConsultationRoutes.js";
 import Notification from "./routes/Common/NotificationRoutes.js";
@@ -50,6 +52,8 @@ import adminNotificationRoutes from "./routes/Admin/NotificationRoute_Admin.js";
 import adminAuthRoutes from "./routes/Admin/AdminAuth.js";
 import adminMedicineVerificationRoutes from "./routes/Admin/MedicineVerification_Admin.js";
 import adminOrderRoutes from "./routes/Admin/AdminOrderRoute.js";
+import adminModerationRoutes from "./routes/Admin/ContentModeration.js";
+import reviewRoutes from "./routes/Common/ReviewRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -147,6 +151,7 @@ app.use("/api/admin", AdminUserRoute);
 app.use("/api/admin/notifications", adminNotificationRoutes);
 app.use("/api/admin/communitymedicines", adminMedicineVerificationRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
+app.use("/api/admin/moderation", adminModerationRoutes);
 
 // ---- Authenticated routes (any logged-in role; finer rules live in each router)
 app.use("/api/verification", protect, UserVerificationRoutes);
@@ -154,6 +159,7 @@ app.use("/api/schedules", protect, scheduleRoutes);
 app.use("/api/posts", protect, postRoutes);
 app.use("/api/docs", docsAuthGate, docBlogRoutes);
 app.use("/api/campaigns", protect, campaignRoutes);
+app.use("/api/reviews", protect, reviewRoutes);
 app.use("/api/campaign-registrations", protect, campaignRegistrationRoutes);
 app.use("/api/chat", protect, chatRoutes);
 app.use("/api/dashboard", protect, DashboardRoutes);

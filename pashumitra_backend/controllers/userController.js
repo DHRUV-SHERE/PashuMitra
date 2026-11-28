@@ -157,6 +157,16 @@ exports.loginUser = async (req, res) => {
     const isMatch = user ? await bcrypt.compare(password, user.password) : false;
     if (!isMatch) return res.status(401).json({ message: "Invalid credentials" });
 
+    // Only revealed after a correct password, so this does not enable account enumeration
+    if (user.status === "suspended" || user.status === "deactivated") {
+      return res.status(403).json({
+        message: user.status === "suspended"
+          ? "Your account has been suspended. Please contact support."
+          : "This account has been deactivated.",
+        status: user.status,
+      });
+    }
+
     const token = signToken(user._id, user.role);
     const safeUser = user.toObject();
     delete safeUser.password;
@@ -165,5 +175,54 @@ exports.loginUser = async (req, res) => {
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ message: "Login failed" });
+  }
+};
+
+
+const MAX_PASSWORD = 128;
+
+// POST /api/users/change-password  (protect)
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
+      return res.status(400).json({ message: "Current password and new password are required" });
+    }
+    if (newPassword.length < 8) return res.status(400).json({ message: "Password must be at least 8 characters long" });
+    if (newPassword.length > MAX_PASSWORD) return res.status(400).json({ message: "Password is too long" });
+    if (newPassword === currentPassword) return res.status(400).json({ message: "New password must be different from the current password" });
+
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    res.json({ message: "Password updated successfully" });
+  } catch (error) {
+    console.error("Change password error:", error);
+    res.status(500).json({ message: "Failed to change password" });
+  }
+};
+
+// POST /api/users/deactivate-account  (protect) - soft deactivation, requires the password
+exports.deactivateAccount = async (req, res) => {
+  try {
+    const { password } = req.body || {};
+    if (typeof password !== "string" || !password) return res.status(400).json({ message: "Password is required" });
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!(await bcrypt.compare(password, user.password))) return res.status(400).json({ message: "Password is incorrect" });
+
+    user.status = "deactivated";
+    user.statusReason = "Deactivated by user";
+    user.statusChangedAt = new Date();
+    await user.save();
+    res.json({ message: "Account deactivated" });
+  } catch (error) {
+    console.error("Deactivate account error:", error);
+    res.status(500).json({ message: "Failed to deactivate account" });
   }
 };

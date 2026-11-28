@@ -82,15 +82,11 @@ const communityMedicineOrderSchema = new mongoose.Schema({
   lastRequestNotification: {
     type: Date
   }
-}, { 
-  timestamps: true,
-  // Add index for better query performance
-  indexes: [
-    { fields: { farmerId: 1, medicineId: 1, status: 1 } },
-    { fields: { storeId: 1, status: 1 } },
-    { fields: { createdAt: -1 } }
-  ]
-});
+}, { timestamps: true });
+
+communityMedicineOrderSchema.index({ farmerId: 1, createdAt: -1 });
+communityMedicineOrderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
+communityMedicineOrderSchema.index({ farmerId: 1, medicineId: 1, status: 1 });
 
 // Pre-save middleware to validate quantity against distribution limit
 communityMedicineOrderSchema.pre('save', async function(next) {

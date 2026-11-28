@@ -9,4 +9,6 @@ const chatMessageSchema = new mongoose.Schema({
   timestamp: { type: Date, default: Date.now }
 });
 
+chatMessageSchema.index({ farmerId: 1, doctorId: 1, timestamp: 1 });
+
 export default mongoose.model("ChatMessage", chatMessageSchema);

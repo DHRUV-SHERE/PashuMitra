@@ -48,6 +48,10 @@ const DoctorSchema = new mongoose.Schema({
   state: { type: String, required: true },
   city: { type: String, required: true },
   fee: { type: Number, default: 0 },
+  ratingAvg: { type: Number, default: 0 },
+  ratingCount: { type: Number, default: 0 },
 }, { timestamps: true });
+
+DoctorSchema.index({ userId: 1 });
 
 module.exports = mongoose.model('Doctor_User', DoctorSchema);

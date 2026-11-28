@@ -17,21 +17,24 @@ router.post("/send", async (req, res) => {
     return res.status(400).json({ message: "Title and message are required" });
   }
 
+  const allowedTypes = Notification.schema.path("type").enumValues;
+  if (type !== undefined && !allowedTypes.includes(type)) {
+    return res.status(400).json({ message: `Invalid type. Allowed: ${allowedTypes.join(", ")}` });
+  }
+
   try {
     let users;
 
     if (!role || role === "all") {
-      users = await User.find(); // all users
+      users = await User.find().select("_id"); // all users
     } else {
       const dbRole = roleMap[role]; // map frontend role to DB role
       if (!dbRole) return res.status(400).json({ message: "Invalid role selected" });
 
-      users = await User.find({ role: dbRole });
+      users = await User.find({ role: dbRole }).select("_id");
     }
 
     if (!users.length) return res.status(404).json({ message: "No users found for this role" });
-
-    console.log("Users found:", users.map(u => ({ email: u.email, role: u.role }))); // debug log
 
     const notification = new Notification({
       userIds: users.map(u => u._id),

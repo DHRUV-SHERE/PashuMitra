@@ -7,6 +7,19 @@ const { verifyToken } = auth;
 
 let io;
 
+// REST handlers emit consultation status events themselves; remember (requestId:status) briefly so the
+// legacy client-relayed events for the same change are dropped instead of showing a second toast.
+const recentStatus = new Map();
+export const markStatusEmitted = (requestId, status) => {
+  const now = Date.now();
+  recentStatus.set(`${requestId}:${status}`, now);
+  for (const [k, t] of recentStatus) if (now - t > 30000) recentStatus.delete(k);
+};
+const alreadyEmitted = (requestId, status) => {
+  const t = requestId ? recentStatus.get(`${requestId}:${status}`) : null;
+  return Boolean(t && Date.now() - t < 30000);
+};
+
 export const initSocket = (server) => {
   io = new Server(server, {
     cors: {
@@ -81,6 +94,7 @@ export const initSocket = (server) => {
     socket.on("consultationApproved", (data) => {
       const { requestId, farmerId, doctorId, status } = data || {};
       if (!farmerId || !doctorId || !allowed(socket, doctorId)) return;
+      if (alreadyEmitted(requestId, "approved")) return; // server already emitted from the REST handler
       
       // Notify farmer
       socket.to(farmerId).emit("consultationStatusChanged", {
@@ -101,6 +115,7 @@ export const initSocket = (server) => {
     socket.on("consultationRejected", (data) => {
       const { requestId, farmerId, doctorId, status } = data || {};
       if (!farmerId || !doctorId || !allowed(socket, doctorId)) return;
+      if (alreadyEmitted(requestId, "rejected")) return; // server already emitted from the REST handler
       
       // Notify farmer
       socket.to(farmerId).emit("consultationStatusChanged", {
@@ -129,4 +144,15 @@ export const initSocket = (server) => {
 export const getIO = () => {
   if (!io) throw new Error("Socket.io not initialized!");
   return io;
+};
+
+// Safe emit to a user's personal room (room name = User _id string). Never throws.
+export const emitToUser = (userId, event, payload) => {
+  try {
+    if (!io || !userId) return false;
+    io.to(String(userId)).emit(event, payload);
+    return true;
+  } catch (_) {
+    return false;
+  }
 };

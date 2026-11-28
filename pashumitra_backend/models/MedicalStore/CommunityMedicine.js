@@ -100,14 +100,11 @@ const communityMedicineBankSchema = new mongoose.Schema({
     approvedRequests: { type: Number, default: 0 },
     uniqueFarmers: { type: Number, default: 0 }
   }
-}, { 
-  timestamps: true,
-  indexes: [
-    { fields: { storeId: 1, status: 1 } },
-    { fields: { status: 1, isVerified: 1 } },
-    { fields: { expiryDate: 1 } }
-  ]
-});
+}, { timestamps: true });
+
+communityMedicineBankSchema.index({ storeId: 1, status: 1 });
+communityMedicineBankSchema.index({ status: 1, isVerified: 1 });
+communityMedicineBankSchema.index({ expiryDate: 1 });
 
 // Index for better search performance
 communityMedicineBankSchema.index({ medicineName: "text", manufacturer: "text" });

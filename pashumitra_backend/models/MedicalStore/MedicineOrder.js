@@ -115,16 +115,15 @@ const regularMedicineOrderSchema = new mongoose.Schema({
     type: String,
     trim: true,
   },
+  cancelledAt: { type: Date },
+  cancellationReason: { type: String, trim: true },
   prescriptionDocument: {
     type: String, // URL for prescription if any
   }
-}, { 
-  timestamps: true,
-  indexes: [
-    { farmerId: 1, status: 1 },
-    { storeId: 1, status: 1 },
-    { createdAt: -1 }
-  ]
-});
+}, { timestamps: true });
+
+regularMedicineOrderSchema.index({ farmerId: 1, createdAt: -1 });
+regularMedicineOrderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
+regularMedicineOrderSchema.index({ "transferredToStore.storeId": 1, status: 1 });
 
 export default mongoose.model("RegularMedicineOrder", regularMedicineOrderSchema);

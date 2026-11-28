@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const User = require('../../models/UserModel');
 const Store = require('../../models/MedicalStore/StoreModel');
+const RegularMedicineOrder = require('../../models/MedicalStore/MedicineOrder.js').default;
 const { escapeRegex } = require('../../middleware/sanitize');
 
 // Helper function to format store data for transfer selection
@@ -23,8 +24,8 @@ const formatStoreForTransfer = (store) => {
     // Additional fields specific to transfer context
     isActive: true,
     transferEligible: true,
-    acceptanceRate: Math.floor(Math.random() * 30) + 70, // Mock: 70-100% acceptance rate
-    avgResponseTime: `${Math.floor(Math.random() * 60) + 5} minutes` // Mock: 5-65 minutes
+    acceptanceRate: null, // not tracked yet (previously faked)
+    avgResponseTime: null // not tracked yet (previously faked)
   };
 };
 
@@ -138,20 +139,19 @@ router.get('/nearby', async (req, res) => {
       userId: { $ne: currentStoreId }
     }).populate('userId', 'email phone');
 
-    // Mock distance calculation based on city
-    const storesWithDistance = stores.map(store => {
-      const distance = Math.floor(Math.random() * 40) + 5; // Mock: 5-45 km
-      return {
+    // No coordinates are stored for stores, so no distance can be computed honestly:
+    // distance is null and stores in the same city / pincode are ranked first.
+    const sameCity = (st) => String(st.city || '').toLowerCase() === String(currentStore.city || '').toLowerCase();
+    const samePin = (st) => st.pincode && st.pincode === currentStore.pincode;
+    const nearbyStores = stores
+      .map(store => ({
         ...formatStoreForTransfer(store),
-        distance: `${distance} km`,
-        distanceValue: distance
-      };
-    });
-
-    // Filter by radius
-    const nearbyStores = storesWithDistance.filter(store => 
-      store.distanceValue <= parseInt(radius)
-    );
+        distance: null,
+        distanceValue: null,
+        sameCity: sameCity(store),
+        samePincode: Boolean(samePin(store))
+      }))
+      .sort((x, y) => (y.samePincode - x.samePincode) || (y.sameCity - x.sameCity) || String(x.storeName).localeCompare(String(y.storeName)));
 
     res.json({
       success: true,
@@ -175,13 +175,22 @@ router.get('/transfer-stats/:storeId', async (req, res) => {
   try {
     const { storeId } = req.params;
     
-    // Mock statistics - in real app, you'd calculate from order data
+    if (req.user && req.user.role !== 'Admin' && String(storeId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's statistics" });
+    }
+    // Real counts from the orders collection (a rejected transfer returns the order to the sender,
+    // so only currently-active transfers and accepted ones can be counted)
+    const [totalTransfersOut, totalTransfersIn, successfulTransfers] = await Promise.all([
+      RegularMedicineOrder.countDocuments({ storeId, "transferredToStore.storeId": { $exists: true } }),
+      RegularMedicineOrder.countDocuments({ "transferredToStore.storeId": storeId }),
+      RegularMedicineOrder.countDocuments({ storeId, "transferredToStore.storeId": { $exists: true }, status: { $in: ["approved", "completed"] } })
+    ]);
     const stats = {
-      totalTransfersOut: Math.floor(Math.random() * 20),
-      totalTransfersIn: Math.floor(Math.random() * 15),
-      successfulTransfers: Math.floor(Math.random() * 18),
-      avgTransferTime: "2-4 hours",
-      topTransferPartners: ["City Medical Store", "Rural Health Pharmacy", "Metro Pharmacy"]
+      totalTransfersOut,
+      totalTransfersIn,
+      successfulTransfers,
+      avgTransferTime: null,
+      topTransferPartners: []
     };
 
     res.json({

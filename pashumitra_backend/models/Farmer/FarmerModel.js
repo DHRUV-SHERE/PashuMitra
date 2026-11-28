@@ -8,6 +8,9 @@ const FarmerSchema = new mongoose.Schema({
   city: { type: String, required: true },
   state: { type: String, required: true },
   pincode: { type: String, required: true },
+  avatarUrl: { type: String },
 }, { timestamps: true });
+
+FarmerSchema.index({ userId: 1 });
 
 module.exports = mongoose.model('Farmer_User', FarmerSchema);

@@ -32,4 +32,8 @@ const campaignRegistrationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// one registration per farmer per campaign
+campaignRegistrationSchema.index({ campaign: 1, farmer: 1 }, { unique: true });
+campaignRegistrationSchema.index({ farmer: 1 });
+
 export default mongoose.model("CampaignRegistration", campaignRegistrationSchema);

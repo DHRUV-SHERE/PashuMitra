@@ -60,6 +60,10 @@ router.post("/upload/:userId", requireSelfOrAdmin("userId"), upload.single("docu
         },
         verificationStatus: "pending",
         isVerified: false,
+        // a re-submission clears the previous decision
+        rejectionReason: null,
+        reviewedAt: null,
+        reviewedBy: null,
       },
       { upsert: true, new: true }
     );
@@ -76,8 +80,9 @@ router.get("/status/:userId", requireSelfOrAdmin("userId"), async (req, res) => 
   try {
     const verification = await UserVerification.findOne({ userId: req.params.userId });
     if (!verification) {
-      return res.json({ verificationStatus: "not_submitted", isVerified: false });
+      return res.json({ verificationStatus: "not_submitted", isVerified: false, rejectionReason: null });
     }
+    // includes rejectionReason / reviewedAt when an admin has decided
     res.json(verification);
   } catch (err) {
     res.status(500).json({ message: "Server error" });

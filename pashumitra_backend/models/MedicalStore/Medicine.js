@@ -36,4 +36,7 @@ const medicineSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+medicineSchema.index({ storeId: 1, status: 1 });
+medicineSchema.index({ storeId: 1, medicineId: 1 });
+
 export default mongoose.model("medicines", medicineSchema);

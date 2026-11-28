@@ -105,44 +105,41 @@ router.get("/orders", async (req, res) => {
     const StoreUser = mongoose.model("Store_User");
     const FarmerModel = await import("../../models/Farmer/FarmerModel.js").then(m => m.default).catch(() => null);
 
-    const ordersWithDetails = await Promise.all(
-      allOrders.map(async (order) => {
-        try {
-          const orderWithDetails = { ...order };
+    // Batched lookups (2 queries) instead of one store + one farmer query per order
+    const idOf = (v) => String((v && v._id) || v);
+    const storeIds = [...new Set(allOrders.filter((o) => o.storeId).map((o) => idOf(o.storeId)))];
+    const farmerIds = [...new Set(allOrders.filter((o) => o.farmerId).map((o) => idOf(o.farmerId)))];
+    const [storeProfiles, farmerProfiles] = await Promise.all([
+      StoreUser.find({ userId: { $in: storeIds } }),
+      FarmerModel ? FarmerModel.find({ userId: { $in: farmerIds } }) : [],
+    ]);
+    const storeBy = new Map(storeProfiles.map((p) => [String(p.userId), p]));
+    const farmerBy = new Map(farmerProfiles.map((p) => [String(p.userId), p]));
 
-          // Get store details
-          if (order.storeId) {
-            const storeProfile = await StoreUser.findOne({ userId: order.storeId._id || order.storeId });
-            if (storeProfile) {
-              orderWithDetails.storeDetails = {
-                name: storeProfile.storeName,
-                email: order.storeId.email,
-                phone: storeProfile.phone,
-                address: storeProfile.address
-              };
-            }
-          }
+    const ordersWithDetails = allOrders.map((order) => {
+      const orderWithDetails = { ...order };
 
-          // Get farmer details
-          if (FarmerModel && order.farmerId) {
-            const farmer = await FarmerModel.findOne({ userId: order.farmerId._id || order.farmerId });
-            if (farmer) {
-              orderWithDetails.farmerDetails = {
-                name: farmer.fullName,
-                email: order.farmerId.email,
-                phone: farmer.userId?.phone || 'N/A',
-                address: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
-              };
-            }
-          }
+      const storeProfile = order.storeId && storeBy.get(idOf(order.storeId));
+      if (storeProfile) {
+        orderWithDetails.storeDetails = {
+          name: storeProfile.storeName,
+          email: order.storeId.email,
+          phone: storeProfile.phone,
+          address: storeProfile.address
+        };
+      }
 
-          return orderWithDetails;
-        } catch (error) {
-          console.error(`Error fetching details for order ${order._id}:`, error);
-          return order;
-        }
-      })
-    );
+      const farmer = order.farmerId && farmerBy.get(idOf(order.farmerId));
+      if (farmer) {
+        orderWithDetails.farmerDetails = {
+          name: farmer.fullName,
+          email: order.farmerId.email,
+          phone: farmer.userId?.phone || 'N/A',
+          address: `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`
+        };
+      }
+      return orderWithDetails;
+    });
 
     const totalOrders = totalCommunity + totalRegular;
     const totalPages = Math.ceil(totalOrders / limit);

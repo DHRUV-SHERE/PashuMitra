@@ -10,13 +10,19 @@ const docBlogSchema = new mongoose.Schema(
     file: {
       url: { type: String },
       public_id: { type: String },
+      resource_type: { type: String },
       fileType: { type: String }, // pdf / image / video
       name: { type: String },
     },
     views: { type: Number, default: 0 },
     downloads: { type: Number, default: 0 },
+    isHidden: { type: Boolean, default: false },
+    hiddenReason: { type: String },
   },
   { timestamps: true }
 );
+
+docBlogSchema.index({ createdAt: -1 });
+docBlogSchema.index({ author: 1 });
 
 module.exports = mongoose.model("DocBlog", docBlogSchema);

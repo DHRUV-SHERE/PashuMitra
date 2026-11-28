@@ -205,6 +205,13 @@ router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (r
       });
     }
 
+    if (req.user.role !== "Admin" && String(order.storeId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
+    }
+    if (order.status !== "pending") {
+      return res.status(409).json({ success: false, message: `Only pending orders can be approved (current status: ${order.status})` });
+    }
+
     // Check medicine availability with quantity validation
     const medicine = await CommunityMedicine.findById(order.medicineId);
     if (!medicine || medicine.status !== "Available") {
@@ -298,15 +305,19 @@ router.patch("/:orderId/reject", requireRole("MedicalStore", "Admin"), async (re
     const { orderId } = req.params;
     const { storeNotes } = req.body;
 
-    const order = await CommunityMedicineOrder.findByIdAndUpdate(
-      orderId,
-      {
-        status: "rejected",
-        responseDate: new Date(),
-        storeNotes
-      },
-      { new: true }
-    );
+    const order = await CommunityMedicineOrder.findById(orderId);
+    if (order) {
+      if (req.user.role !== "Admin" && String(order.storeId) !== req.user.id) {
+        return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
+      }
+      if (order.status !== "pending") {
+        return res.status(409).json({ success: false, message: `Only pending orders can be rejected (current status: ${order.status})` });
+      }
+      order.status = "rejected";
+      order.responseDate = new Date();
+      order.storeNotes = storeNotes;
+      await order.save();
+    }
 
     if (!order) {
       return res.status(404).json({
@@ -363,15 +374,19 @@ router.patch("/:orderId/complete", requireRole("MedicalStore", "Admin"), async (
     const { orderId } = req.params;
     const { storeNotes } = req.body;
 
-    const order = await CommunityMedicineOrder.findByIdAndUpdate(
-      orderId,
-      {
-        status: "completed",
-        completionDate: new Date(),
-        storeNotes: storeNotes || order.storeNotes
-      },
-      { new: true }
-    );
+    const order = await CommunityMedicineOrder.findById(orderId);
+    if (order) {
+      if (req.user.role !== "Admin" && String(order.storeId) !== req.user.id) {
+        return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
+      }
+      if (order.status !== "approved") {
+        return res.status(409).json({ success: false, message: `Only approved orders can be completed (current status: ${order.status})` });
+      }
+      order.status = "completed";
+      order.completionDate = new Date();
+      if (storeNotes) order.storeNotes = storeNotes;
+      await order.save();
+    }
 
     if (!order) {
       return res.status(404).json({
@@ -453,6 +468,9 @@ router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res)
       FarmerModel = null;
     }
 
+    // All orders belong to one farmer: look the profile up once
+    const farmerDoc = FarmerModel ? await FarmerModel.findOne({ userId: farmerId }) : null;
+
     // Add farmer details to each order - FIXED LOGIC
     const ordersWithFarmerDetails = await Promise.all(
       orders.map(async (order) => {
@@ -460,7 +478,7 @@ router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res)
           const orderObj = order.toObject();
           
           if (FarmerModel) {
-            const farmer = await FarmerModel.findOne({ userId: order.farmerId });
+            const farmer = farmerDoc;
             
             console.log("👨‍🌾 Farmer details found for community order:", order._id, farmer ? {
               fullName: farmer.fullName,
@@ -534,146 +552,6 @@ router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res)
             completeAddress: "Location not specified"
           };
           orderObj.farmerLocation = "Location not specified";
-          return orderObj;
-        }
-      })
-    );
-
-    res.status(200).json({
-      success: true,
-      count: orders.length,
-      data: ordersWithFarmerDetails
-    });
-
-  } catch (error) {
-    console.error("❌ Error fetching farmer orders:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error fetching orders",
-      error: error.message
-    });
-  }
-});
-
-// Get farmer orders with enhanced filtering - COMPLETELY FIXED
-router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res) => {
-  try {
-    const { farmerId } = req.params;
-    const { status, medicineId } = req.query;
-
-    console.log("🔍 Fetching community orders for farmer:", farmerId);
-
-    const filter = { farmerId };
-    if (status) filter.status = status;
-    if (medicineId) filter.medicineId = medicineId;
-
-    // Get orders first
-    const orders = await CommunityMedicineOrder.find(filter)
-      .populate("medicineId", "medicineName manufacturer composition expiryDate quantity distributionLimit")
-      .populate("storeId", "email")
-      .sort({ createdAt: -1 });
-
-    console.log(`✅ Found ${orders.length} community orders for farmer ${farmerId}`);
-
-    // Load Farmer model to get location details
-    let FarmerModel;
-    try {
-      const farmerModule = await import("../../models/Farmer/FarmerModel.js");
-      FarmerModel = farmerModule.default;
-      console.log("✅ Farmer_User model loaded successfully");
-    } catch (error) {
-      console.error("❌ Failed to load Farmer_User model:", error);
-      FarmerModel = null;
-    }
-
-    // Add farmer details to each order - FIXED LOGIC
-    const ordersWithFarmerDetails = await Promise.all(
-      orders.map(async (order) => {
-        try {
-          const orderObj = order.toObject();
-          
-          if (FarmerModel) {
-            // FIX: Use the farmerId from the order, not the parameter
-            const farmer = await FarmerModel.findOne({ userId: order.farmerId });
-            
-            console.log("👨‍🌾 Farmer details found for community order:", order._id, farmer ? {
-              fullName: farmer.fullName,
-              address: farmer.address,
-              village: farmer.village,
-              city: farmer.city,
-              state: farmer.state,
-              pincode: farmer.pincode
-            } : 'No farmer found');
-
-            if (farmer) {
-              // Create complete address
-              const completeAddress = `${farmer.address}${farmer.village ? ', ' + farmer.village : ''}, ${farmer.city}, ${farmer.state} - ${farmer.pincode}`;
-              
-              orderObj.farmerDetails = {
-                name: farmer.fullName,
-                address: farmer.address,
-                village: farmer.village,
-                city: farmer.city,
-                state: farmer.state,
-                pincode: farmer.pincode,
-                completeAddress: completeAddress
-              };
-              
-              // CRITICAL FIX: Ensure farmerLocation is set
-              if (!orderObj.farmerLocation || orderObj.farmerLocation === "Location not specified") {
-                orderObj.farmerLocation = completeAddress;
-              }
-              
-              // Also set farmerAddress if missing
-              if (!orderObj.farmerAddress) {
-                orderObj.farmerAddress = farmer.address;
-              }
-            } else {
-              console.log("❌ No farmer found for userId:", order.farmerId);
-              orderObj.farmerDetails = {
-                name: order.farmerName || "Farmer details not found",
-                address: "Not specified",
-                village: "Not specified", 
-                city: "Not specified",
-                state: "Not specified",
-                pincode: "Not specified",
-                completeAddress: "Location not specified"
-              };
-              
-              // Set fallback location
-              if (!orderObj.farmerLocation) {
-                orderObj.farmerLocation = "Location not specified";
-              }
-            }
-          } else {
-            orderObj.farmerDetails = {
-              name: order.farmerName || "Farmer model not available",
-              address: "Not specified",
-              completeAddress: "Location not specified"
-            };
-            
-            if (!orderObj.farmerLocation) {
-              orderObj.farmerLocation = "Location not specified";
-            }
-          }
-          
-          console.log("📦 Final community order data:", {
-            id: orderObj._id,
-            farmerLocation: orderObj.farmerLocation,
-            hasFarmerDetails: !!orderObj.farmerDetails,
-            farmerDetailsCompleteAddress: orderObj.farmerDetails?.completeAddress
-          });
-          
-          return orderObj;
-        } catch (farmerError) {
-          console.error(`❌ Error fetching farmer for community order ${order._id}:`, farmerError);
-          const orderObj = order.toObject();
-          orderObj.farmerDetails = {
-            name: order.farmerName || "Error loading farmer details",
-            address: "Not specified",
-            completeAddress: "Location not specified"
-          };
-          orderObj.farmerLocation = orderObj.farmerLocation || "Location not specified";
           return orderObj;
         }
       })
@@ -917,6 +795,9 @@ router.get("/stats/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
 router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
+    if (req.user.role !== "Admin" && storeId !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's orders" });
+    }
     const { status, medicineId } = req.query;
 
     console.log("🔍 Fetching community orders for store (including accepted transfers):", storeId);
@@ -1128,6 +1009,9 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
         message: "Order not found"
       });
     }
+    if (req.user.role !== "Admin" && String(order.storeId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only manage your own store's orders" });
+    }
 
     // Check if order is pending
     if (order.status !== "pending") {
@@ -1190,6 +1074,9 @@ router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (
 router.get("/transfers/incoming/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
+    if (req.user.role !== "Admin" && storeId !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's orders" });
+    }
     
     console.log("🔍 Fetching incoming community transfers for store:", storeId);
 
@@ -1221,6 +1108,9 @@ router.get("/transfers/incoming/:storeId", requireRole("MedicalStore", "Admin"),
 router.get("/transfers/outgoing/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
+    if (req.user.role !== "Admin" && storeId !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only view your own store's orders" });
+    }
     
     console.log("🔍 Fetching outgoing community transfers for store:", storeId);
 
@@ -1262,6 +1152,12 @@ router.patch("/:orderId/accept-transfer", requireRole("MedicalStore", "Admin"), 
         success: false,
         message: "Order not found"
       });
+    }
+    if (req.user.role !== "Admin" && String(order.transferredToStore && order.transferredToStore.storeId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "This transfer is intended for another store" });
+    }
+    if (order.status !== "transferred") {
+      return res.status(409).json({ success: false, message: "This order has no pending transfer" });
     }
 
     // Update order status to approved (accepted)
@@ -1320,6 +1216,12 @@ router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), 
         success: false,
         message: "Order not found"
       });
+    }
+    if (req.user.role !== "Admin" && String(order.transferredToStore && order.transferredToStore.storeId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "This transfer is intended for another store" });
+    }
+    if (order.status !== "transferred") {
+      return res.status(409).json({ success: false, message: "This order has no pending transfer" });
     }
 
     // Update order status back to pending
