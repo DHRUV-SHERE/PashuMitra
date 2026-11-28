@@ -1,6 +1,7 @@
 // Integration-test harness: boots the real server (node server.js) as a child process against a real
 // MongoDB and exposes small HTTP helpers. Requires MongoDB at CI_MONGO_URI (default mongodb://127.0.0.1:27017).
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,8 +13,10 @@ export const PORT = Number(process.env.CI_PORT || 5099);
 export const BASE = `http://127.0.0.1:${PORT}`;
 export const ALLOWED_ORIGIN = "http://localhost:5173";
 export const ADMIN_EMAIL = "ci-admin@example.com";
-export const ADMIN_PASSWORD = "CiAdminPass#12345";
-export const JWT_SECRET = "ci-jwt-secret-ci-jwt-secret-ci-jwt-secret";
+// Throwaway credentials, generated fresh on every run (nothing secret is committed).
+export const randomSecret = (bytes = 12) => randomBytes(bytes).toString("hex");
+export const ADMIN_PASSWORD = `Ci!${randomSecret(8)}Aa1`;
+export const JWT_SECRET = randomSecret(32);
 export const RUN = Date.now().toString(36); // unique suffix so reruns against a persistent DB do not collide
 
 let child = null;

@@ -1,10 +1,18 @@
 version: 2
+
+# Weekly dependency updates for the three apps.
+# Major-version bumps are ignored on purpose: they can contain breaking changes (e.g. mongoose, bcrypt,
+# nodemailer, eslint) and should be done deliberately, one at a time, not by an automated PR.
+# Minor and patch updates are grouped into a single PR per app so they are easy to review (CI must pass).
 updates:
   - package-ecosystem: npm
     directory: /pashumitra_backend
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -13,7 +21,10 @@ updates:
     directory: /pashumitra_frontend
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -22,7 +33,10 @@ updates:
     directory: /admin-panel
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

@@ -4,10 +4,11 @@ import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import {
   startServer, stopServer, serverOutput, api, rawRequest, why, freshIp,
-  ALLOWED_ORIGIN, ADMIN_EMAIL, ADMIN_PASSWORD, RUN,
+  ALLOWED_ORIGIN, ADMIN_EMAIL, ADMIN_PASSWORD, RUN, randomSecret,
 } from "./harness.mjs";
 
-const PASSWORD = "Passw0rd!Test";
+// Fresh throwaway passwords per run (never committed): 8+ chars, mixed classes
+const PASSWORD = `Pw!${randomSecret(6)}Aa1`;
 const SPEC = "General Veterinary Medicine";
 const dayMs = 24 * 3600 * 1000;
 const iso = (offsetDays) => new Date(Date.now() + offsetDays * dayMs).toISOString();
@@ -143,7 +144,7 @@ describe("account management: change password, suspension", () => {
   test("change-password: validation, wrong current, success, old password dead, new works", async () => {
     const ip = freshIp();
     const u = await signupAndLogin("farmer", "cp", {}, ip);
-    const NEW = "BrandNewPass#99";
+    const NEW = `Np!${randomSecret(6)}Bb2`;
     const noAuth = await api("POST", "/api/users/change-password", { body: { currentPassword: PASSWORD, newPassword: NEW } });
     assert.equal(noAuth.status, 401, why(noAuth));
     const short = await api("POST", "/api/users/change-password", { token: u.token, body: { currentPassword: PASSWORD, newPassword: "short" } });
