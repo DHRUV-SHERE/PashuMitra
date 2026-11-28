@@ -14,7 +14,7 @@ router.post("/login", async (req, res) => {
     if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
       return res.status(400).json({ success: false, message: "Email and password required" });
     }
-    const admin = await Admin.findOne({ email: email.trim() });
+    const admin = await Admin.findOne({ email: email.trim() }).collation({ locale: "en", strength: 2 });
     let ok = false;
     if (admin) {
       if (Admin.isHashed(admin.password)) {
@@ -26,7 +26,11 @@ router.post("/login", async (req, res) => {
         await admin.save();
       }
     }
-    if (!ok) return res.status(401).json({ success: false, message: "Invalid email or password" });
+    if (!ok) {
+      // Server-side log only (never sent to the client): helps tell "no such admin" from "wrong password"
+      console.warn(`Admin login failed: ${admin ? (Admin.isHashed(admin.password) ? "password mismatch (hashed)" : "password mismatch (legacy plaintext)") : "no admin with that email"}`);
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
+    }
 
     const token = signToken(admin._id, "Admin");
     res.json({ success: true, message: "Login successful", token });
