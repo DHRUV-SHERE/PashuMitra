@@ -59,7 +59,11 @@ const VerificationDetailsModal = ({ isOpen, onClose, verification, onStatusChang
       </div>
     ) : status === "rejected" ? (
       <div className="mb-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-        <XCircle className="h-5 w-5" aria-hidden="true" /> This request was rejected{verification.updatedAt ? ` on ${fmtDate(verification.updatedAt)}` : ""}.
+        <XCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <div>
+          This request was rejected{verification.reviewedAt || verification.updatedAt ? ` on ${fmtDate(verification.reviewedAt || verification.updatedAt)}` : ""}.
+          {verification.rejectionReason && <div className="mt-0.5"><span className="font-medium">Reason: </span>{verification.rejectionReason}</div>}
+        </div>
       </div>
     ) : null;
 

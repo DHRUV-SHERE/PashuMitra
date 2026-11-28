@@ -15,7 +15,11 @@ import {
   ChevronDown,
   ChevronRight,
   BadgeCheck,
+  ShieldAlert,
+  MessageSquare,
 } from "lucide-react";
+import axios from "axios";
+import { API_BASE_URL } from "../config/api";
 import resources from "../resource";
 
 const isDesktop = () => typeof window === "undefined" || window.innerWidth >= 1024;
@@ -26,6 +30,8 @@ const topItems = [
   { icon: Bell, label: "Notifications", to: "/notifications" },
   { icon: BadgeCheck, label: "Medicine Verifications", to: "/medicine-verifications" },
   { icon: ListOrdered, label: "Orders", to: "/orders" },
+  { icon: ShieldAlert, label: "Moderation", to: "/moderation" },
+  { icon: MessageSquare, label: "Messages", to: "/messages", badge: true },
   { icon: Settings, label: "Settings", to: "/settings" },
 ];
 
@@ -44,6 +50,19 @@ const AdminDashboard = ({ onLogout }) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(isDesktop);
   const [usersOpen, setUsersOpen] = useState(() => location.pathname.startsWith("/users"));
+
+  const [openMsgs, setOpenMsgs] = useState(0);
+  // Open contact-message count for the sidebar badge (refreshed on navigation)
+  useEffect(() => {
+    let alive = true;
+    axios
+      .get(`${API_BASE_URL}/api/admin/queries`, { params: { status: "pending", limit: 1 } })
+      .then((r) => alive && setOpenMsgs(Number(r.data?.total) || 0))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [location.pathname]);
 
   // Close the drawer after navigating on small screens; reset scroll
   useEffect(() => {
@@ -108,7 +127,12 @@ const AdminDashboard = ({ onLogout }) => {
                   <li key={it.to}>
                     <NavLink to={it.to} className={linkCls}>
                       <it.icon className="h-5 w-5" aria-hidden="true" />
-                      <span className="font-medium">{it.label}</span>
+                      <span className="flex-1 font-medium">{it.label}</span>
+                      {it.badge && openMsgs > 0 && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                          {openMsgs}<span className="sr-only"> open</span>
+                        </span>
+                      )}
                     </NavLink>
                   </li>
                 ))}

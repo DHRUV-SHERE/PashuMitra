@@ -14,6 +14,8 @@ const VerificationsPage = lazy(() => import("./pages/VerificationPage"))
 const NotificationsPage = lazy(() => import("./pages/NotificationPage"))
 const AdminOrders = lazy(() => import("./pages/AdminOrders"))
 const MedicineVerificationPage = lazy(() => import("./pages/MedicineVerificationPage"))
+const ModerationPage = lazy(() => import("./pages/ModerationPage"))
+const MessagesPage = lazy(() => import("./pages/MessagesPage"))
 const SettingsPage = lazy(() => import("./pages/SettingPage"))
 
 export default function App() {
@@ -49,6 +51,8 @@ export default function App() {
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/medicine-verifications" element={<MedicineVerificationPage />} />
               <Route path="/orders" element={<AdminOrders />} />
+              <Route path="/moderation" element={<ModerationPage />} />
+              <Route path="/messages" element={<MessagesPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           ) : null}

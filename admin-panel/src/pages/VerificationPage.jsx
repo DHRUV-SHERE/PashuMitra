@@ -111,6 +111,11 @@ const VerificationsPage = () => {
                             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                             {String(v.verificationStatus || "unknown").replace(/^./, (c) => c.toUpperCase())}
                           </Badge>
+                          {v.verificationStatus === "rejected" && (v.rejectionReason || v.reviewedAt) && (
+                            <div className="mt-1 max-w-[16rem] text-xs text-gray-500">
+                              {v.rejectionReason}{v.reviewedAt ? ` (${fmtDate(v.reviewedAt)})` : ""}
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <button
@@ -139,7 +144,7 @@ const VerificationsPage = () => {
         verification={selected}
         onStatusChange={(updated) => {
           if (updated?._id) {
-            setData((prev) => (prev || []).map((v) => (v._id === updated._id ? { ...v, verificationStatus: updated.verificationStatus } : v)));
+            setData((prev) => (prev || []).map((v) => (v._id === updated._id ? { ...v, ...updated, user: v.user } : v)));
           }
           reload();
         }}

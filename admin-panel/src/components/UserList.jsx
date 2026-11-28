@@ -1,8 +1,10 @@
+import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Download, RefreshCw } from "lucide-react";
+import Modal from "./Modal";
+import ReasonModal from "./ReasonModal";
 import { API_BASE_URL } from "../config/api";
-import { useConfirm } from "../lib/confirm-context";
 import { downloadCsv, errMsg, fmtDate, norm, useAsync, useTable } from "../lib/utils";
 import {
   Badge, EmptyState, ErrorState, LoadingState, PageHeader, Pagination, SearchInput, SortTh, StatCard,
@@ -18,6 +20,13 @@ const STATUS_FILTERS = [
 ];
 
 const statusOf = (u) => (u.isVerified || u.verificationStatus === "approved" ? "approved" : u.verificationStatus || "not_submitted");
+const ACCOUNT_META = {
+  active: { tone: "green", label: "Active" },
+  suspended: { tone: "amber", label: "Suspended" },
+  deactivated: { tone: "gray", label: "Deactivated" },
+};
+const accountOf = (u) => (ACCOUNT_META[u.status] ? u.status : "active");
+
 const STATUS_META = {
   approved: { tone: "green", label: "Verified" },
   pending: { tone: "amber", label: "Pending" },
@@ -30,7 +39,9 @@ const STATUS_META = {
  * cfg: { role, profileKey, title, singular, plural, description, nameOf(u), columns:[{label, cell(u,profile), csv(u,profile)}], searchExtra(u,profile) }
  */
 export default function UserList({ cfg }) {
-  const confirm = useConfirm();
+  const [suspending, setSuspending] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const { data, loading, error, reload, setData } = useAsync(
     () => axios.get(`${API_BASE_URL}/api/admin/users/${cfg.role}`).then((r) => (Array.isArray(r.data) ? r.data : [])),
     [cfg.role]
@@ -45,6 +56,7 @@ export default function UserList({ cfg }) {
       name: (u) => norm(cfg.nameOf(u, profileOf(u))),
       joined: (u) => new Date(u.createdAt).getTime() || 0,
       status: (u) => statusOf(u),
+      account: (u) => accountOf(u),
     },
     defaultSort: { key: "joined", dir: "desc" },
   });
@@ -52,21 +64,47 @@ export default function UserList({ cfg }) {
   const verified = users.filter((u) => statusOf(u) === "approved").length;
   const pending = users.filter((u) => statusOf(u) === "pending").length;
 
-  const handleDelete = async (u) => {
-    const name = cfg.nameOf(u, profileOf(u));
-    const ok = await confirm({
-      title: `Delete ${cfg.singular}?`,
-      message: `${name} and their profile and verification records will be permanently deleted. This cannot be undone.`,
-      confirmLabel: "Delete",
-      danger: true,
-    });
-    if (!ok) return;
+  const patchUser = (id, patch) => setData((prev) => (prev || []).map((x) => (x.id === id ? { ...x, ...patch } : x)));
+
+  const suspend = async (reason) => {
+    const u = suspending;
     try {
-      await axios.delete(`${API_BASE_URL}/api/admin/user/${u.id}`);
-      setData((prev) => (prev || []).filter((x) => x.id !== u.id));
-      toast.success(`${cfg.singular} deleted`);
+      await axios.patch(`${API_BASE_URL}/api/admin/user/${u.id}/status`, { status: "suspended", reason });
+      patchUser(u.id, { status: "suspended", statusReason: reason });
+      toast.success(`${cfg.singular} suspended`);
+      setSuspending(null);
     } catch (err) {
-      toast.error(errMsg(err, `Failed to delete ${cfg.singular}`));
+      toast.error(errMsg(err, "Failed to suspend"));
+    }
+  };
+
+  const reactivate = async (u) => {
+    try {
+      await axios.patch(`${API_BASE_URL}/api/admin/user/${u.id}/status`, { status: "active" });
+      patchUser(u.id, { status: "active", statusReason: undefined });
+      toast.success(`${cfg.singular} reactivated`);
+    } catch (err) {
+      toast.error(errMsg(err, "Failed to reactivate"));
+    }
+  };
+
+  const removeUser = async (soft) => {
+    const u = deleting;
+    setDeleteBusy(true);
+    try {
+      await axios.delete(`${API_BASE_URL}/api/admin/user/${u.id}`, soft ? { params: { soft: true } } : undefined);
+      if (soft) {
+        patchUser(u.id, { status: "deactivated", statusReason: "Removed by admin" });
+        toast.success(`${cfg.singular} deactivated`);
+      } else {
+        setData((prev) => (prev || []).filter((x) => x.id !== u.id));
+        toast.success(`${cfg.singular} deleted`);
+      }
+      setDeleting(null);
+    } catch (err) {
+      toast.error(errMsg(err, `Failed to ${soft ? "deactivate" : "delete"} ${cfg.singular}`));
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -77,13 +115,14 @@ export default function UserList({ cfg }) {
       { label: "Phone", value: (u) => u.phone },
       ...cfg.columns.map((c) => ({ label: c.label, value: (u) => c.csv(u, profileOf(u)) })),
       { label: "Verification", value: (u) => STATUS_META[statusOf(u)]?.label },
+      { label: "Account status", value: (u) => ACCOUNT_META[accountOf(u)].label },
       { label: "Joined", value: (u) => fmtDate(u.createdAt) },
     ];
     downloadCsv(`${cfg.plural.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`, cols, t.processed);
     toast.success(`Exported ${t.processed.length} ${cfg.plural.toLowerCase()}`);
   };
 
-  const colCount = 4 + cfg.columns.length;
+  const colCount = 5 + cfg.columns.length;
 
   return (
     <div>
@@ -135,6 +174,7 @@ export default function UserList({ cfg }) {
                       <th key={c.label} scope="col" className={thCls}>{c.label}</th>
                     ))}
                     <SortTh label="Verification" sortKey="status" sort={t.sort} onSort={t.toggleSort} />
+                    <SortTh label="Account" sortKey="account" sort={t.sort} onSort={t.toggleSort} />
                     <SortTh label="Joined" sortKey="joined" sort={t.sort} onSort={t.toggleSort} />
                     <th scope="col" className={thCls}>Actions</th>
                   </tr>
@@ -161,11 +201,26 @@ export default function UserList({ cfg }) {
                           <td key={c.label} className="px-4 py-3 text-gray-600">{c.cell(u, p)}</td>
                         ))}
                         <td className="px-4 py-3"><Badge tone={meta.tone}>{meta.label}</Badge></td>
+                        <td className="px-4 py-3">
+                          <Badge tone={ACCOUNT_META[accountOf(u)].tone}>{ACCOUNT_META[accountOf(u)].label}</Badge>
+                          {accountOf(u) !== "active" && u.statusReason && <div className="mt-1 max-w-[12rem] text-xs text-gray-500">{u.statusReason}</div>}
+                        </td>
                         <td className="whitespace-nowrap px-4 py-3 text-gray-600">{fmtDate(u.createdAt)}</td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <button type="button" onClick={() => handleDelete(u)} className={btnDanger} aria-label={`Delete ${cfg.nameOf(u, p)}`}>
-                            Delete
-                          </button>
+                          <div className="flex gap-2">
+                            {accountOf(u) === "active" ? (
+                              <button type="button" onClick={() => setSuspending(u)} className={btnSecondary} aria-label={`Suspend ${cfg.nameOf(u, p)}`}>
+                                Suspend
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => reactivate(u)} className={btnSecondary} aria-label={`Reactivate ${cfg.nameOf(u, p)}`}>
+                                Reactivate
+                              </button>
+                            )}
+                            <button type="button" onClick={() => setDeleting(u)} className={btnDanger} aria-label={`Delete ${cfg.nameOf(u, p)}`}>
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -177,6 +232,35 @@ export default function UserList({ cfg }) {
           </>
         )}
       </div>
+
+      <ReasonModal
+        open={!!suspending}
+        onClose={() => setSuspending(null)}
+        onSubmit={suspend}
+        title={`Suspend ${cfg.singular.toLowerCase()}`}
+        description={suspending ? `${cfg.nameOf(suspending, profileOf(suspending))} will be blocked from signing in until reactivated.` : ""}
+        submitLabel="Suspend"
+        danger
+      />
+
+      <Modal
+        open={!!deleting}
+        onClose={() => !deleteBusy && setDeleting(null)}
+        size="sm"
+        title={`Delete ${cfg.singular.toLowerCase()}?`}
+        description={deleting ? `Deleting ${cfg.nameOf(deleting, profileOf(deleting))} removes the account and all of their data (profile, verification, posts, consultations, orders, messages) permanently. This cannot be undone.` : ""}
+      >
+        <p className="mb-4 text-sm text-gray-700">
+          Deactivating instead blocks sign-in but keeps the data, and can be reversed with Reactivate.
+        </p>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={() => setDeleting(null)} disabled={deleteBusy} className={btnSecondary}>Cancel</button>
+          <button type="button" onClick={() => removeUser(false)} disabled={deleteBusy} className={btnDanger}>Delete permanently</button>
+          <button type="button" onClick={() => removeUser(true)} disabled={deleteBusy} className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
+            Deactivate instead
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
