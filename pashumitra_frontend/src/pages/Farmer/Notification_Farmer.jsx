@@ -19,6 +19,7 @@ import {
   MessageSquare,
   Info,
   ChevronRight,
+  Syringe,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
@@ -37,7 +38,9 @@ const TYPE_META = {
   medicine: { label: "Order", icon: Package, to: "/farmer/my-orders", group: "orders" },
   system: { label: "System", icon: Info, to: null, group: "system" },
 };
-const metaFor = (type) => {
+const VACCINATION_META = { label: "Vaccination", icon: Syringe, to: "/farmer/animals", group: "consultation" };
+const metaFor = (type, n) => {
+  if (n?.data?.kind === "vaccination") return VACCINATION_META;
   if (TYPE_META[type]) return TYPE_META[type];
   if (/medicine|order/i.test(type || "")) return TYPE_META.medicine;
   return { label: "Update", icon: Bell, to: null, group: "system" };
@@ -121,7 +124,7 @@ export default function NotificationsPage() {
 
   // Search + Filter
   const filtered = notifications
-    .filter((n) => (filter === "all" ? true : metaFor(n.type).group === filter))
+    .filter((n) => (filter === "all" ? true : metaFor(n.type, n).group === filter))
     .filter(
       (n) =>
         n.title?.toLowerCase().includes(query.toLowerCase()) ||
@@ -209,7 +212,7 @@ export default function NotificationsPage() {
           <ul className="divide-y divide-gray-100">
             {filtered.map((n) => {
               const hasRead = n.isReadBy?.includes(storedId);
-              const meta = metaFor(n.type);
+              const meta = metaFor(n.type, n);
               const TypeIcon = meta.icon;
               return (
                 <li

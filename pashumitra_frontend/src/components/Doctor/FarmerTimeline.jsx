@@ -1,6 +1,7 @@
 import { Users } from "lucide-react";
 import { DataTable, StatusBadge, EmptyState } from "../Dashboard";
 import { Modal } from "./common";
+import { ViewAnimalButton } from "./AnimalRecordModal";
 
 const STATUS_TONE = { completed: "green", follow_up: "amber", approved: "blue" };
 const STATUS_LABEL = { completed: "Completed", follow_up: "Follow-up", approved: "Active", pending: "Pending" };
@@ -100,7 +101,7 @@ function Line({ label, children }) {
   );
 }
 
-export function FarmerTimelineModal({ group, onClose }) {
+export function FarmerTimelineModal({ group, onClose, onViewAnimal }) {
   return (
     <Modal title={`Visits: ${group.name}`} onClose={onClose} size="max-w-3xl">
       <p className="mb-4 text-sm text-gray-600">
@@ -126,6 +127,7 @@ export function FarmerTimelineModal({ group, onClose }) {
               {v.treatmentPlan && <Line label="Treatment">{v.treatmentPlan}</Line>}
               {v.followUpDate && <Line label="Follow-up">{new Date(v.followUpDate).toLocaleDateString()}</Line>}
             </dl>
+            {onViewAnimal && v.animalId && <ViewAnimalButton onClick={() => onViewAnimal(v.id)} className="mt-1 -ml-2" />}
           </li>
         ))}
       </ol>

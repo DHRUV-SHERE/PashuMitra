@@ -44,7 +44,11 @@ export function Modal({ title, onClose, children, footer, size = "max-w-2xl" }) 
     const prev = document.activeElement;
     ref.current?.focus();
     const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
+      if (e.key !== "Escape") return;
+      // Only the topmost dialog reacts, so stacked modals close one at a time.
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs.length && dialogs[dialogs.length - 1] !== ref.current) return;
+      onClose?.();
     };
     document.addEventListener("keydown", onKey);
     return () => {

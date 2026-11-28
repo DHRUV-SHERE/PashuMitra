@@ -13,6 +13,7 @@ const UserProfile = lazy(() => import("../Farmer/UserProfile_Farmer"));
 const Contact = lazy(() => import("../ContactUsForm"));
 const ConsultationHistory = lazy(() => import("../Farmer/ConsultationHistory_Farmer"));
 const FarmerNotificationsPage = lazy(() => import("../Farmer/Notification_Farmer"));
+const MyAnimals = lazy(() => import("../Farmer/MyAnimals_Farmer"));
 const FarmerOrders = lazy(() => import("../Farmer/MyOrder_Farmer"));
 
 const FarmerRoutes = (
@@ -29,6 +30,7 @@ const FarmerRoutes = (
         <Route path="my-consultations" element={<ConsultationHistory />} />  
         <Route path="contact" element={<Contact />} />  
         <Route path="profile" element={<UserProfile />} />  
+        <Route path="animals" element={<MyAnimals />} />
         <Route path="my-orders" element={<FarmerOrders />} />  
         <Route path="notifications" element={<FarmerNotificationsPage />} />
       </Route>

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, api } from "../../../config/api";
 import { PageHeader, Panel, StatCard } from "../../Dashboard";
+import { useVaccinationReminders } from "../Animals/VaccinationReminders";
 
 const readUser = () => {
   try {
@@ -146,6 +147,9 @@ export default function FarmerDashboard() {
   const [notifications, setNotifications] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [pendingReviews, setPendingReviews] = useState([]);
+  const vaccines = useVaccinationReminders(7);
+  const vaccOverdue = vaccines.items.filter((r) => r.overdue).length;
+  const vaccSoon = vaccines.items.length - vaccOverdue;
   const [loading, setLoading] = useState({ c: true, o: true, n: true, r: true });
 
   useEffect(() => {
@@ -337,6 +341,27 @@ export default function FarmerDashboard() {
               </button>
             </div>
           </Panel>
+          {vaccines.items.length > 0 && (
+            <Panel title="Vaccinations due" className={vaccOverdue ? "border-red-200" : "border-amber-200"}>
+              <div className="flex items-start gap-3">
+                <span className={`h-11 w-11 shrink-0 rounded-lg inline-flex items-center justify-center ${vaccOverdue ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>
+                  <Syringe className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <p className="text-sm text-gray-800">
+                  {vaccOverdue > 0 && <span className="font-semibold text-red-700">{vaccOverdue} overdue. </span>}
+                  {vaccSoon > 0 && <span>{vaccSoon} due in the next 7 days.</span>}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/farmer/animals")}
+                className="mt-3 inline-flex items-center justify-center gap-2 min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 hover:bg-gray-50"
+              >
+                View my animals
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </Panel>
+          )}
           {pendingReviews.length > 0 && (
             <Panel title="Rate your visits" className="border-amber-200 bg-amber-50">
               <p className="text-sm text-amber-900">

@@ -10,6 +10,7 @@ import {
   Megaphone,
   Users,
   Phone,
+  PawPrint,
 } from "lucide-react";
 import DashboardShell from "../Dashboard/DashboardShell";
 
@@ -20,6 +21,7 @@ const config = {
   profilePath: "/farmer/profile",
   nav: [
     { label: "Home", to: "/farmer/home", icon: Home, group: "Overview" },
+    { label: "My Animals", to: "/farmer/animals", icon: PawPrint, group: "Animal care" },
     { label: "Consult Doctor", to: "/farmer/doctor-consult", icon: Stethoscope, group: "Animal care" },
     { label: "My Consultations", to: "/farmer/my-consultations", icon: ClipboardList, group: "Animal care" },
     { label: "Search Medicine", to: "/farmer/medicine-search", icon: Pill, group: "Medicines" },

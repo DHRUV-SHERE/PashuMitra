@@ -29,6 +29,7 @@ import {
   Star,
 } from "lucide-react";
 import { API_BASE_URL, api } from "../../config/api";
+import AnimalRecordModal, { ViewAnimalButton } from "../../components/Doctor/AnimalRecordModal";
 import { PageHeader, Panel, StatCard, StatusBadge as Badge, EmptyState as EmptyBox, Skeleton } from "../../components/Dashboard";
 
 const STATUS_TONES = {
@@ -126,6 +127,7 @@ export default function DoctorDashboard() {
   const [rating, setRating] = useState(null);
 
   const [busyId, setBusyId] = useState(null);
+  const [animalRecordFor, setAnimalRecordFor] = useState(null);
   const socketRef = useRef(null);
 
   // Same endpoint as the Consultations page
@@ -309,6 +311,11 @@ export default function DoctorDashboard() {
 
   return (
     <>
+      <AnimalRecordModal
+        consultationId={animalRecordFor}
+        open={!!animalRecordFor}
+        onClose={() => setAnimalRecordFor(null)}
+      />
       <PageHeader
         title={firstName ? `Welcome, Dr. ${firstName}` : "Doctor dashboard"}
         description={todayLabel}
@@ -448,6 +455,9 @@ export default function DoctorDashboard() {
                         </p>
                         {r.symptoms && (
                           <p className="text-sm text-gray-600 mt-1 line-clamp-1">{r.symptoms}</p>
+                        )}
+                        {r.animalId && (
+                          <ViewAnimalButton onClick={() => setAnimalRecordFor(r.requestId)} className="mt-1 -ml-2" />
                         )}
                       </div>
                       <div className="flex gap-2 shrink-0">

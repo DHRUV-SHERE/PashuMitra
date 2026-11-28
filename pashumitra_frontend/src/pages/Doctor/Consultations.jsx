@@ -17,6 +17,7 @@ import {
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import AnimalRecordModal, { ViewAnimalButton } from "../../components/Doctor/AnimalRecordModal";
 
 export default function DoctorChat() {
   const [farmers, setFarmers] = useState([]);
@@ -29,6 +30,7 @@ export default function DoctorChat() {
   const [searchTerm, setSearchTerm] = useState("");
   const [consultations, setConsultations] = useState({});
   const [consultationDetails, setConsultationDetails] = useState({});
+  const [animalRecordFor, setAnimalRecordFor] = useState(null);
   const [statusFilter, setStatusFilter] = useState("active"); // "active", "completed", "all"
 
   const socketRef = useRef(null);
@@ -169,6 +171,7 @@ export default function DoctorChat() {
             animalType: c.animalType || "Not specified",
             animalBreed: c.animalBreed || "Not specified",
             animalAge: c.animalAge || "Not specified",
+            animalId: c.animalId || null,
           };
 
           farmer.consultations.push(consultation);
@@ -198,6 +201,7 @@ export default function DoctorChat() {
         animalType: farmer.latestConsultation?.animalType || "Not specified",
         animalBreed: farmer.latestConsultation?.animalBreed || "Not specified",
         animalAge: farmer.latestConsultation?.animalAge || "Not specified",
+        animalId: farmer.latestConsultation?.animalId || null,
       }));
 
       console.log(
@@ -508,6 +512,11 @@ export default function DoctorChat() {
 
   return (
     <div className="h-screen flex flex-col bg-white">
+      <AnimalRecordModal
+        consultationId={animalRecordFor}
+        open={!!animalRecordFor}
+        onClose={() => setAnimalRecordFor(null)}
+      />
       {/* Mobile header */}
       {activeChat && (
         <div className="md:hidden shrink-0 flex items-center justify-between p-2 bg-white border-b border-gray-200">
@@ -683,6 +692,16 @@ export default function DoctorChat() {
                                 </div>
                               )}
 
+                            {farmer.animalId && (
+                              <ViewAnimalButton
+                                className="mt-2 -ml-2"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAnimalRecordFor(farmer.requestId);
+                                }}
+                              />
+                            )}
+
                             {/* Consultation Status */}
                             <div className="mt-2">
                               <span
@@ -817,6 +836,13 @@ export default function DoctorChat() {
                         </div>
                       </div>
                     </div>
+
+                    {activeChat.animalId && (
+                      <ViewAnimalButton
+                        className="mt-2 -ml-2"
+                        onClick={() => setAnimalRecordFor(activeChat.requestId)}
+                      />
+                    )}
 
                     {/* Show symptoms if available */}
                     {activeChat.symptoms &&

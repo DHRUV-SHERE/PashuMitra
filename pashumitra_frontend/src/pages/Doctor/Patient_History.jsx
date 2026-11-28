@@ -20,6 +20,7 @@ import axios from "axios";
 import { toast } from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
 import { FarmerGroups, FarmerTimelineModal } from "../../components/Doctor/FarmerTimeline";
+import AnimalRecordModal, { ViewAnimalButton } from "../../components/Doctor/AnimalRecordModal";
 import { PageHeader, StatCard, StatusBadge, DataTable, EmptyState, Skeleton } from "../../components/Dashboard";
 
 // Separate Consultation Details Modal Component
@@ -27,6 +28,8 @@ const ConsultationDetailsModal = ({
   selectedConsultation,
   onClose,
   onEdit,
+  hasAnimal,
+  onViewAnimal,
 }) => (
   <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
     <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
@@ -284,6 +287,7 @@ const ConsultationDetailsModal = ({
       </div>
 
       <div className="p-6 border-t bg-gray-50 flex justify-end gap-3">
+        {hasAnimal && <ViewAnimalButton onClick={onViewAnimal} />}
         <button
           onClick={() => {
             onClose();
@@ -313,6 +317,7 @@ const ConsultationEditModal = ({
   onUpdate,
   onConsultationDataChange,
   isSubmitting,
+  hasAnimal,
 }) => {
   // Local handlers that don't cause re-renders
   const handleTextChange = (field, value) => {
@@ -382,6 +387,11 @@ const ConsultationEditModal = ({
         </div>
 
         <div className="p-6 space-y-6">
+          {hasAnimal && (
+            <p className="rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+              This visit will be added to the animal's health history when completed.
+            </p>
+          )}
           {/* Symptoms */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -717,6 +727,7 @@ export default function PatientHistory() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewMode, setViewMode] = useState("records");
   const [timelineGroup, setTimelineGroup] = useState(null);
+  const [animalRecordFor, setAnimalRecordFor] = useState(null);
 
   const [consultationData, setConsultationData] = useState({
     consultationNotes: "",
@@ -952,8 +963,18 @@ export default function PatientHistory() {
   const actionBtn =
     "inline-flex items-center gap-1 min-h-[32px] px-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors duration-150";
 
+  // Linked animal for the open details/edit consultation (detail endpoint may omit animalId).
+  const selectedHasAnimal = !!(
+    selectedConsultation &&
+    (selectedConsultation.animalId ||
+      patientData.find((p) => p.id === selectedConsultation.id)?.animalId)
+  );
+
   const renderActions = (patient) => (
     <div className="flex flex-wrap items-center gap-1">
+      {patient.animalId && (
+        <ViewAnimalButton onClick={() => setAnimalRecordFor(patient.id)} />
+      )}
       <button
         type="button"
         onClick={() => fetchConsultationDetails(patient.id)}
@@ -1010,6 +1031,8 @@ export default function PatientHistory() {
             selectedConsultation &&
             fetchConsultationForEdit(selectedConsultation.id)
           }
+          hasAnimal={selectedHasAnimal}
+          onViewAnimal={() => setAnimalRecordFor(selectedConsultation.id)}
         />
       )}
 
@@ -1021,6 +1044,7 @@ export default function PatientHistory() {
           onUpdate={handleUpdateConsultation}
           onConsultationDataChange={setConsultationData}
           isSubmitting={isSubmitting}
+          hasAnimal={selectedHasAnimal}
         />
       )}
 
@@ -1034,8 +1058,18 @@ export default function PatientHistory() {
       )}
 
       {timelineGroup && (
-        <FarmerTimelineModal group={timelineGroup} onClose={() => setTimelineGroup(null)} />
+        <FarmerTimelineModal
+          group={timelineGroup}
+          onClose={() => setTimelineGroup(null)}
+          onViewAnimal={setAnimalRecordFor}
+        />
       )}
+
+      <AnimalRecordModal
+        consultationId={animalRecordFor}
+        open={!!animalRecordFor}
+        onClose={() => setAnimalRecordFor(null)}
+      />
 
       <PageHeader
         title="Patient history"

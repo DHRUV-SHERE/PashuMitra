@@ -19,7 +19,9 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
-import { API_BASE_URL } from "../../config/api";
+import { Link } from "react-router-dom";
+import { API_BASE_URL, api } from "../../config/api";
+import { animalAgeText } from "../../components/Farmer/Animals/animalUtils";
 import { EmptyState, Skeleton, StarRating } from "../../components/Dashboard";
 
 export default function ConsultDoctor() {
@@ -34,6 +36,7 @@ export default function ConsultDoctor() {
   const [modalData, setModalData] = useState(null);
   const [consultationStatus, setConsultationStatus] = useState({});
   const [consultationDetails, setConsultationDetails] = useState({});
+  const [myAnimals, setMyAnimals] = useState([]);
 
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -302,6 +305,35 @@ export default function ConsultDoctor() {
       });
     }
   };
+  // Optional: farmer's registered animals (failure leaves manual entry untouched)
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get("/api/animals")
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.data)) setMyAnimals(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const pickAnimal = (id) => {
+    const a = myAnimals.find((x) => x._id === id);
+    setModalData((prev) =>
+      a
+        ? {
+            ...prev,
+            animalId: a._id,
+            animalType: a.species || prev.animalType,
+            animalBreed: a.breed || "",
+            animalAge: animalAgeText(a.dateOfBirth),
+          }
+        : { ...prev, animalId: "" }
+    );
+  };
+
   // Update the confirmConsultation function to send form data
   const confirmConsultation = async () => {
     const { doctor, slot, animalType, animalBreed, animalAge, symptoms } =
@@ -326,6 +358,7 @@ export default function ConsultDoctor() {
         animalAge,
         symptoms,
       };
+      if (modalData.animalId) payload.animalId = modalData.animalId;
 
       console.log("Sending consultation request with details:", payload);
 
@@ -551,6 +584,36 @@ export default function ConsultDoctor() {
                 Animal Details
               </h3>
 
+              {/* Optional: pick a registered animal */}
+              <div>
+                <label htmlFor="consult-animal" className="block text-sm font-medium text-gray-700 mb-1">
+                  Select from my animals (optional)
+                </label>
+                {myAnimals.length > 0 ? (
+                  <select
+                    id="consult-animal"
+                    value={modalData.animalId || ""}
+                    onChange={(e) => pickAnimal(e.target.value)}
+                    className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  >
+                    <option value="">Enter details myself</option>
+                    {myAnimals.map((a) => (
+                      <option key={a._id} value={a._id}>
+                        {a.name}
+                        {a.tagNumber ? ` (${a.tagNumber})` : ""} - {a.species}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="text-sm text-gray-600">
+                    No animals saved yet.{" "}
+                    <Link to="/farmer/animals" className="font-medium text-blue-700 hover:underline">
+                      Add an animal
+                    </Link>
+                  </p>
+                )}
+              </div>
+
               {/* Animal Type */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -575,6 +638,8 @@ export default function ConsultDoctor() {
                   <option value="Poultry">Poultry</option>
                   <option value="Horse">Horse</option>
                   <option value="Pig">Pig</option>
+                  <option value="Camel">Camel</option>
+                  <option value="Dog">Dog</option>
                   <option value="Other">Other</option>
                 </select>
               </div>
