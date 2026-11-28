@@ -1,5 +1,5 @@
-import Logo from './assets/Final Logo PashuMitra.png';
-import illustration from './assets/imgi_194_computer-technician-trending-concept-flat-illustration_720185-1878.jpg';
+import Logo from './assets/logo.webp';
+import illustration from './assets/login-illustration.webp';
 
 const resources = {
     Logo: {

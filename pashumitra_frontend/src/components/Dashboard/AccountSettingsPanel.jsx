@@ -2,10 +2,8 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { KeyRound, UserX } from "lucide-react";
 import { api, clearAuth } from "../../config/api";
+import PasswordInput from "../Common/PasswordInput";
 import { Panel } from "./ui";
-
-const inputCls =
-  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600 sm:text-sm min-h-[44px]";
 
 /** Change password + deactivate account. Works for every role (uses /api/users/* endpoints). */
 export default function AccountSettingsPanel() {
@@ -57,18 +55,9 @@ export default function AccountSettingsPanel() {
     <div className="space-y-4">
       <Panel title="Change password" description="Use at least 8 characters.">
         <form onSubmit={changePassword} className="grid gap-4 sm:grid-cols-3" noValidate>
-          <div>
-            <label htmlFor="acc-current" className="mb-1 block text-sm font-medium text-gray-700">Current password</label>
-            <input id="acc-current" type="password" autoComplete="current-password" className={inputCls} value={form.currentPassword} onChange={set("currentPassword")} required />
-          </div>
-          <div>
-            <label htmlFor="acc-new" className="mb-1 block text-sm font-medium text-gray-700">New password</label>
-            <input id="acc-new" type="password" autoComplete="new-password" minLength={8} className={inputCls} value={form.newPassword} onChange={set("newPassword")} required />
-          </div>
-          <div>
-            <label htmlFor="acc-confirm" className="mb-1 block text-sm font-medium text-gray-700">Confirm new password</label>
-            <input id="acc-confirm" type="password" autoComplete="new-password" className={inputCls} value={form.confirm} onChange={set("confirm")} required />
-          </div>
+          <PasswordInput id="acc-current" label="Current password" autoComplete="current-password" value={form.currentPassword} onChange={set("currentPassword")} required capsLockWarning={false} />
+          <PasswordInput id="acc-new" label="New password" autoComplete="new-password" minLength={8} value={form.newPassword} onChange={set("newPassword")} required showStrength hint="At least 8 characters" />
+          <PasswordInput id="acc-confirm" label="Confirm new password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} required validate={(v) => (v && v !== form.newPassword ? "Passwords do not match" : "")} />
           <div className="sm:col-span-3">
             <button type="submit" disabled={saving} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
               <KeyRound size={16} aria-hidden="true" />
@@ -86,10 +75,7 @@ export default function AccountSettingsPanel() {
           </button>
         ) : (
           <form onSubmit={deactivate} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="sm:w-72">
-              <label htmlFor="acc-deact" className="mb-1 block text-sm font-medium text-gray-700">Confirm with your password</label>
-              <input id="acc-deact" type="password" autoComplete="current-password" className={inputCls} value={deactPassword} onChange={(e) => setDeactPassword(e.target.value)} required />
-            </div>
+            <PasswordInput id="acc-deact" className="sm:w-72" label="Confirm with your password" autoComplete="current-password" value={deactPassword} onChange={(e) => setDeactPassword(e.target.value)} required />
             <button type="submit" disabled={deactivating} className="min-h-[44px] rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">
               {deactivating ? "Deactivating..." : "Yes, deactivate"}
             </button>

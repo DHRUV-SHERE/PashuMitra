@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { ArrowLeft, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import resources from "../../resource";
 
-const inputBase =
+export const inputBase =
   "w-full min-h-[44px] rounded-lg border bg-white px-3 py-2 text-base sm:text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 disabled:bg-gray-50 disabled:text-gray-500";
 
 /** Labelled input with hint and inline validation (shown after the field is left). */

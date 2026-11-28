@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PasswordInput from "../../components/Common/PasswordInput";
 import { validators, SPECIALIZATIONS } from "../../components/Common/formRules";
 import { API_BASE_URL, apiFetch } from "../../config/api";
 import {
@@ -28,6 +29,7 @@ const SignupPage = () => {
     established: "",
     specialization: "",
   });
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -41,6 +43,10 @@ const SignupPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
+    if (formData.password !== confirmPassword) {
+      setMessage("Passwords do not match.");
+      return;
+    }
     setLoading(true);
 
     const payload = { ...formData, role: "MedicalStore" };
@@ -86,7 +92,16 @@ const SignupPage = () => {
           <Field label="Owner name" {...f("ownerName")} required autoComplete="name" />
           <Field label="Phone number" {...f("phone")} type="tel" required autoComplete="tel" inputMode="tel" validate={validators.phone} />
           <Field label="Email" {...f("email")} type="email" required autoComplete="email" validate={validators.email} />
-          <Field label="Password" {...f("password")} type="password" required minLength={8} autoComplete="new-password" validate={validators.password} hint="At least 8 characters" />
+          <PasswordInput label="Password" {...f("password")} required minLength={8} autoComplete="new-password" validate={validators.password} hint="At least 8 characters" showStrength />
+          <PasswordInput
+            label="Confirm password"
+            name="confirmPassword"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            autoComplete="new-password"
+            validate={(v) => (v && v !== formData.password ? "Passwords do not match" : "")}
+          />
         </FormSection>
 
         <FormSection title="Store details">

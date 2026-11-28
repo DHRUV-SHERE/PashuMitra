@@ -6,6 +6,8 @@ import { Activity, Download, KeyRound, RefreshCw, ShieldCheck, Trash2, UserPlus,
 import { API_BASE_URL } from "../config/api";
 import { useConfirm } from "../lib/confirm-context";
 import { downloadCsv, errMsg, fmtDate, useAsync } from "../lib/utils";
+import PasswordInput from "../components/PasswordInput";
+import { passwordStrength } from "../lib/passwordStrength";
 import { Badge, ErrorState, Field, LoadingState, PageHeader, btnPrimary, btnSecondary, card, inputCls } from "../components/ui";
 
 const MIN_PASSWORD = 8;
@@ -16,6 +18,17 @@ const TABS = [
   { id: "system", label: "System", icon: Activity },
 ];
 const AUTH = `${API_BASE_URL}/api/admin/auth`;
+
+const STRENGTH_TONE = ["", "text-red-700", "text-amber-700", "text-blue-700", "text-green-700"];
+function strengthHint(pw) {
+  const { level, label } = passwordStrength(pw);
+  if (!level) return `At least ${MIN_PASSWORD} characters.`;
+  return (
+    <>
+      At least {MIN_PASSWORD} characters. Strength: <span className={`font-medium ${STRENGTH_TONE[level]}`}>{label}</span>
+    </>
+  );
+}
 
 /* ---------------------------------- Account --------------------------------- */
 function AccountTab() {
@@ -56,21 +69,24 @@ function AccountTab() {
         )}
       </section>
 
-      <form onSubmit={submit} className={`${card} max-w-xl space-y-4 p-6`} aria-labelledby="pw-title">
+      <form onSubmit={submit} className={`${card} max-w-xl space-y-4 p-6`} aria-labelledby="pw-title" aria-describedby={problem ? "pw-problem" : undefined}>
         <h2 id="pw-title" className="flex items-center gap-2 text-lg font-semibold text-gray-900">
           <KeyRound className="h-5 w-5 text-blue-600" aria-hidden="true" /> Change password
         </h2>
-        <Field id="pw-current" label="Current password">
-          <input id="pw-current" type="password" autoComplete="current-password" value={form.current} onChange={set("current")} className={inputCls} required />
-        </Field>
-        <Field id="pw-new" label="New password" hint={`At least ${MIN_PASSWORD} characters.`}>
-          <input id="pw-new" type="password" autoComplete="new-password" value={form.next} onChange={set("next")} className={inputCls} required minLength={MIN_PASSWORD} />
-        </Field>
-        <Field id="pw-confirm" label="Confirm new password">
-          <input id="pw-confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} className={inputCls} required />
-        </Field>
+        <PasswordInput id="pw-current" label="Current password" autoComplete="current-password" value={form.current} onChange={set("current")} required />
+        <PasswordInput id="pw-new" label="New password" autoComplete="new-password" value={form.next} onChange={set("next")} required hint={strengthHint(form.next)} />
+        <PasswordInput
+          id="pw-confirm"
+          label="Confirm new password"
+          autoComplete="new-password"
+          value={form.confirm}
+          onChange={set("confirm")}
+          required
+          error={form.confirm && form.next !== form.confirm ? "Passwords do not match." : undefined}
+          hint={form.confirm && form.next === form.confirm ? "Passwords match." : undefined}
+        />
         {problem && (
-          <p role="alert" className="text-sm text-red-700">
+          <p id="pw-problem" role="alert" className="text-sm text-red-700">
             {problem}
           </p>
         )}
@@ -87,7 +103,7 @@ function AdminsTab() {
   const confirm = useConfirm();
   const me = useAsync(() => axios.get(`${AUTH}/me`).then((r) => r.data.admin), []);
   const list = useAsync(() => axios.get(`${AUTH}/list`).then((r) => r.data.admins || []), []);
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "", confirm: "" });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const emailRef = useRef(null);
@@ -101,11 +117,12 @@ function AdminsTab() {
     const email = form.email.trim();
     if (!EMAIL_RE.test(email)) return setProblem("Enter a valid email address.");
     if (form.password.length < MIN_PASSWORD) return setProblem(`Password must be at least ${MIN_PASSWORD} characters.`);
+    if (form.password !== form.confirm) return setProblem("Password and confirmation do not match.");
     setBusy(true);
     try {
       const res = await axios.post(`${AUTH}/create`, { email, password: form.password });
       toast.success(res.data?.message || "Admin created");
-      setForm({ email: "", password: "" });
+      setForm({ email: "", password: "", confirm: "" });
       list.reload();
       emailRef.current?.focus();
     } catch (err) {
@@ -172,18 +189,26 @@ function AdminsTab() {
         )}
       </section>
 
-      <form onSubmit={create} className={`${card} space-y-4 self-start p-6`} aria-labelledby="add-admin-title">
+      <form onSubmit={create} className={`${card} space-y-4 self-start p-6`} aria-labelledby="add-admin-title" aria-describedby={problem ? "admin-problem" : undefined}>
         <h2 id="add-admin-title" className="flex items-center gap-2 text-lg font-semibold text-gray-900">
           <UserPlus className="h-5 w-5 text-blue-600" aria-hidden="true" /> Add admin
         </h2>
         <Field id="new-admin-email" label="Email">
           <input id="new-admin-email" ref={emailRef} type="email" autoComplete="off" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputCls} required />
         </Field>
-        <Field id="new-admin-password" label="Temporary password" hint={`At least ${MIN_PASSWORD} characters. Ask them to change it after signing in.`}>
-          <input id="new-admin-password" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className={inputCls} required minLength={MIN_PASSWORD} />
-        </Field>
+        <PasswordInput id="new-admin-password" label="Temporary password" autoComplete="new-password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} required hint={strengthHint(form.password)} />
+        <PasswordInput
+          id="new-admin-confirm"
+          label="Confirm password"
+          autoComplete="new-password"
+          value={form.confirm}
+          onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))}
+          required
+          error={form.confirm && form.password !== form.confirm ? "Passwords do not match." : undefined}
+          hint={form.confirm && form.password === form.confirm ? "Passwords match." : "Ask them to change the password after signing in."}
+        />
         {problem && (
-          <p role="alert" className="text-sm text-red-700">
+          <p id="admin-problem" role="alert" className="text-sm text-red-700">
             {problem}
           </p>
         )}

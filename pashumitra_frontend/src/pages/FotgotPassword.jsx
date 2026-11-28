@@ -3,6 +3,7 @@ import { validators } from "../components/Common/formRules";
 import { CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AuthShell, BackLink, Field, Alert, PrimaryButton } from "../components/Common/FormKit";
+import PasswordInput from "../components/Common/PasswordInput";
 import { apiFetch } from "../config/api";
 import Seo from "../seo/Seo";
 import { pageSeo } from "../seo/routes";
@@ -196,7 +197,7 @@ const ForgotPassword = () => {
               label="Verification code"
               name="code"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/D/g, "").slice(0, 6))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               required
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -212,10 +213,10 @@ const ForgotPassword = () => {
               Resend code
             </button>
           </div>
-          <Field
+          <PasswordInput
             label="New password"
             name="newPassword"
-            type="password"
+            showStrength
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
@@ -224,10 +225,9 @@ const ForgotPassword = () => {
             hint="At least 8 characters"
             validate={validators.password}
           />
-          <Field
+          <PasswordInput
             label="Confirm password"
             name="confirmPassword"
-            type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required

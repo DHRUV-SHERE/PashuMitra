@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import PasswordInput from "../components/Common/PasswordInput";
 import { AuthShell, BackLink, Field, Alert, PrimaryButton } from "../components/Common/FormKit";
 import { apiFetch } from "../config/api";
 import Seo from "../seo/Seo";
@@ -41,7 +42,7 @@ const LoginPage = () => {
       }
     } catch (err) {
       console.error("Login Error:", err);
-      setMessage("Server error");
+      setMessage("Could not reach the server. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -71,10 +72,9 @@ const LoginPage = () => {
           placeholder="you@example.com or 9876543210"
         />
         <div>
-          <Field
+          <PasswordInput
             label="Password"
             name="password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

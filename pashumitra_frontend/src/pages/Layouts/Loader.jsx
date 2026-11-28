@@ -1,17 +1,9 @@
-// components/LoadingScreen.jsx
-import React from "react";
-import resources from "../../resource";
+import Spinner from "../../components/Common/Spinner";
 
-const LoadingScreen = () => {
-  return (
-    <div className="fixed inset-0 flex items-center justify-center bg-white z-50">
-      <img
-        src={resources.CustomLoader.src} 
-        alt="Loading..."
-        className="w-28 h-28"
-      />
-    </div>
-  );
-};
+const LoadingScreen = () => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
+    <Spinner size={48} label="Loading" />
+  </div>
+);
 
 export default LoadingScreen;

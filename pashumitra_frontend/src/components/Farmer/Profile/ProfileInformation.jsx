@@ -3,7 +3,7 @@ import { Edit, Check } from "lucide-react";
 import EditProfileModal from "./EditProfile";
 import axios from "axios";
 import toast from "react-hot-toast"; // for better user feedback
-import resources from "../../../resource";
+import Spinner from "../../Common/Spinner";
 import { API_BASE_URL } from "../../../config/api";
 import { Panel } from "../../Dashboard";
 
@@ -141,11 +141,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
       >
         {isUploading ? (
           <>
-            <img
-              src={resources.CustomLoader.src}
-              alt="Loading"
-              className="w-5 h-5 animate-spin"
-            />
+            <Spinner size={20} label="Uploading" className="text-white" />
             Uploading...
           </>
         ) : (
