@@ -75,7 +75,7 @@ const UploadDocsTab = () => {
       }
     } catch (err) {
       console.error("Upload error:", err)
-      toast.error("Upload failed. Try again.")
+      toast.error(err.response?.data?.message || "Upload failed. Try again.")
     } finally {
       setLoading(false) // 🔹 stop loader
     }

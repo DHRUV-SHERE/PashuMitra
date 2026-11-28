@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Phone, Clock, Star, MapPin, ChevronDown, Bell, Navigation, RefreshCw } from "lucide-react"
+import { Phone, Clock, MapPin, ChevronDown, Bell, Navigation, RefreshCw } from "lucide-react"
 import { apiFetch } from "../../config/api"
-import { PageHeader, Panel, EmptyState, Skeleton } from "../../components/Dashboard"
+import { PageHeader, Panel, EmptyState, Skeleton, StarRating, StatusBadge } from "../../components/Dashboard"
 import { AlertCircle } from "lucide-react"
 
 export default function NearbyStores() {
@@ -56,7 +56,7 @@ export default function NearbyStores() {
   }
 
   const getStockColor = (available, total) => {
-    const percentage = (available / total) * 100
+    const percentage = total > 0 ? (available / total) * 100 : 0
     if (percentage >= 80) return "bg-green-500"
     if (percentage >= 50) return "bg-yellow-500"
     return "bg-red-500"
@@ -131,16 +131,30 @@ export default function NearbyStores() {
     body = (
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {stores.map((store) => {
-          const pct = (store.medicineStock.available / store.medicineStock.total) * 100
+          const stock = store.medicineStock || { available: 0, total: 0 }
+          const pct = stock.total > 0 ? (stock.available / stock.total) * 100 : 0
           return (
             <Panel key={store.id} className="flex flex-col">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-gray-900">{store.name}</h3>
-                  <div className="flex items-center mt-1">
-                    <Star className="w-4 h-4 text-yellow-400 fill-current" aria-hidden="true" />
-                    <span className="ml-1 text-sm font-medium text-gray-700">{store.rating}</span>
-                    <span className="ml-2 text-sm text-gray-500">({store.distance})</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                    {store.rating != null && store.ratingCount > 0 ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <StarRating value={store.rating} size={14} label="Store rating" />
+                        <span className="text-sm font-medium text-gray-700">{Number(store.rating).toFixed(1)}</span>
+                        <span className="text-sm text-gray-500">({store.ratingCount})</span>
+                      </span>
+                    ) : (
+                      <span className="text-sm text-gray-500">No reviews yet</span>
+                    )}
+                    {store.distance && <span className="text-sm text-gray-500">{store.distance} away</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {store.isOpenNow === true && <StatusBadge tone="green">Open now</StatusBadge>}
+                    {store.isOpenNow === false && <StatusBadge tone="red">Closed</StatusBadge>}
+                    {store.nearbyMatch === "pincode" && <StatusBadge tone="blue">Same pincode</StatusBadge>}
+                    {store.nearbyMatch === "city" && <StatusBadge tone="gray">Same city</StatusBadge>}
                   </div>
                 </div>
                 {store.established && (
@@ -157,18 +171,22 @@ export default function NearbyStores() {
                     {store.address}, {store.city}, {store.state} - {store.pincode}
                   </span>
                 </div>
-                <div className="flex items-center">
-                  <Phone className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />
-                  <span>{store.phone}</span>
-                </div>
-                <div className="flex items-center">
-                  <Clock className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />
-                  <span>{store.hours}</span>
-                </div>
+                {store.phone && (
+                  <div className="flex items-center">
+                    <Phone className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />
+                    <span>{store.phone}</span>
+                  </div>
+                )}
+                {store.hours && (
+                  <div className="flex items-center">
+                    <Clock className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />
+                    <span>{store.hours}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5 mb-3">
-                {store.specialties.map((specialty, index) => (
+                {(store.specialties || []).map((specialty, index) => (
                   <span key={index} className="px-2.5 py-0.5 bg-blue-50 text-blue-800 text-xs rounded-full">
                     {specialty}
                   </span>
@@ -178,13 +196,13 @@ export default function NearbyStores() {
               <div className="mb-4">
                 <div className="flex justify-between items-center mb-1 text-xs text-gray-600">
                   <span>
-                    Medicine stock: {store.medicineStock.available}/{store.medicineStock.total}
+                    Medicine stock: {stock.available}/{stock.total}
                   </span>
                   <span>{Math.round(pct)}%</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-1.5">
                   <div
-                    className={`h-1.5 rounded-full ${getStockColor(store.medicineStock.available, store.medicineStock.total)}`}
+                    className={`h-1.5 rounded-full ${getStockColor(stock.available, stock.total)}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>

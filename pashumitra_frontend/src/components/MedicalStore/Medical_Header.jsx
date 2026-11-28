@@ -1,4 +1,4 @@
-import { Bell, User, Home, Boxes, ClipboardList, ArrowLeftRight, Truck, Users, Phone } from "lucide-react";
+import { Bell, User, Home, Boxes, ClipboardList, ArrowLeftRight, BarChart3, Users, Phone } from "lucide-react";
 import DashboardShell from "../Dashboard/DashboardShell";
 
 const config = {
@@ -11,7 +11,7 @@ const config = {
     { label: "Inventory", to: "/medicalstore/inventory", icon: Boxes, group: "Store" },
     { label: "Requests", to: "/medicalstore/requests", icon: ClipboardList, group: "Store" },
     { label: "Transfer", to: "/medicalstore/transfer", icon: ArrowLeftRight, group: "Store" },
-    { label: "Transport", to: "/medicalstore/transport", icon: Truck, group: "Store" },
+    { label: "Reports", to: "/medicalstore/reports", icon: BarChart3, group: "Store" },
     { label: "Community Bank", to: "/medicalstore/communityBank", icon: Users, group: "Community" },
     { label: "Contact Us", to: "/medicalstore/contact", icon: Phone, group: "Community" },
     { label: "Notifications", to: "/medicalstore/notifications", icon: Bell, group: "Account", badge: true },

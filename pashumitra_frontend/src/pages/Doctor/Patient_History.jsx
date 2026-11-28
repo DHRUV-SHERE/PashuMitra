@@ -19,6 +19,7 @@ import {
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import { FarmerGroups, FarmerTimelineModal } from "../../components/Doctor/FarmerTimeline";
 import { PageHeader, StatCard, StatusBadge, DataTable, EmptyState, Skeleton } from "../../components/Dashboard";
 
 // Separate Consultation Details Modal Component
@@ -714,6 +715,8 @@ export default function PatientHistory() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showFollowUpModal, setShowFollowUpModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [viewMode, setViewMode] = useState("records");
+  const [timelineGroup, setTimelineGroup] = useState(null);
 
   const [consultationData, setConsultationData] = useState({
     consultationNotes: "",
@@ -748,6 +751,7 @@ export default function PatientHistory() {
           params: {
             status: statusFilter,
             search: searchTerm,
+            limit: 200,
           },
         }
       );
@@ -885,7 +889,7 @@ export default function PatientHistory() {
     } catch (err) {
       console.error("Error updating consultation:", err);
       console.error("Error response:", err.response?.data);
-      toast.error("Failed to update consultation");
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to update consultation");
     } finally {
       setIsSubmitting(false);
     }
@@ -907,7 +911,7 @@ export default function PatientHistory() {
       fetchConsultationHistory();
     } catch (err) {
       console.error("Error scheduling follow-up:", err);
-      toast.error("Failed to schedule follow-up");
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to schedule follow-up");
     }
   };
 
@@ -922,7 +926,7 @@ export default function PatientHistory() {
       fetchConsultationHistory();
     } catch (err) {
       console.error("Error completing consultation:", err);
-      toast.error("Failed to complete consultation");
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to complete consultation");
     }
   };
 
@@ -1029,6 +1033,10 @@ export default function PatientHistory() {
         />
       )}
 
+      {timelineGroup && (
+        <FarmerTimelineModal group={timelineGroup} onClose={() => setTimelineGroup(null)} />
+      )}
+
       <PageHeader
         title="Patient history"
         description="Review consultations, update treatment records and schedule follow-ups."
@@ -1102,7 +1110,29 @@ export default function PatientHistory() {
           </div>
         </div>
 
-        {loading ? (
+        <div role="tablist" aria-label="History view" className="inline-flex gap-1 rounded-lg bg-gray-100 p-1">
+          {[
+            { id: "records", label: "All records" },
+            { id: "farmers", label: "By farmer" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={viewMode === t.id}
+              onClick={() => setViewMode(t.id)}
+              className={`min-h-[32px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                viewMode === t.id ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {viewMode === "farmers" && !loading && patientData.length > 0 ? (
+          <FarmerGroups consultations={patientData} onOpen={setTimelineGroup} />
+        ) : loading ? (
           <div
             className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3"
             aria-busy="true"

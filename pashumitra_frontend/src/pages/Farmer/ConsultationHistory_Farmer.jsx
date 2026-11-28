@@ -21,6 +21,8 @@ import axios from "axios";
 import { toast } from "react-hot-toast";
 import { PrescriptionService } from "../../hooks/Prescrition";
 import { API_BASE_URL } from "../../config/api";
+import useFarmerReviews from "../../components/Farmer/Reviews/useFarmerReviews";
+import RateAction from "../../components/Farmer/Reviews/RateAction";
 
 export default function FarmerConsultationHistory() {
   const [consultations, setConsultations] = useState([]);
@@ -29,6 +31,7 @@ export default function FarmerConsultationHistory() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const { mine: myReviews, reload: reloadReviews } = useFarmerReviews();
 
   const user = JSON.parse(localStorage.getItem("user"));
   const farmerId = user?._id;
@@ -470,7 +473,7 @@ const downloadPrescription = async (consultation) => {
   };
 
   const rowActions = (consultation) => (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         onClick={(e) => {
           e.stopPropagation();
@@ -492,6 +495,15 @@ const downloadPrescription = async (consultation) => {
           <Download className="w-4 h-4" aria-hidden="true" />
           Prescription
         </button>
+      )}
+      {consultation.status === "completed" && (
+        <RateAction
+          refModel="ConsultationRequest"
+          refId={consultation._id}
+          targetLabel={`Dr. ${getDoctorInfo(consultation).name}`}
+          mine={myReviews}
+          refresh={reloadReviews}
+        />
       )}
     </div>
   );

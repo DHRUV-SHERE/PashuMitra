@@ -36,17 +36,26 @@ export default function FarmerPosts() {
           body: JSON.stringify({ userId }),
         }
       );
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || "Could not update like");
+        return;
+      }
       if (data.post) {
         setPosts((prev) => prev.map((p) => (p._id === postId ? data.post : p)));
       }
     } catch (err) {
-      console.error("Like error:", err);
+      toast.error(err.response?.data?.message || "Could not update like");
     }
   };
 
   const handleAddComment = async (postId) => {
-    if (!newComments[postId]?.trim()) return;
+    const text = newComments[postId]?.trim();
+    if (!text) return;
+    if (text.length > 500) {
+      toast.error("Comments can be at most 500 characters.");
+      return;
+    }
 
     try {
       const res = await apiFetch(
@@ -54,10 +63,14 @@ export default function FarmerPosts() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId, text: newComments[postId] }),
+          body: JSON.stringify({ userId, text }),
         }
       );
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || "Could not add comment");
+        return;
+      }
       if (data.post) {
         setPosts((prev) => prev.map((p) => (p._id === postId ? data.post : p)));
         setNewComments((prev) => ({ ...prev, [postId]: "" }));
@@ -74,7 +87,7 @@ export default function FarmerPosts() {
         });
       }
     } catch (err) {
-      console.error("Comment error:", err);
+      toast.error(err.response?.data?.message || "Could not add comment");
     }
   };
 
@@ -205,6 +218,8 @@ export default function FarmerPosts() {
                         <input
                           type="text"
                           placeholder="Add a comment..."
+                          maxLength={500}
+                          aria-label="Add a comment"
                           value={newComments[post._id] || ""}
                           onChange={(e) =>
                             setNewComments((prev) => ({

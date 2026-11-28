@@ -3,9 +3,10 @@ import React, { useState, useEffect } from "react";
 import { Megaphone, Phone, MapPin, Calendar, Users } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { EmptyState } from "../../Dashboard";
+import { EmptyState, StatusBadge } from "../../Dashboard";
+import MyCampaigns from "./MyCampaigns";
 import resource from "../../../resource";
-import { API_BASE_URL } from "../../../config/api";
+import { API_BASE_URL, api } from "../../../config/api";
 
 export default function AwarenessCampaigns() {
   const [campaigns, setCampaigns] = useState([]);
@@ -17,38 +18,42 @@ export default function AwarenessCampaigns() {
     membersAttending: 1,
     remarks: "",
   });
-  const [registrations, setRegistrations] = useState([]);
+  const [view, setView] = useState("browse");
+  const [myRegs, setMyRegs] = useState([]);
+  const [regsLoading, setRegsLoading] = useState(true);
+  const registrations = myRegs.filter((r) => r.campaign?._id).map((r) => r.campaign._id);
 
-  // Fetch farmer registrations
+  // Farmer registrations (includes registration ids needed for cancelling)
+  const fetchRegs = async () => {
+    try {
+      const res = await api.get("/api/campaign-registrations/farmer/me");
+      setMyRegs(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not load your registrations");
+    } finally {
+      setRegsLoading(false);
+    }
+  };
+
+  // Active campaigns
+  const fetchCampaigns = async () => {
+    try {
+      const res = await axios.get(`${API_BASE_URL}/api/campaigns/active`);
+      setCampaigns(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not load campaigns");
+    }
+  };
+
   useEffect(() => {
-    const fetchRegs = async () => {
-      const farmer = JSON.parse(localStorage.getItem("user"));
-      if (!farmer?._id) return;
-
-      const res = await axios.get(
-        `${API_BASE_URL}/api/campaign-registrations/farmer/${farmer._id}`
-      );
-
-      // Extract only campaign IDs
-      setRegistrations(res.data.map((r) => r.campaign._id));
-    };
     fetchRegs();
-  }, []);
-
-  // Fetch active campaigns
-  useEffect(() => {
-    const fetchCampaigns = async () => {
-      try {
-        const res = await axios.get(
-          `${API_BASE_URL}/api/campaigns/active`
-        );
-        setCampaigns(res.data);
-      } catch (err) {
-        console.error("Error fetching campaigns", err);
-      }
-    };
     fetchCampaigns();
   }, []);
+
+  const refreshAll = () => {
+    fetchRegs();
+    fetchCampaigns();
+  };
 
   // Handle checkbox change
   const toggleAnimal = (animal) => {
@@ -100,8 +105,8 @@ export default function AwarenessCampaigns() {
         payload
       );
 
-      // Update state immediately so UI reflects
-      setRegistrations((prev) => [...prev, selectedCampaign._id]);
+      // Refresh registrations and seat counts from the server
+      refreshAll();
 
       toast.success("Registered successfully!", {
         duration: 4000,
@@ -136,12 +141,35 @@ export default function AwarenessCampaigns() {
     }
   };
 
+  const subTabs = [
+    { key: "browse", label: "Active campaigns" },
+    { key: "mine", label: `My campaigns (${myRegs.filter((r) => r.campaign).length})` },
+  ];
+
   return (
     <div>
-      {campaigns.length === 0 && (
+      <div role="tablist" aria-label="Campaign views" className="mb-4 inline-flex rounded-lg bg-gray-100 p-1">
+        {subTabs.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={view === t.key}
+            onClick={() => setView(t.key)}
+            className={`min-h-[44px] px-4 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              view === t.key ? "bg-white text-blue-700 shadow-sm" : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "mine" && <MyCampaigns regs={myRegs} loading={regsLoading} onChanged={refreshAll} />}
+
+      {view === "browse" && campaigns.length === 0 && (
         <EmptyState icon={Megaphone} title="No active campaigns" description="Health camps and awareness campaigns will appear here." />
       )}
-      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+      <div className={`grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 ${view === "browse" ? "" : "hidden"}`}>
         {campaigns.map((camp) => (
           <div
             key={camp._id}
@@ -150,6 +178,11 @@ export default function AwarenessCampaigns() {
             {/* Header */}
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-base font-semibold text-gray-900">{camp.title}</h3>
+              {camp.status && (
+                <StatusBadge tone={camp.status === "ongoing" ? "green" : camp.status === "upcoming" ? "blue" : "gray"}>
+                  {camp.status}
+                </StatusBadge>
+              )}
 
               {registrations.includes(camp._id) && (
                 <div className="flex items-center gap-1 text-green-600 font-semibold text-sm">
@@ -191,9 +224,9 @@ export default function AwarenessCampaigns() {
 
             {/* Extra Details */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600 mb-4">
-              {camp.organizerOrg && (
+              {(camp.organizerOrg || camp.organizerName) && (
                 <p>
-                  <b>Organizer:</b> {camp.organizerOrg}
+                  <b>Organizer:</b> {camp.organizerOrg || camp.organizerName}
                 </p>
               )}
               {camp.contact && (

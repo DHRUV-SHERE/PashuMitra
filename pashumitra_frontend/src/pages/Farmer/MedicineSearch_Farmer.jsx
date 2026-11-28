@@ -16,7 +16,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL, apiFetch } from "../../config/api";
-import { PageHeader, Panel, EmptyState } from "../../components/Dashboard";
+import { PageHeader, Panel, EmptyState, StarRating, StatusBadge } from "../../components/Dashboard";
 
 export default function MedicineSearch() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -208,6 +208,15 @@ export default function MedicineSearch() {
 
     return matchesSearch && matchesStore;
   });
+
+  const storeById = (id) => nearbyStores.find((s) => String(s.id) === String(id));
+  const storeMeta = (s) =>
+    [
+      s.rating != null && s.ratingCount > 0 ? `${Number(s.rating).toFixed(1)} stars (${s.ratingCount})` : null,
+      s.distance || null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
   const navigateToStores = () => {
     navigate("/farmer/nearbystore");
@@ -772,13 +781,30 @@ export default function MedicineSearch() {
                 ) : (
                   nearbyStores.map((store) => (
                     <option key={store.id} value={store.id}>
-                      {store.name} ({store.distance})
+                      {store.name}
+                      {storeMeta(store) ? ` (${storeMeta(store)})` : ""}
                     </option>
                   ))
                 )}
               </select>
               <Store className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
             </div>
+            {selectedStore !== "all" && storeById(selectedStore) && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                {storeById(selectedStore).rating != null && storeById(selectedStore).ratingCount > 0 ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <StarRating value={storeById(selectedStore).rating} size={13} label="Store rating" />
+                    {Number(storeById(selectedStore).rating).toFixed(1)} ({storeById(selectedStore).ratingCount})
+                  </span>
+                ) : (
+                  <span>No reviews yet</span>
+                )}
+                {storeById(selectedStore).isOpenNow === true && <StatusBadge tone="green">Open now</StatusBadge>}
+                {storeById(selectedStore).isOpenNow === false && <StatusBadge tone="red">Closed</StatusBadge>}
+                {storeById(selectedStore).nearbyMatch === "pincode" && <StatusBadge tone="blue">Same pincode</StatusBadge>}
+                {storeById(selectedStore).nearbyMatch === "city" && <StatusBadge tone="gray">Same city</StatusBadge>}
+              </div>
+            )}
           </div>
         </div>
 
@@ -861,6 +887,15 @@ export default function MedicineSearch() {
                   <dd className="text-gray-900 text-right">{v}</dd>
                 </div>
               ))}
+              {storeById(medicine.storeId)?.ratingCount > 0 && (
+                <div className="flex justify-between items-center gap-3">
+                  <dt className="text-gray-600">Store rating:</dt>
+                  <dd className="inline-flex items-center gap-1.5 text-gray-900">
+                    <StarRating value={storeById(medicine.storeId).rating} size={13} label="Store rating" />
+                    ({storeById(medicine.storeId).ratingCount})
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between gap-3">
                 <dt className="text-gray-600">Price:</dt>
                 <dd className="font-semibold text-gray-900">₹{medicine.price}</dd>

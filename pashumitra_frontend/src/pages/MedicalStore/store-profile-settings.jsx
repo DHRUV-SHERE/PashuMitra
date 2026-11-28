@@ -7,9 +7,10 @@ import { Clock, Check, RefreshCw, Loader2, AlertTriangle } from "lucide-react";
 import resources from "../../resource";
 import { API_BASE_URL } from "../../config/api";
 import {
-  PageHeader, Panel, StatusBadge, LoadingState,
+  PageHeader, Panel, StatusBadge, LoadingState, SegmentedTabs,
   primaryBtn, secondaryBtn, inputCls,
 } from "../../components/MedicalStore/StoreUI";
+import { ReviewsPanel, AccountSettingsPanel } from "../../components/Dashboard";
 
 export default function StoreProfileSchedule() {
   const [profile, setProfile] = useState(null);
@@ -19,6 +20,8 @@ export default function StoreProfileSchedule() {
   const [license, setLicense] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
+  const [tab, setTab] = useState("profile");
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const user = JSON.parse(localStorage.getItem("user"));
   const pollingRef = useRef(null);
@@ -30,6 +33,7 @@ export default function StoreProfileSchedule() {
         `${API_BASE_URL}/api/verification/status/${user._id}?role=Store`
       );
       const verificationStatus = verificationRes.data.verificationStatus || "not_submitted";
+      setRejectionReason(verificationStatus === "rejected" ? verificationRes.data.rejectionReason || "" : "");
       
       return verificationStatus;
     } catch (error) {
@@ -177,8 +181,8 @@ export default function StoreProfileSchedule() {
         schedule
       );
       toast.success("Schedule updated successfully");
-    } catch {
-      toast.error("Schedule update failed. Try again.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Schedule update failed. Try again.");
     }
   };
 
@@ -204,8 +208,8 @@ export default function StoreProfileSchedule() {
       localStorage.setItem("user", JSON.stringify(updatedUser));
 
       toast.success("Store profile updated successfully");
-    } catch {
-      toast.error("Update failed. Try again later.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Update failed. Try again later.");
     }
   };
 
@@ -244,7 +248,7 @@ export default function StoreProfileSchedule() {
       setLicense("");
     } catch (err) {
       console.error("Upload error:", err);
-      toast.error("Upload failed. Try again later.");
+      toast.error(err.response?.data?.message || "Upload failed. Try again later.");
     } finally {
       setIsUploading(false);
     }
@@ -305,8 +309,27 @@ export default function StoreProfileSchedule() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div className="mb-4 overflow-x-auto">
+        <SegmentedTabs
+          label="Profile sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { key: "profile", label: "Profile" },
+            { key: "schedule", label: "Schedule" },
+            { key: "reviews", label: "Ratings & reviews" },
+            { key: "account", label: "Account" },
+          ]}
+        />
+      </div>
+
+      {tab === "reviews" && <ReviewsPanel />}
+      {tab === "account" && <AccountSettingsPanel />}
+
+      {(tab === "profile" || tab === "schedule") && (
+      <div className={`grid grid-cols-1 gap-4 ${tab === "profile" ? "xl:grid-cols-2" : ""}`}>
         {/* Store info */}
+        {tab === "profile" && (
         <Panel
           className="xl:col-span-1"
           title="Store information"
@@ -377,8 +400,10 @@ export default function StoreProfileSchedule() {
             </button>
           </div>
         </Panel>
+        )}
 
         {/* Weekly schedule */}
+        {tab === "schedule" && (
         <Panel
           className="xl:col-span-1"
           title="Weekly schedule"
@@ -436,8 +461,10 @@ export default function StoreProfileSchedule() {
             </button>
           </div>
         </Panel>
+        )}
 
         {/* License verification */}
+        {tab === "profile" && (
         <Panel
           className="xl:col-span-1 self-start"
           title="Store license"
@@ -470,6 +497,9 @@ export default function StoreProfileSchedule() {
                 <p className="text-red-700 text-sm mt-1">
                   Your store license was rejected. Please upload correct documents and try again.
                 </p>
+                {rejectionReason && (
+                  <p className="text-red-800 text-sm mt-2"><strong>Reason:</strong> {rejectionReason}</p>
+                )}
               </div>
             </div>
           ) : (
@@ -515,7 +545,9 @@ export default function StoreProfileSchedule() {
             </form>
           )}
         </Panel>
+        )}
       </div>
+      )}
     </>
   );
 }

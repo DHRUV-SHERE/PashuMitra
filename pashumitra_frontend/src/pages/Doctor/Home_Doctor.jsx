@@ -24,8 +24,11 @@ import {
   PawPrint,
   Users,
   CheckCircle2,
+  Heart,
+  Eye,
+  Star,
 } from "lucide-react";
-import { API_BASE_URL } from "../../config/api";
+import { API_BASE_URL, api } from "../../config/api";
 import { PageHeader, Panel, StatCard, StatusBadge as Badge, EmptyState as EmptyBox, Skeleton } from "../../components/Dashboard";
 
 const STATUS_TONES = {
@@ -119,6 +122,9 @@ export default function DoctorDashboard() {
   const [campaigns, setCampaigns] = useState([]);
   const [campaignsLoading, setCampaignsLoading] = useState(true);
 
+  const [engagement, setEngagement] = useState(null);
+  const [rating, setRating] = useState(null);
+
   const [busyId, setBusyId] = useState(null);
   const socketRef = useRef(null);
 
@@ -160,14 +166,27 @@ export default function DoctorDashboard() {
   // Same endpoint as the Campaigns tab
   const fetchCampaigns = useCallback(async () => {
     try {
-      const res = await axios.get(`${API_BASE_URL}/api/campaigns/active`);
-      setCampaigns(Array.isArray(res.data) ? res.data : []);
+      const res = await api.get("/api/campaigns/mine");
+      const mine = Array.isArray(res.data) ? res.data : [];
+      setCampaigns(mine.filter((c) => c.status !== "completed"));
     } catch (err) {
       console.error("Error fetching campaigns", err);
     } finally {
       setCampaignsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!doctorId) return;
+    api
+      .get(`/api/dashboard/doctor/${doctorId}/engagement`)
+      .then((r) => setEngagement(r.data?.totals || null))
+      .catch(() => {});
+    api
+      .get("/api/reviews/received", { params: { limit: 1 } })
+      .then((r) => setRating(r.data?.summary || null))
+      .catch(() => {});
+  }, [doctorId]);
 
   useEffect(() => {
     if (!doctorId) {
@@ -231,7 +250,7 @@ export default function DoctorDashboard() {
       });
     } catch (err) {
       console.error("Approval error:", err);
-      toast.error(err.response?.data?.error || "Failed to approve consultation", {
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to approve consultation", {
         duration: 5000,
         position: "bottom-right",
       });
@@ -264,7 +283,7 @@ export default function DoctorDashboard() {
       });
     } catch (err) {
       console.error("Error rejecting consultation:", err);
-      toast.error("Failed to reject consultation");
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to reject consultation");
     } finally {
       setBusyId(null);
     }
@@ -337,6 +356,41 @@ export default function DoctorDashboard() {
             label="Upcoming campaigns"
             value={campaignsLoading ? "-" : campaigns.length}
             tone="blue"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCard
+            icon={Star}
+            label="Average rating"
+            value={rating ? (rating.count ? Number(rating.avg).toFixed(1) : "-") : "-"}
+            hint={rating ? `${rating.count || 0} review${rating.count === 1 ? "" : "s"}` : undefined}
+            tone="amber"
+            to="/doctor/Profile?tab=reviews"
+          />
+          <StatCard
+            icon={Heart}
+            label="Post likes"
+            value={engagement ? engagement.likes : "-"}
+            hint={engagement ? `${engagement.comments} comments` : undefined}
+            tone="red"
+            to="/doctor/Awareness"
+          />
+          <StatCard
+            icon={Eye}
+            label="Document views"
+            value={engagement ? engagement.views : "-"}
+            hint={engagement ? `${engagement.downloads} downloads` : undefined}
+            tone="green"
+            to="/doctor/Awareness"
+          />
+          <StatCard
+            icon={Users}
+            label="Campaign registrations"
+            value={engagement ? engagement.registrations : "-"}
+            hint={engagement ? `${engagement.campaigns} campaigns` : undefined}
+            tone="blue"
+            to="/doctor/Awareness"
           />
         </div>
 

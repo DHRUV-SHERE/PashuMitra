@@ -1,12 +1,13 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Search, Plus, Edit3, Trash2, Filter, X, GripVertical, RefreshCw, Package, BarChart3, AlertTriangle, Upload } from "lucide-react"
+import { Search, Plus, Edit3, Trash2, Filter, X, GripVertical, RefreshCw, Package, BarChart3, AlertTriangle, Upload, Download, Clock } from "lucide-react"
 import {
   PageHeader, Panel, StatCard, StatusBadge, EmptyState, LoadingState, ErrorState, SegmentedTabs,
   primaryBtn, secondaryBtn, rowBtn, inputCls,
 } from "../../components/MedicalStore/StoreUI"
 import { API_BASE_URL, apiFetch } from "../../config/api";
+import { expiryStatus, downloadCsv } from "../../components/MedicalStore/storeUtils";
 
 const categories = ["All Categories", "Antibiotic", "Analgesic", "Antipyretic", "Vitamin Supplement", "Antacid", "Antihistamine", "Antifungal", "Antiseptic", "Antiviral"]
 
@@ -291,16 +292,36 @@ export default function InventoryManagement() {
 
   const stockStatus = (m) => (m.quantity === 0 ? "out of stock" : m.quantity < 10 ? "low stock" : "in stock")
 
+  const expiredMedicines = medicines.filter((m) => expiryStatus(m.expiry).key === "expired")
+  const expiringMedicines = medicines.filter((m) => expiryStatus(m.expiry).key === "soon")
+
   const visibleMedicines = filteredMedicines.filter((m) => {
     if (stockFilter === "low") return m.quantity > 0 && m.quantity < 10
     if (stockFilter === "out") return m.quantity === 0
+    if (stockFilter === "soon") return expiryStatus(m.expiry).key === "soon"
+    if (stockFilter === "expired") return expiryStatus(m.expiry).key === "expired"
     return true
   })
+
+  const exportCsv = () => {
+    const rows = [["Name", "Category", "Quantity", "Min stock", "Price", "Expiry", "Expiry status", "Status"]]
+    visibleMedicines.forEach((m) => {
+      rows.push([m.name, m.category, m.quantity, m.minStockLevel ?? "", m.price, m.expiry, expiryStatus(m.expiry).label, stockStatus(m)])
+    })
+    downloadCsv(`inventory-${new Date().toISOString().slice(0, 10)}.csv`, rows)
+  }
+
+  const expiryChip = (medicine) => {
+    const st = expiryStatus(medicine.expiry)
+    return <StatusBadge tone={st.tone} label={st.key === "soon" ? "Expires soon" : st.label} />
+  }
 
   const stockTabs = [
     { key: "all", label: "All", count: medicines.length },
     { key: "low", label: "Low stock", count: lowStockMedicines.length },
     { key: "out", label: "Out of stock", count: outOfStockMedicines.length },
+    { key: "soon", label: "Expiring soon", count: expiringMedicines.length },
+    { key: "expired", label: "Expired", count: expiredMedicines.length },
   ]
 
   const openEdit = (medicine) => {
@@ -315,6 +336,10 @@ export default function InventoryManagement() {
         description="Manage your medicine stock, prices and expiry dates."
         actions={
           <>
+            <button type="button" onClick={exportCsv} disabled={loading || visibleMedicines.length === 0} className={secondaryBtn}>
+              <Download size={16} aria-hidden="true" />
+              Export CSV
+            </button>
             <button type="button" onClick={fetchData} disabled={loading || !storeId} className={secondaryBtn}>
               <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
               Refresh
@@ -335,6 +360,22 @@ export default function InventoryManagement() {
       </section>
 
       {error && <ErrorState message={error} onRetry={() => setError("")} />}
+
+      {!loading && (lowStockMedicines.length + outOfStockMedicines.length + expiringMedicines.length + expiredMedicines.length) > 0 && (
+        <div role="status" className="mb-4 flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2">
+            <Clock size={16} className="shrink-0" aria-hidden="true" />
+            <span>
+              {expiredMedicines.length} expired, {expiringMedicines.length} expiring within 30 days, {lowStockMedicines.length} low stock, {outOfStockMedicines.length} out of stock.
+            </span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {expiredMedicines.length > 0 && <button type="button" className={rowBtn} onClick={() => setStockFilter("expired")}>View expired</button>}
+            {expiringMedicines.length > 0 && <button type="button" className={rowBtn} onClick={() => setStockFilter("soon")}>View expiring</button>}
+            {lowStockMedicines.length > 0 && <button type="button" className={rowBtn} onClick={() => setStockFilter("low")}>View low stock</button>}
+          </div>
+        </div>
+      )}
 
       {!storeId ? (
         <LoadingState label="Loading store information" />
@@ -418,7 +459,9 @@ export default function InventoryManagement() {
                               </div>
                             </td>
                             <td className="py-2 px-4 text-gray-900 tabular-nums">₹{medicine.price}</td>
-                            <td className="py-2 px-4 text-gray-600">{medicine.expiry}</td>
+                            <td className="py-2 px-4 text-gray-600">
+                              <div className="flex items-center gap-2"><span>{medicine.expiry}</span>{expiryChip(medicine)}</div>
+                            </td>
                             <td className="py-2 px-4">
                               <div className="flex justify-end gap-1.5">
                                 <button type="button" onClick={() => openEdit(medicine)} className={rowBtn} aria-label={`Edit ${medicine.name}`}>
@@ -450,7 +493,7 @@ export default function InventoryManagement() {
                         <dl className="mt-2 grid grid-cols-3 gap-2 text-xs text-gray-600">
                           <div><dt className="text-gray-500">Stock</dt><dd className="font-medium text-gray-900">{medicine.quantity}</dd></div>
                           <div><dt className="text-gray-500">Price</dt><dd className="font-medium text-gray-900">₹{medicine.price}</dd></div>
-                          <div><dt className="text-gray-500">Expiry</dt><dd className="font-medium text-gray-900">{medicine.expiry}</dd></div>
+                          <div><dt className="text-gray-500">Expiry</dt><dd className="font-medium text-gray-900">{medicine.expiry} {expiryChip(medicine)}</dd></div>
                         </dl>
                         <div className="mt-3 flex gap-2">
                           <button type="button" onClick={() => openEdit(medicine)} className={rowBtn}>

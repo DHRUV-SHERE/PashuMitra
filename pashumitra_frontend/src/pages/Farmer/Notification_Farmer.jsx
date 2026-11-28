@@ -10,9 +10,38 @@ import {
   Trash,
   Inbox,
   Search,
+  Megaphone,
+  Star,
+  ShieldCheck,
+  Package,
+  AlarmClock,
+  Stethoscope,
+  MessageSquare,
+  Info,
+  ChevronRight,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../../config/api";
 import { PageHeader, Panel, EmptyState } from "../../components/Dashboard";
+
+// type -> label, icon, farmer-side destination
+const TYPE_META = {
+  consultation: { label: "Consultation", icon: Stethoscope, to: "/farmer/my-consultations", group: "consultation" },
+  reminder: { label: "Reminder", icon: AlarmClock, to: "/farmer/my-consultations", group: "consultation" },
+  post: { label: "Post", icon: MessageSquare, to: "/farmer/awareness", group: "awareness" },
+  campaign: { label: "Campaign", icon: Megaphone, to: "/farmer/awareness", group: "awareness" },
+  review: { label: "Review", icon: Star, to: "/farmer/my-consultations", group: "system" },
+  verification: { label: "Verification", icon: ShieldCheck, to: "/farmer/profile", group: "system" },
+  inventory: { label: "Inventory", icon: Package, to: "/farmer/medicine-search", group: "orders" },
+  medicine: { label: "Order", icon: Package, to: "/farmer/my-orders", group: "orders" },
+  system: { label: "System", icon: Info, to: null, group: "system" },
+};
+const metaFor = (type) => {
+  if (TYPE_META[type]) return TYPE_META[type];
+  if (/medicine|order/i.test(type || "")) return TYPE_META.medicine;
+  return { label: "Update", icon: Bell, to: null, group: "system" };
+};
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -56,10 +85,7 @@ export default function NotificationsPage() {
         )
       );
     } catch (err) {
-      console.error(
-        "Error marking notification as read:",
-        err.response?.data || err.message
-      );
+      toast.error(err.response?.data?.message || "Could not mark as read");
     }
   };
 
@@ -79,10 +105,7 @@ export default function NotificationsPage() {
         )
       );
     } catch (err) {
-      console.error(
-        "Error marking all as read:",
-        err.response?.data || err.message
-      );
+      toast.error(err.response?.data?.message || "Could not mark all as read");
     }
   };
 
@@ -92,16 +115,13 @@ export default function NotificationsPage() {
       await axios.delete(`${API_BASE_URL}/api/notifications/${id}`);
       setNotifications((prev) => prev.filter((n) => n._id !== id));
     } catch (err) {
-      console.error(
-        "Error deleting notification:",
-        err.response?.data || err.message
-      );
+      toast.error(err.response?.data?.message || "Could not delete notification");
     }
   };
 
   // Search + Filter
   const filtered = notifications
-    .filter((n) => (filter === "all" ? true : n.type === filter))
+    .filter((n) => (filter === "all" ? true : metaFor(n.type).group === filter))
     .filter(
       (n) =>
         n.title?.toLowerCase().includes(query.toLowerCase()) ||
@@ -113,6 +133,8 @@ export default function NotificationsPage() {
   const tabs = [
     { key: "all", label: "All", icon: Inbox },
     { key: "consultation", label: "Consultations", icon: Clock },
+    { key: "orders", label: "Orders", icon: Package },
+    { key: "awareness", label: "Awareness", icon: Megaphone },
     { key: "system", label: "System", icon: X },
   ];
 
@@ -144,7 +166,7 @@ export default function NotificationsPage() {
       <Panel padded={false}>
         {/* Toolbar */}
         <div className="flex flex-col gap-3 p-3 sm:px-5 border-b border-gray-200 md:flex-row md:items-center md:justify-between">
-          <div role="tablist" aria-label="Filter notifications" className="inline-flex self-start rounded-lg bg-gray-100 p-1">
+          <div role="tablist" aria-label="Filter notifications" className="flex max-w-full self-start overflow-x-auto rounded-lg bg-gray-100 p-1">
             {tabs.map((t) => {
               const TabIcon = t.icon;
               return (
@@ -153,7 +175,7 @@ export default function NotificationsPage() {
                   role="tab"
                   aria-selected={filter === t.key}
                   onClick={() => setFilter(t.key)}
-                  className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 min-h-[44px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     filter === t.key ? "bg-white text-blue-700 shadow-sm" : "text-gray-600 hover:text-gray-900"
                   }`}
                 >
@@ -187,6 +209,8 @@ export default function NotificationsPage() {
           <ul className="divide-y divide-gray-100">
             {filtered.map((n) => {
               const hasRead = n.isReadBy?.includes(storedId);
+              const meta = metaFor(n.type);
+              const TypeIcon = meta.icon;
               return (
                 <li
                   key={n._id}
@@ -197,11 +221,12 @@ export default function NotificationsPage() {
                       hasRead ? "bg-gray-100 text-gray-500" : "bg-blue-600 text-white"
                     }`}
                   >
-                    <Bell className="w-4 h-4" aria-hidden="true" />
+                    <TypeIcon className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div className="min-w-0">
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{meta.label}</p>
                         <h4 className="text-sm font-semibold text-gray-900">{n.title}</h4>
                         <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
                       </div>
@@ -209,7 +234,17 @@ export default function NotificationsPage() {
                         {new Date(n.createdAt).toLocaleString()}
                       </time>
                     </div>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      {meta.to && (
+                        <Link
+                          to={meta.to}
+                          onClick={() => !hasRead && markAsRead(n._id)}
+                          className="inline-flex items-center gap-1 text-sm min-h-[44px] px-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                        >
+                          Open
+                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      )}
                       {!hasRead && (
                         <button
                           onClick={() => markAsRead(n._id)}

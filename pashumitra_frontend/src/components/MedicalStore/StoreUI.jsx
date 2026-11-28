@@ -20,6 +20,8 @@ export function statusTone(status) {
     case "rejected":
     case "out of stock":
       return "red";
+    case "cancelled":
+      return "gray";
     case "transferred":
     case "info":
       return "blue";

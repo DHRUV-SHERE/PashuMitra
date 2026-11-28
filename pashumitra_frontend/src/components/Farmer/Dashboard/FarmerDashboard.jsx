@@ -15,8 +15,11 @@ import {
   CheckCircle,
   AlertCircle,
   Inbox,
+  Star,
+  PhoneCall,
+  Calendar,
 } from "lucide-react";
-import { API_BASE_URL } from "../../../config/api";
+import { API_BASE_URL, api } from "../../../config/api";
 import { PageHeader, Panel, StatCard } from "../../Dashboard";
 
 const readUser = () => {
@@ -142,6 +145,7 @@ export default function FarmerDashboard() {
   const [orders, setOrders] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [registrations, setRegistrations] = useState([]);
+  const [pendingReviews, setPendingReviews] = useState([]);
   const [loading, setLoading] = useState({ c: true, o: true, n: true, r: true });
 
   useEffect(() => {
@@ -168,11 +172,16 @@ export default function FarmerDashboard() {
       .catch((err) => console.error("Error fetching orders:", err))
       .finally(() => done("o"));
 
-    axios
-      .get(`${API_BASE_URL}/api/campaign-registrations/farmer/${farmerId}`)
+    api
+      .get("/api/campaign-registrations/farmer/me")
       .then((res) => setRegistrations(Array.isArray(res.data) ? res.data : []))
       .catch((err) => console.error("Error fetching registrations:", err))
       .finally(() => done("r"));
+
+    api
+      .get("/api/reviews/pending")
+      .then((res) => setPendingReviews(Array.isArray(res.data) ? res.data : []))
+      .catch(() => {});
 
     axios
       .get(`${API_BASE_URL}/api/notifications/${notifId}`)
@@ -180,6 +189,13 @@ export default function FarmerDashboard() {
       .catch((err) => console.error("Error fetching notifications:", err))
       .finally(() => done("n"));
   }, [farmerId, notifId]);
+
+  const upcomingCampaigns = registrations
+    .filter((r) => r.campaign && !r.campaign.removed && r.campaign.status !== "completed")
+    .sort((a, b) => new Date(a.campaign.startDate) - new Date(b.campaign.startDate))
+    .slice(0, 3);
+  const pendingConsultReviews = pendingReviews.filter((p) => p.refModel === "ConsultationRequest").length;
+  const pendingOrderReviews = pendingReviews.length - pendingConsultReviews;
 
   const unread = notifications.filter((n) => !n.isReadBy?.includes(notifId));
   const activeConsults = consultations.filter(
@@ -272,7 +288,7 @@ export default function FarmerDashboard() {
         <StatCard icon={CalendarCheck} tone="blue" label="Open consultations" value={loading.c ? "-" : activeConsults.length} to="/farmer/my-consultations" />
         <StatCard icon={Package} tone="amber" label="Active orders" value={loading.o ? "-" : activeOrders.length} to="/farmer/my-orders" />
         <StatCard icon={Bell} tone="red" label="New notifications" value={loading.n ? "-" : unread.length} to="/farmer/notifications" />
-        <StatCard icon={Megaphone} tone="green" label="Registered campaigns" value={loading.r ? "-" : registrations.length} to="/farmer/awareness" />
+        <StatCard icon={Megaphone} tone="green" label="Upcoming campaigns" value={loading.r ? "-" : upcomingCampaigns.length} to="/farmer/awareness" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-12">
@@ -296,6 +312,82 @@ export default function FarmerDashboard() {
         </div>
 
         <div className="lg:col-span-1 xl:col-span-4 space-y-4">
+          <Panel title="Emergency and helpline" className="border-red-200">
+            <p className="text-sm text-gray-700">
+              If an animal is in serious trouble, talk to a doctor now or call the national helpline.
+            </p>
+            <div className="mt-3 grid gap-2">
+              <a
+                href="tel:18001801551"
+                className="flex items-center gap-3 min-h-[56px] rounded-lg bg-red-600 px-4 text-white hover:bg-red-700 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+              >
+                <PhoneCall className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">Kisan Call Centre</span>
+                  <span className="block text-sm">1800-180-1551 (toll free)</span>
+                </span>
+              </a>
+              <button
+                type="button"
+                onClick={() => navigate("/farmer/doctor-consult")}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 hover:bg-gray-50 transition-colors duration-150"
+              >
+                <Stethoscope className="w-4 h-4" aria-hidden="true" />
+                Consult a doctor now
+              </button>
+            </div>
+          </Panel>
+          {pendingReviews.length > 0 && (
+            <Panel title="Rate your visits" className="border-amber-200 bg-amber-50">
+              <p className="text-sm text-amber-900">
+                {pendingReviews.length} completed {pendingReviews.length === 1 ? "visit is" : "visits are"} waiting for your rating. It helps other farmers choose.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {pendingConsultReviews > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/farmer/my-consultations")}
+                    className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-white border border-amber-300 text-sm font-medium text-amber-900 hover:bg-amber-100"
+                  >
+                    <Star className="w-4 h-4" aria-hidden="true" />
+                    Doctors ({pendingConsultReviews})
+                  </button>
+                )}
+                {pendingOrderReviews > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/farmer/my-orders")}
+                    className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-white border border-amber-300 text-sm font-medium text-amber-900 hover:bg-amber-100"
+                  >
+                    <Star className="w-4 h-4" aria-hidden="true" />
+                    Stores ({pendingOrderReviews})
+                  </button>
+                )}
+              </div>
+            </Panel>
+          )}
+          <ListCard
+            title="My upcoming campaigns"
+            linkLabel="View all"
+            onLink={() => navigate("/farmer/awareness")}
+            loading={loading.r}
+            empty="No upcoming campaigns. Browse Awareness to register."
+            items={upcomingCampaigns.map((r) => (
+              <li key={r._id} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{r.campaign.title}</p>
+                  <p className="text-xs text-gray-500 flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                    {fmtDate(r.campaign.startDate)}
+                    {r.campaign.startTime ? ` ${r.campaign.startTime}` : ""}
+                  </p>
+                </div>
+                <StatusBadge tone={r.campaign.status === "ongoing" ? "green" : "blue"}>
+                  {r.campaign.status === "ongoing" ? "Ongoing" : "Upcoming"}
+                </StatusBadge>
+              </li>
+            ))}
+          />
           {nextSteps.length > 0 && (
             <Panel title="Next steps" className="border-blue-200 bg-blue-50">
               <ul className="space-y-1" aria-label="Next steps">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import {
   Bell,
@@ -11,6 +12,9 @@ import {
   Settings,
   Pill,
   Truck,
+  Boxes,
+  AlarmClock,
+  Star,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config/api";
 import {
@@ -102,6 +106,24 @@ export default function StoreNotificationsPage() {
             <Settings className="w-5 h-5" />
           </div>
         );
+      case "inventory":
+        return (
+          <div className={baseClass}>
+            <Boxes className="w-5 h-5" />
+          </div>
+        );
+      case "reminder":
+        return (
+          <div className={baseClass}>
+            <AlarmClock className="w-5 h-5" />
+          </div>
+        );
+      case "review":
+        return (
+          <div className={baseClass}>
+            <Star className="w-5 h-5" />
+          </div>
+        );
       case "medicine_request":
         return (
           <div className={baseClass}>
@@ -123,6 +145,19 @@ export default function StoreNotificationsPage() {
     }
   };
 
+  const linkFor = (n) => {
+    switch (n.type) {
+      case "inventory":
+        return { to: "/medicalstore/inventory", label: n.data?.kind === "expiry" ? "View expiring stock" : n.data?.kind === "low_stock" ? "View low stock" : "Open inventory" };
+      case "medicine_request":
+        return { to: "/medicalstore/Requests", label: "View requests" };
+      case "review":
+        return { to: "/medicalstore/Profile", label: "View reviews" };
+      default:
+        return null;
+    }
+  };
+
   const filtered = notifications
     .filter((n) => (filter === "all" ? true : n.type === filter))
     .filter(
@@ -135,6 +170,9 @@ export default function StoreNotificationsPage() {
   const unreadCount = notifications.filter((n) => !n.isReadBy?.includes(storedId)).length;
   const tabs = [
     { key: "all", label: "All" },
+    { key: "inventory", label: "Inventory" },
+    { key: "review", label: "Reviews" },
+    { key: "reminder", label: "Reminders" },
     { key: "system", label: "System" },
     { key: "medicine_request", label: "Medicine requests" },
     { key: "transport_request", label: "Transport" },
@@ -190,6 +228,11 @@ export default function StoreNotificationsPage() {
                     <h4 className="text-sm font-semibold text-gray-900">{n.title}</h4>
                     <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
                     <p className="text-xs text-gray-500 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+                    {linkFor(n) && (
+                      <Link to={linkFor(n).to} onClick={() => !hasRead && markAsRead(n._id)} className="mt-1 inline-block text-sm font-medium text-blue-600 hover:text-blue-700">
+                        {linkFor(n).label}
+                      </Link>
+                    )}
                   </div>
                   <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
                     {!hasRead && (

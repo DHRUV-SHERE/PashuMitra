@@ -10,9 +10,28 @@ import {
   Trash,
   Inbox,
   Search,
+  Newspaper,
+  Megaphone,
+  Star,
+  ShieldCheck,
+  Package,
+  AlarmClock,
+  Info,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config/api";
 import { PageHeader, StatCard, EmptyState } from "../../components/Dashboard";
+
+const TYPE_META = {
+  consultation: { label: "Consultation", icon: Clock },
+  post: { label: "Post", icon: Newspaper },
+  campaign: { label: "Campaign", icon: Megaphone },
+  review: { label: "Review", icon: Star },
+  verification: { label: "Verification", icon: ShieldCheck },
+  inventory: { label: "Inventory", icon: Package },
+  reminder: { label: "Reminder", icon: AlarmClock },
+  system: { label: "System", icon: Info },
+};
+const typeMeta = (t) => TYPE_META[t] || { label: "Update", icon: Bell };
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -22,7 +41,7 @@ export default function NotificationsPage() {
 
   // ✅ Fetch notifications from backend
   useEffect(() => {
-    if (!storedId) return;
+    if (!storedId) return undefined;
 
     const fetchNotifications = async () => {
       try {
@@ -32,12 +51,15 @@ export default function NotificationsPage() {
         setNotifications(res.data || []);
       } catch (err) {
         console.error(
-          "❌ Error fetching notifications:",
+          "Error fetching notifications:",
           err.response?.data || err.message
         );
       }
     };
     fetchNotifications();
+    // Live: the shell dispatches this event when a notification arrives over the socket
+    window.addEventListener("pm:notification", fetchNotifications);
+    return () => window.removeEventListener("pm:notification", fetchNotifications);
   }, [storedId]);
 
   // ✅ Mark one notification as read
@@ -116,6 +138,10 @@ export default function NotificationsPage() {
   const filterTabs = [
     { value: "all", label: "All", icon: Inbox },
     { value: "consultation", label: "Consultations", icon: Clock },
+    { value: "post", label: "Posts", icon: Newspaper },
+    { value: "campaign", label: "Campaigns", icon: Megaphone },
+    { value: "review", label: "Reviews", icon: Star },
+    { value: "verification", label: "Verification", icon: ShieldCheck },
     { value: "system", label: "System", icon: X },
   ];
 
@@ -222,16 +248,24 @@ export default function NotificationsPage() {
                   }`}
                 >
                   <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      hasRead ? "bg-gray-300" : "bg-blue-600"
-                    }`}
-                    aria-label={hasRead ? "Read" : "Unread"}
-                  />
+                    className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600"
+                    title={typeMeta(n.type).label}
+                  >
+                    {(() => {
+                      const Icon = typeMeta(n.type).icon;
+                      return <Icon className="h-4 w-4" aria-hidden="true" />;
+                    })()}
+                    <span className="sr-only">{typeMeta(n.type).label}, {hasRead ? "read" : "unread"}</span>
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-4">
                       <div className="min-w-0">
-                        <h4 className="text-sm font-semibold text-gray-900">
+                        <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                          {!hasRead && <span className="h-2 w-2 rounded-full bg-blue-600" aria-hidden="true" />}
                           {n.title}
+                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                            {typeMeta(n.type).label}
+                          </span>
                         </h4>
                         <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
                       </div>

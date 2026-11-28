@@ -14,7 +14,9 @@ import {
   Boxes,
   ClipboardList,
   HeartHandshake,
-  CalendarClock,
+  BarChart3,
+  Star,
+  Clock,
   Check,
   X,
   Truck,
@@ -23,7 +25,8 @@ import {
   Inbox,
   PackageCheck,
 } from "lucide-react";
-import { API_BASE_URL, apiFetch } from "../../config/api";
+import { API_BASE_URL, apiFetch, api } from "../../config/api";
+import { expiryStatus } from "../../components/MedicalStore/storeUtils";
 import {
   PageHeader,
   Panel,
@@ -44,7 +47,7 @@ const quickActions = [
   { label: "Orders", to: "/medicalstore/Requests", icon: ClipboardList },
   { label: "Community medicine bank", to: "/medicalstore/communityBank", icon: HeartHandshake },
   { label: "Transfers", to: "/medicalstore/Transfer", icon: ArrowLeftRight },
-  { label: "Schedule", to: "/medicalstore/Transport", icon: CalendarClock },
+  { label: "Reports", to: "/medicalstore/reports", icon: BarChart3 },
 ];
 
 const actionBtn =
@@ -55,6 +58,7 @@ export default function StoreDashboard() {
   const [medicines, setMedicines] = useState([]);
   const [orders, setOrders] = useState([]);
   const [incomingTransfers, setIncomingTransfers] = useState([]);
+  const [rating, setRating] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState([]);
 
@@ -64,6 +68,15 @@ export default function StoreDashboard() {
     const errs = [];
 
     const jobs = [
+      // Rating summary (non-critical: failure just hides the value)
+      (async () => {
+        try {
+          const res = await api.get("/api/reviews/received", { params: { limit: 1 } });
+          setRating(res.data?.summary || null);
+        } catch (e) {
+          console.error("Dashboard: rating fetch failed", e);
+        }
+      })(),
       // Store medicines (same endpoint as Inventory page)
       (async () => {
         try {
@@ -191,7 +204,7 @@ export default function StoreDashboard() {
       }
     } catch (error) {
       console.error("Error rejecting request:", error);
-      toast.error("Failed to reject request");
+      toast.error(error.response?.data?.message || "Failed to reject request");
     }
   };
 
@@ -210,7 +223,7 @@ export default function StoreDashboard() {
       }
     } catch (error) {
       console.error("Error completing order:", error);
-      toast.error("Failed to complete order");
+      toast.error(error.response?.data?.message || "Failed to complete order");
     }
   };
 
@@ -223,6 +236,10 @@ export default function StoreDashboard() {
   const lowStock = medicines.filter((m) => m.quantity > 0 && m.quantity < LOW_STOCK_LIMIT);
   const outOfStock = medicines.filter((m) => m.quantity === 0);
   const alerts = [...outOfStock, ...lowStock];
+  const expiring = medicines
+    .map((m) => ({ m, st: expiryStatus(m.expiry) }))
+    .filter((x) => x.st.key === "soon" || x.st.key === "expired")
+    .sort((a, b) => a.st.days - b.st.days);
   const pendingTransfers = incomingTransfers.filter((t) => t.status === "transferred").length;
   const recentOrders = [...orders]
     .sort((a, b) => new Date(b.date) - new Date(a.date))
@@ -266,7 +283,7 @@ export default function StoreDashboard() {
       )}
 
       {/* Summary cards */}
-      <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-4">
+      <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 mb-4">
         <StatCard
           icon={ShoppingCart}
           tone="amber"
@@ -305,6 +322,14 @@ export default function StoreDashboard() {
           value={loading ? "-" : pendingTransfers}
           hint="Pending requests"
           to="/medicalstore/Transfer"
+        />
+        <StatCard
+          icon={Star}
+          tone="amber"
+          label="Rating"
+          value={loading ? "-" : rating && rating.count > 0 ? Number(rating.avg).toFixed(1) : "\u2014"}
+          hint={rating && rating.count > 0 ? `${rating.count} review${rating.count === 1 ? "" : "s"}` : "No reviews yet"}
+          to="/medicalstore/Profile"
         />
       </section>
 
@@ -416,7 +441,7 @@ export default function StoreDashboard() {
 
         {/* Low-stock alerts */}
         <Panel
-          title="Stock alerts"
+          title="Inventory alerts"
           actions={
             <Link
               to="/medicalstore/inventory"
@@ -428,15 +453,27 @@ export default function StoreDashboard() {
         >
           {loading ? (
             <LoadingState label="Loading stock..." />
-          ) : alerts.length === 0 ? (
+          ) : alerts.length === 0 && expiring.length === 0 ? (
             <EmptyState
               icon={CheckCircle}
-              title="Stock levels look healthy"
-              description={`No medicine below ${LOW_STOCK_LIMIT} units.`}
+              title="Inventory looks healthy"
+              description={`No medicine below ${LOW_STOCK_LIMIT} units or expiring within 30 days.`}
             />
           ) : (
-            <ul className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
-              {alerts.slice(0, 8).map((m) => (
+            <ul className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+              {expiring.slice(0, 5).map(({ m, st }) => (
+                <li key={`exp-${m._id}`} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{m.name}</p>
+                    <p className="text-xs text-gray-500 flex items-center gap-1">
+                      <Clock size={12} aria-hidden="true" />
+                      {st.key === "expired" ? "Expired" : `Expires in ${st.days} day${st.days === 1 ? "" : "s"}`} ({m.expiry})
+                    </p>
+                  </div>
+                  <StatusBadge tone={st.tone} label={st.key === "expired" ? "Expired" : "Expiring soon"} />
+                </li>
+              ))}
+              {alerts.slice(0, 5).map((m) => (
                 <li key={m._id} className="py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{m.name}</p>

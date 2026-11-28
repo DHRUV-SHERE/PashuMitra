@@ -1,12 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { BarChart3, Plus, Upload, Target } from "lucide-react"
+import { BarChart3, Plus, Upload, Target, FolderOpen } from "lucide-react"
 import { PageHeader } from "../../components/Dashboard"
 
 import DashboardTab from "../../components/Doctor/Awareness/Dashboard"
 import CreatePostTab from "../../components/Doctor/Awareness/CreatePost"
 import UploadDocsTab from "../../components/Doctor/Awareness/UploadDocs"
+import MyContentTab from "../../components/Doctor/Awareness/MyContent"
 import CampaignsTab from "../../components/Doctor/Awareness/Campaign"
 
 export default function AwarenessPage() {
@@ -14,6 +15,7 @@ export default function AwarenessPage() {
 
   const tabs = [
     { id: "dashboard", label: "Overview", icon: BarChart3, component: <DashboardTab /> },
+    { id: "my-content", label: "My content", icon: FolderOpen, component: <MyContentTab /> },
     { id: "create-post", label: "Create post", icon: Plus, component: <CreatePostTab /> },
     { id: "upload-docs", label: "Upload docs", icon: Upload, component: <UploadDocsTab /> },
     { id: "campaigns", label: "Campaigns", icon: Target, component: <CampaignsTab /> },

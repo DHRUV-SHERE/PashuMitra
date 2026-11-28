@@ -20,7 +20,7 @@ import {
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
-import { EmptyState, Skeleton } from "../../components/Dashboard";
+import { EmptyState, Skeleton, StarRating } from "../../components/Dashboard";
 
 export default function ConsultDoctor() {
   const [doctors, setDoctors] = useState([]);
@@ -766,6 +766,12 @@ export default function ConsultDoctor() {
                             {doctor.doctorProfile?.experience} yrs • ₹
                             {doctor.doctorProfile?.fee || 0}
                           </p>
+                          {doctor.doctorProfile?.ratingCount > 0 && (
+                            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-600">
+                              <StarRating value={doctor.doctorProfile.ratingAvg} size={13} label="Doctor rating" />
+                              {Number(doctor.doctorProfile.ratingAvg).toFixed(1)} ({doctor.doctorProfile.ratingCount})
+                            </p>
+                          )}
 
                           {/* Consultation Status */}
                           <div

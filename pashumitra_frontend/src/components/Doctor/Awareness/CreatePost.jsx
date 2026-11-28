@@ -71,7 +71,7 @@ const CreatePostTab = () => {
       setMediaFiles([]);
     } catch (err) {
       console.error(err);
-      toast.error("Error creating post. Please try again.");
+      toast.error(err.response?.data?.message || "Error creating post. Please try again.");
     } finally {
       setLoading(false); // 🔹 stop loader
     }

@@ -21,6 +21,8 @@ import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
 import { PageHeader, Panel, StatCard, EmptyState, Skeleton } from "../../components/Dashboard";
 import { Link } from "react-router-dom";
+import useFarmerReviews from "../../components/Farmer/Reviews/useFarmerReviews";
+import RateAction from "../../components/Farmer/Reviews/RateAction";
 
 const statusConfig = {
   pending: {
@@ -71,6 +73,10 @@ export default function FarmerOrders() {
   const [farmerData, setFarmerData] = useState(null);
   const [activeFilter, setActiveFilter] = useState("All");
   const [detailOrder, setDetailOrder] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const { mine: myReviews, reload: reloadReviews } = useFarmerReviews();
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user"));
@@ -174,28 +180,42 @@ export default function FarmerOrders() {
     toast.success(`Contact store for order #${order._id.slice(-6)}`);
   };
 
-  const handleCancelOrder = async (orderId, orderType) => {
-    if (!confirm("Are you sure you want to cancel this order?")) return;
+  // Opens the confirm dialog; the request is sent from confirmCancel.
+  const handleCancelOrder = (orderId, orderType) => {
+    setCancelReason("");
+    setCancelTarget({ orderId, orderType });
+  };
 
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    const { orderId, orderType } = cancelTarget;
+    const reason = cancelReason.trim();
+    setCancelling(true);
     try {
-      const endpoint =
-        orderType === "community"
-          ? `${API_BASE_URL}/api/community-medicine-orders/${orderId}/cancel`
-          : `${API_BASE_URL}/api/medicine-orders/${orderId}/cancel`;
+      // Community orders read "farmerNotes"; regular orders read "reason".
+      const isCommunity = orderType === "community";
+      const endpoint = isCommunity
+        ? `${API_BASE_URL}/api/community-medicine-orders/${orderId}/cancel`
+        : `${API_BASE_URL}/api/medicine-orders/${orderId}/cancel`;
+      const body = isCommunity
+        ? { farmerNotes: reason || "Cancelled by farmer" }
+        : { reason: reason || "Cancelled by farmer" };
 
-      const response = await axios.patch(endpoint, {
-        farmerNotes: "Cancelled by farmer",
-      });
+      const response = await axios.patch(endpoint, body);
+      if (response.data?.success === false) throw new Error(response.data.message);
 
-      if (response.data.success) {
-        toast.success("Order cancelled successfully");
-        if (farmerData) {
-          fetchOrders(farmerData._id);
-        }
-      }
+      // Optimistic update, then refresh from the server.
+      setOrders((prev) => prev.map((o) => (o._id === orderId ? { ...o, status: "cancelled" } : o)));
+      setCancelTarget(null);
+      setDetailOrder(null);
+      toast.success("Order cancelled successfully");
+      if (farmerData) fetchOrders(farmerData._id);
     } catch (error) {
-      console.error("Error cancelling order:", error);
-      toast.error("Failed to cancel order");
+      toast.error(error.response?.data?.message || error.message || "Failed to cancel order");
+      setCancelTarget(null);
+      if (farmerData) fetchOrders(farmerData._id);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -264,6 +284,58 @@ export default function FarmerOrders() {
     );
   };
 
+  const orderRateRef = (order) => (order.orderType === "community" ? "CommunityMedicineOrder" : "MedicineOrder");
+  const orderRate = (order) => (
+    <RateAction
+      refModel={orderRateRef(order)}
+      refId={order._id}
+      targetLabel="this store"
+      mine={myReviews}
+      refresh={reloadReviews}
+    />
+  );
+
+  const cancelModal = cancelTarget && (
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Cancel order"
+    >
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-md p-5">
+        <h3 className="text-base font-semibold text-gray-900">Cancel this order?</h3>
+        <p className="mt-1 text-sm text-gray-600">The store will be told. You can order again later.</p>
+        <label htmlFor="cancel-reason" className="block mt-4 text-sm font-medium text-gray-700 mb-1">
+          Reason (optional)
+        </label>
+        <textarea
+          id="cancel-reason"
+          rows={3}
+          maxLength={500}
+          value={cancelReason}
+          onChange={(e) => setCancelReason(e.target.value)}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-base sm:text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+        />
+        <div className="mt-4 flex justify-end gap-3">
+          <button
+            onClick={() => setCancelTarget(null)}
+            disabled={cancelling}
+            className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-medium text-gray-800 hover:bg-gray-50"
+          >
+            Keep order
+          </button>
+          <button
+            onClick={confirmCancel}
+            disabled={cancelling}
+            className="min-h-[44px] px-4 rounded-lg bg-red-600 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+          >
+            {cancelling ? "Cancelling..." : "Cancel order"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   const orderActions = (order) => (
     <div className="flex flex-wrap gap-2">
       <button
@@ -280,6 +352,7 @@ export default function FarmerOrders() {
           Cancel Order
         </button>
       )}
+      {order.status === "completed" && orderRate(order)}
     </div>
   );
 
@@ -456,7 +529,6 @@ export default function FarmerOrders() {
             <button
               onClick={() => {
                 const o = detailOrder;
-                setDetailOrder(null);
                 handleCancelOrder(o._id, o.orderType);
               }}
               className="min-h-[44px] px-4 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 transition-colors duration-150 text-sm font-medium"
@@ -464,6 +536,7 @@ export default function FarmerOrders() {
               Cancel Order
             </button>
           )}
+          {detailOrder.status === "completed" && orderRate(detailOrder)}
           <button
             onClick={() => handleContactStore(detailOrder)}
             className="min-h-[44px] px-4 border border-gray-300 bg-white text-gray-800 rounded-lg hover:bg-gray-50 transition-colors duration-150 text-sm font-medium flex items-center gap-2"
@@ -488,6 +561,7 @@ export default function FarmerOrders() {
   return (
     <div>
       {detailModal}
+      {cancelModal}
       <PageHeader
         title="My Medicine Orders"
         description={`Track and manage your medicine requests. Signed in as ${farmerData.name || farmerData.email}.`}

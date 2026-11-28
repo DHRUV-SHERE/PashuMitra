@@ -282,7 +282,7 @@ export default function DoctorChat() {
     }
 
     if (chatStatus === "completed") {
-      toast.info(
+      toast(
         "This consultation is completed. Approve a new request to continue chatting.",
         { duration: 4000, position: "bottom-right" }
       );
@@ -349,7 +349,7 @@ export default function DoctorChat() {
       }, 100);
     } catch (err) {
       console.error("Error sending message:", err);
-      toast.error("Failed to send message");
+      toast.error(err.response?.data?.message || "Failed to send message");
     }
   };
 
@@ -403,7 +403,7 @@ export default function DoctorChat() {
       console.error("Error details:", err.response?.data);
 
       const errorMessage =
-        err.response?.data?.error || "Failed to approve consultation";
+        err.response?.data?.message || err.response?.data?.error || "Failed to approve consultation";
       toast.error(errorMessage, {
         duration: 5000,
         position: "bottom-right",
@@ -448,7 +448,7 @@ export default function DoctorChat() {
       });
     } catch (err) {
       console.error("Error rejecting consultation:", err);
-      toast.error("Failed to reject consultation");
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to reject consultation");
     }
   };
   const handleKeyPress = (e) => {

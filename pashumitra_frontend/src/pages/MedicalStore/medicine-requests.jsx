@@ -36,6 +36,7 @@ const filterTabs = [
   "Rejected",
   "Completed",
   "Transferred",
+  "Cancelled",
 ];
 const requestTypes = ["All", "Community Bank", "Regular Medicine"];
 
@@ -310,7 +311,7 @@ export default function MedicineRequests() {
       }
     } catch (error) {
       console.error("Error rejecting community request:", error);
-      toast.error("Failed to reject request");
+      toast.error(error.response?.data?.message || "Failed to reject request");
     }
   };
 
@@ -353,7 +354,7 @@ export default function MedicineRequests() {
       }
     } catch (error) {
       console.error("Error rejecting regular request:", error);
-      toast.error("Failed to reject request");
+      toast.error(error.response?.data?.message || "Failed to reject request");
     }
   };
 
@@ -416,7 +417,7 @@ export default function MedicineRequests() {
       }
     } catch (error) {
       console.error("Error completing order:", error);
-      toast.error("Failed to complete order");
+      toast.error(error.response?.data?.message || "Failed to complete order");
     }
   };
 
@@ -432,7 +433,8 @@ export default function MedicineRequests() {
         (request.status === "approved" || request.status === "accepted")) ||
       (activeFilter === "Rejected" && request.status === "rejected") ||
       (activeFilter === "Completed" && request.status === "completed") ||
-      (activeFilter === "Transferred" && request.status === "transferred");
+      (activeFilter === "Transferred" && request.status === "transferred") ||
+      (activeFilter === "Cancelled" && request.status === "cancelled");
 
     // Filter by type
     const typeMatch =
@@ -701,7 +703,7 @@ export default function MedicineRequests() {
                                   {store.city}, {store.state}
                                 </span>
                                 <span className="text-orange-600 font-medium ml-1">
-                                  • {store.distance || "5-45 km"}
+                                  • {store.distance ?? "—"}
                                 </span>
                               </div>
 
@@ -710,15 +712,21 @@ export default function MedicineRequests() {
                                 <span>{store.contact}</span>
                               </div>
 
-                              {/* Store transfer statistics */}
-                              <div className="flex items-center gap-2 mt-2 text-xs">
-                                <span className="text-green-600 font-medium bg-green-50 px-2 py-1 rounded">
-                                  {store.acceptanceRate}% acceptance
-                                </span>
-                                <span className="text-blue-600 bg-blue-50 px-2 py-1 rounded">
-                                  {store.avgResponseTime}
-                                </span>
-                              </div>
+                              {/* Store transfer statistics (null when the server has no data) */}
+                              {(store.acceptanceRate != null || store.avgResponseTime != null) && (
+                                <div className="flex items-center gap-2 mt-2 text-xs">
+                                  {store.acceptanceRate != null && (
+                                    <span className="text-green-600 font-medium bg-green-50 px-2 py-1 rounded">
+                                      {store.acceptanceRate}% acceptance
+                                    </span>
+                                  )}
+                                  {store.avgResponseTime != null && (
+                                    <span className="text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                                      {store.avgResponseTime}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -835,6 +843,7 @@ export default function MedicineRequests() {
       completed: "green",
       rejected: "red",
       transferred: "blue",
+      cancelled: "gray",
     }[status] || "gray");
   const priorityToneOf = (p) => ({ high: "red", medium: "amber", low: "green" }[p] || "gray");
   const cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "");

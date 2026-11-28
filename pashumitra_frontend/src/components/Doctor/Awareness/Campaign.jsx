@@ -4,8 +4,10 @@ import { useState, useEffect } from "react";
 import { Target, Calendar, Users, ArrowRight, Plus } from "lucide-react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
-import { API_BASE_URL } from "../../../config/api";
-import { Panel, EmptyState } from "../../Dashboard";
+import { API_BASE_URL, api } from "../../../config/api";
+import { Panel, EmptyState, StatusBadge, DataTable } from "../../Dashboard";
+import { ConfirmDialog, errMsg, fmtDate } from "../common";
+import CampaignRegistrations from "./CampaignRegistrations";
 
 const CampaignsTab = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -15,6 +17,10 @@ const CampaignsTab = () => {
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [registrations, setRegistrations] = useState([]);
   const [loadingRegs, setLoadingRegs] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [regsFor, setRegsFor] = useState(null);
+  const [confirmDel, setConfirmDel] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [newCampaign, setNewCampaign] = useState({
     title: "",
     description: "",
@@ -62,36 +68,30 @@ const CampaignsTab = () => {
     });
   };
 
-  // ✅ Fetch Campaigns
+  // Fetch my campaigns only (organizer = logged-in doctor)
+  const loadCampaigns = async () => {
+    try {
+      const res = await api.get("/api/campaigns/mine");
+      setCampaigns(res.data || []);
+    } catch (err) {
+      toast.error(errMsg(err, "Could not load your campaigns"));
+    }
+  };
+  const loadHistory = async (id) => {
+    if (!id) return;
+    try {
+      const res = await api.get(`/api/campaigns/history/${id}`);
+      setHistory(res.data || []);
+    } catch (err) {
+      toast.error(errMsg(err, "Could not load past campaigns"));
+    }
+  };
   useEffect(() => {
-    const fetchCampaigns = async () => {
-      try {
-        const res = await axios.get(
-          `${API_BASE_URL}/api/campaigns/active`
-        );
-        const campaignsData = res.data;
-
-        // 🔥 Fetch correct participants for each campaign
-        const updatedCampaigns = await Promise.all(
-          campaignsData.map(async (camp) => {
-            try {
-              const regRes = await axios.get(
-                `${API_BASE_URL}/api/campaigns/${camp._id}/registrations`
-              );
-              return { ...camp, participants: regRes.data.participants };
-            } catch {
-              return camp;
-            }
-          })
-        );
-
-        setCampaigns(updatedCampaigns);
-      } catch (err) {
-        console.error("Error fetching campaigns", err);
-      }
-    };
-    fetchCampaigns();
+    loadCampaigns();
   }, []);
+  useEffect(() => {
+    loadHistory(doctorId);
+  }, [doctorId]);
 
   // ✅ Handle Create Campaign
   const handleCreateCampaign = async () => {
@@ -147,7 +147,7 @@ const CampaignsTab = () => {
         `${API_BASE_URL}/api/campaigns/create`,
         payload
       );
-      setCampaigns([...campaigns, res.data]);
+      if (res?.data) loadCampaigns();
 
       // Reset form
       setNewCampaign({
@@ -181,7 +181,7 @@ const CampaignsTab = () => {
       });
     } catch (err) {
       console.error("Error creating campaign", err);
-      toast.error("Error saving campaign", {
+      toast.error(errMsg(err, "Error saving campaign"), {
         duration: 4000,
         position: "bottom-right",
         style: {
@@ -198,8 +198,8 @@ const CampaignsTab = () => {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Ongoing campaigns</h2>
-          <p className="text-sm text-gray-600">{campaigns.length} active</p>
+          <h2 className="text-base font-semibold text-gray-900">My campaigns</h2>
+          <p className="text-sm text-gray-600">{campaigns.length} campaigns</p>
         </div>
         <button
           type="button"
@@ -424,7 +424,7 @@ const CampaignsTab = () => {
       {campaigns.length === 0 && (
         <EmptyState
           icon={Target}
-          title="No active campaigns"
+          title="No campaigns yet"
           description="Create a campaign to invite farmers to a vaccination drive or awareness camp."
         />
       )}
@@ -434,9 +434,18 @@ const CampaignsTab = () => {
             key={campaign._id}
             className="p-4 rounded-xl border border-gray-200 shadow-sm bg-white"
           >
-            <h3 className="text-base font-semibold text-gray-900">
-              {campaign.title}
-            </h3>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-base font-semibold text-gray-900">
+                {campaign.title}
+              </h3>
+              {campaign.status && (
+                <StatusBadge
+                  tone={campaign.status === "ongoing" ? "green" : campaign.status === "upcoming" ? "blue" : "gray"}
+                >
+                  {campaign.status}
+                </StatusBadge>
+              )}
+            </div>
             <p className="text-gray-600 text-sm mt-1">{campaign.description}</p>
 
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500 mt-3">
@@ -448,8 +457,10 @@ const CampaignsTab = () => {
               </span>
               <span>
                 <Users className="w-4 h-4 inline mr-1" />{" "}
-                {campaign.participants} Participants
+                {campaign.participants ?? 0}
+                {campaign.maxParticipants ? ` / ${campaign.maxParticipants}` : ""} participants
               </span>
+              <span>{campaign.registrationsCount ?? 0} registrations, {campaign.attendedCount ?? 0} attended</span>
               <span>Location: {campaign.location}</span>
               {campaign.organizerOrg && <span>Organizer: {campaign.organizerOrg}</span>}
               {doctorName && <span>Dr. {doctorName}</span>}
@@ -514,11 +525,93 @@ const CampaignsTab = () => {
                 }
               }}
             >
-              View Details <ArrowRight className="w-4 h-4 ml-1" />
+              Edit details <ArrowRight className="w-4 h-4 ml-1" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setRegsFor(campaign)}
+              className="mt-3 ml-4 inline-flex items-center min-h-[36px] text-sm font-medium text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            >
+              <Users className="w-4 h-4 mr-1" aria-hidden="true" /> Registrations
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDel(campaign)}
+              className="mt-3 ml-4 inline-flex items-center min-h-[36px] text-sm font-medium text-red-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded"
+            >
+              Delete
             </button>
           </div>
         ))}
       </div>
+
+      {/* Past campaigns */}
+      <Panel
+        title="Past campaigns"
+        description="Campaigns that ended or were removed are kept here with a registrations summary."
+        padded={false}
+      >
+        {history.length === 0 ? (
+          <p className="p-5 text-sm text-gray-500">No past campaigns yet.</p>
+        ) : (
+          <DataTable caption="Past campaigns" className="border-0 shadow-none rounded-none">
+            <thead className="border-b border-gray-200 bg-gray-50">
+              <tr>
+                {["Campaign", "Dates", "Registered", "Attended", "Missed"].map((h) => (
+                  <th key={h} className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {history.map((h) => (
+                <tr key={h._id}>
+                  <td className="px-4 py-3 font-medium text-gray-900">{h.campaignData?.title || "Campaign"}</td>
+                  <td className="px-4 py-3">
+                    {fmtDate(h.campaignData?.startDate)} - {fmtDate(h.campaignData?.endDate)}
+                  </td>
+                  <td className="px-4 py-3">{h.registrationsSummary?.total ?? "-"}</td>
+                  <td className="px-4 py-3">{h.registrationsSummary?.attended ?? "-"}</td>
+                  <td className="px-4 py-3">{h.registrationsSummary?.missed ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        )}
+      </Panel>
+
+      {regsFor && (
+        <CampaignRegistrations
+          campaign={regsFor}
+          onClose={() => setRegsFor(null)}
+          onCounts={(c) =>
+            setCampaigns((prev) => prev.map((x) => (x._id === regsFor._id ? { ...x, ...c } : x)))
+          }
+        />
+      )}
+      {confirmDel && (
+        <ConfirmDialog
+          title="Delete campaign"
+          message={`Move "${confirmDel.title}" to history?`}
+          confirmLabel="Delete campaign"
+          busy={deleting}
+          onCancel={() => setConfirmDel(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            try {
+              await api.delete(`/api/campaigns/${confirmDel._id}`);
+              setCampaigns((prev) => prev.filter((c) => c._id !== confirmDel._id));
+              toast.success("Campaign moved to history");
+              setConfirmDel(null);
+              setSelectedCampaign(null);
+              loadHistory(doctorId);
+            } catch (err) {
+              toast.error(errMsg(err, "Delete failed"));
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
+      )}
       {/* View / Edit Modal */}
       <>
         {selectedCampaign && (
@@ -791,7 +884,7 @@ const CampaignsTab = () => {
                         );
                         setCampaigns((prev) =>
                           prev.map((c) =>
-                            c._id === res.data._id ? res.data : c
+                            c._id === res.data._id ? { ...c, ...res.data } : c
                           )
                         );
                         toast.success("Campaign updated successfully!", {
@@ -806,7 +899,7 @@ const CampaignsTab = () => {
                         });
                         setSelectedCampaign(null);
                       } catch (err) {
-                        toast.error("Update failed!", {
+                        toast.error(errMsg(err, "Update failed!"), {
                           duration: 4000,
                           position: "bottom-right",
                           style: {
@@ -824,38 +917,7 @@ const CampaignsTab = () => {
                   {/* Delete */}
                   <button
                     className="px-4 py-2 border border-red-200 bg-white text-red-700 text-sm font-medium rounded-lg hover:bg-red-50"
-                    onClick={async () => {
-                      try {
-                        await axios.delete(
-                          `${API_BASE_URL}/api/campaigns/${selectedCampaign._id}`
-                        );
-                        setCampaigns((prev) =>
-                          prev.filter((c) => c._id !== selectedCampaign._id)
-                        );
-                        toast.success("Campaign moved to history!", {
-                          duration: 4000,
-                          position: "bottom-right",
-                          style: {
-                            backgroundColor: "#4CAF50",
-                            color: "#fff",
-                            fontWeight: "bold",
-                            borderRadius: "8px",
-                          },
-                        });
-                        setSelectedCampaign(null);
-                      } catch (err) {
-                        toast.error("Delete failed!", {
-                          duration: 4000,
-                          position: "bottom-right",
-                          style: {
-                            backgroundColor: "#f44336",
-                            color: "#fff",
-                            fontWeight: "bold",
-                            borderRadius: "8px",
-                          },
-                        });
-                      }
-                    }}
+                    onClick={() => setConfirmDel(selectedCampaign)}
                   >
                     Delete
                   </button>

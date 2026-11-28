@@ -3,12 +3,20 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast"; // Make sure it's installed
-import { Check } from "lucide-react";
+import { Check, User, CalendarClock, Star, Settings } from "lucide-react";
 import resources from "../../resource";
 import { API_BASE_URL } from "../../config/api";
-import { PageHeader, Panel, StatusBadge, Skeleton } from "../../components/Dashboard";
+import { PageHeader, Panel, StatusBadge, Skeleton, ReviewsPanel, AccountSettingsPanel } from "../../components/Dashboard";
 
 export default function ProfileSchedule() {
+  const [tab, setTab] = useState(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get("tab");
+      return ["profile", "schedule", "reviews", "account"].includes(t) ? t : "profile";
+    } catch {
+      return "profile";
+    }
+  });
   const [profile, setProfile] = useState(null);
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -146,7 +154,7 @@ export default function ProfileSchedule() {
       toast.success("Schedule updated successfully");
     } catch (err) {
       console.error("Error updating schedule", err);
-      toast.error("Schedule update failed. Try again.");
+      toast.error(err.response?.data?.message || "Schedule update failed. Try again.");
     }
   };
 
@@ -186,7 +194,7 @@ export default function ProfileSchedule() {
       toast.success("Profile updated successfully");
     } catch (err) {
       console.error("Error updating profile", err);
-      toast.error("Update failed. Try again later.");
+      toast.error(err.response?.data?.message || "Update failed. Try again later.");
     }
   };
 
@@ -221,7 +229,7 @@ export default function ProfileSchedule() {
       }));
     } catch (err) {
       console.error("Upload error:", err);
-      toast.error("Upload failed. Try again later.");
+      toast.error(err.response?.data?.message || "Upload failed. Try again later.");
     } finally {
       setIsUploading(false);
     }
@@ -285,11 +293,42 @@ export default function ProfileSchedule() {
         }
       />
 
+      <div
+        role="tablist"
+        aria-label="Profile sections"
+        className="mb-4 inline-flex max-w-full overflow-x-auto gap-1 rounded-lg bg-gray-100 p-1"
+      >
+        {[
+          { id: "profile", label: "Profile", icon: User },
+          { id: "schedule", label: "Schedule & verification", icon: CalendarClock },
+          { id: "reviews", label: "Ratings & reviews", icon: Star },
+          { id: "account", label: "Account", icon: Settings },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              tab === t.id ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <t.icon className="w-4 h-4" aria-hidden="true" />
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "reviews" && <ReviewsPanel />}
+      {tab === "account" && <AccountSettingsPanel />}
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Personal Info */}
+        {tab === "profile" && (
         <Panel
           title="Personal information"
-          className="xl:col-span-4"
+          className="xl:col-span-6"
           actions={
             <button type="button" onClick={handleUpdateProfile} className={primaryBtn}>
               Update profile
@@ -348,12 +387,14 @@ export default function ProfileSchedule() {
             </div>
           </div>
         </Panel>
+        )}
 
         {/* Weekly Schedule */}
+        {tab === "schedule" && (
         <Panel
           title="Weekly schedule"
           description="Set the days and hours farmers can book you."
-          className="xl:col-span-5"
+          className="xl:col-span-8"
           padded={false}
           actions={
             <button type="button" onClick={handleUpdateSchedule} className={primaryBtn}>
@@ -425,9 +466,11 @@ export default function ProfileSchedule() {
               ))}
           </ul>
         </Panel>
+        )}
 
         {/* Doctor Verification */}
-        <Panel title="Doctor verification" className="xl:col-span-3 h-fit">
+        {tab === "schedule" && (
+        <Panel title="Doctor verification" className="xl:col-span-4 h-fit">
           {["not_submitted", "rejected", ""].includes(
             profile.verificationStatus
           ) ? (
@@ -516,6 +559,7 @@ export default function ProfileSchedule() {
             </div>
           )}
         </Panel>
+        )}
       </div>
     </>
   );
