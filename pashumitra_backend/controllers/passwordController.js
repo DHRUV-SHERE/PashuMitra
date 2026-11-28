@@ -13,9 +13,8 @@ const generateVerificationCode = () => {
 const requestPasswordReset = async (req, res) => {
   try {
     const { email } = req.body;
-    console.log('Password reset request for:', email);
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return res.status(400).json({ message: 'Email is required' });
     }
 
@@ -23,7 +22,6 @@ const requestPasswordReset = async (req, res) => {
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
       // For security, don't reveal if email exists
-      console.log('User not found for email:', email);
       return res.status(200).json({ 
         message: 'If the email exists, a verification code has been sent' 
       });
@@ -32,8 +30,6 @@ const requestPasswordReset = async (req, res) => {
     // Generate verification code
     const code = generateVerificationCode();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-    console.log('Generated code:', code, 'for email:', email);
 
     // Save or update reset record
     await PasswordReset.findOneAndUpdate(
@@ -56,7 +52,7 @@ const requestPasswordReset = async (req, res) => {
 
   } catch (error) {
     console.error('Password reset request error:', error);
-    res.status(500).json({ message: 'Server error: ' + error.message });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -65,17 +61,15 @@ const verifyAndResetPassword = async (req, res) => {
   try {
     const { email, code, newPassword } = req.body;
 
-    console.log('Password reset attempt:', { email, code, newPasswordLength: newPassword?.length });
-
-    if (!email || !code || !newPassword) {
+    if (typeof email !== 'string' || typeof code !== 'string' || typeof newPassword !== 'string' || !email || !code || !newPassword) {
       return res.status(400).json({ 
         message: 'Email, verification code, and new password are required' 
       });
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       return res.status(400).json({ 
-        message: 'Password must be at least 6 characters long' 
+        message: 'Password must be at least 8 characters long' 
       });
     }
 
@@ -108,12 +102,11 @@ const verifyAndResetPassword = async (req, res) => {
     // Delete used reset record
     await PasswordReset.deleteOne({ _id: resetRecord._id });
 
-    console.log('Password reset successful for:', email);
     res.status(200).json({ message: 'Password updated successfully' });
 
   } catch (error) {
     console.error('Password reset error:', error);
-    res.status(500).json({ message: 'Server error: ' + error.message });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 

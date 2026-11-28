@@ -8,11 +8,13 @@ const {
   downloadDocBlog,
 } = require("../../controllers/blogController");
 
+const { requireRole } = require("../../middleware/auth");
 const router = express.Router();
-const upload = multer(); // memory storage (for Cloudinary)
+const { docUpload } = require("../../middleware/upload");
+const upload = docUpload;
 
 // Doctor side
-router.post("/create", upload.single("file"), createDocBlog);
+router.post("/create", requireRole("Doctor", "Admin"), upload.single("file"), createDocBlog);
 // Farmer side
 router.get("/", getAllDocBlogs);
 router.put("/:id/view", incrementViews);

@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const User = require('../../models/UserModel');
 const Store = require('../../models/MedicalStore/StoreModel');
+const { escapeRegex } = require('../../middleware/sanitize');
 
 // Helper function to format store data for transfer selection
 const formatStoreForTransfer = (store) => {
@@ -86,7 +87,7 @@ router.get('/specialty/:specialty', async (req, res) => {
     }
 
     const stores = await Store.find({ 
-      specialization: new RegExp(specialty, 'i'),
+      specialization: new RegExp(escapeRegex(specialty), 'i'),
       userId: { $ne: currentStoreId } // Exclude current store
     }).populate('userId', 'email phone');
 

@@ -13,11 +13,12 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const storage = multer.memoryStorage();
-const upload = multer({ storage });
+const { verificationUpload } = require("../../middleware/upload");
+const upload = verificationUpload;
+const { requireSelfOrAdmin } = require("../../middleware/auth");
 
 // ✅ Upload verification document
-router.post("/upload/:userId", upload.single("document"), async (req, res) => {
+router.post("/upload/:userId", requireSelfOrAdmin("userId"), upload.single("document"), async (req, res) => {
   try {
     const { licenseNumber } = req.body;
     const user = await User.findById(req.params.userId);
@@ -28,6 +29,8 @@ router.post("/upload/:userId", upload.single("document"), async (req, res) => {
     if (["Doctor", "MedicalStore"].includes(user.role) && !licenseNumber) {
       return res.status(400).json({ message: "License number is required" });
     }
+
+    if (!req.file) return res.status(400).json({ message: "Document file is required" });
 
     // Upload to Cloudinary
     const streamUpload = (buffer) => {
@@ -64,12 +67,12 @@ router.post("/upload/:userId", upload.single("document"), async (req, res) => {
     res.json({ message: "Uploaded successfully", verification });
   } catch (error) {
     console.error("Upload failed:", error);
-    res.status(500).json({ message: "Server error", error });
+    res.status(500).json({ message: "Server error" });
   }
 });
 
 // ✅ Get status for user
-router.get("/status/:userId", async (req, res) => {
+router.get("/status/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
   try {
     const verification = await UserVerification.findOne({ userId: req.params.userId });
     if (!verification) {
@@ -77,7 +80,7 @@ router.get("/status/:userId", async (req, res) => {
     }
     res.json(verification);
   } catch (err) {
-    res.status(500).json({ message: "Server error", err });
+    res.status(500).json({ message: "Server error" });
   }
 });
 

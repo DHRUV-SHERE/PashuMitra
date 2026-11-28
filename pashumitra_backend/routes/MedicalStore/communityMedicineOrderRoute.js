@@ -4,11 +4,13 @@ import mongoose from "mongoose";
 import CommunityMedicineOrder from "../../models/MedicalStore/CommunityMedicineOrder.js";
 import CommunityMedicine from "../../models/MedicalStore/CommunityMedicine.js";
 import Notification from "../../models/Common/notificationModel.js";
+import auth from "../../middleware/auth.js";
+const { requireRole, requireSelfOrAdmin } = auth;
 
 const router = express.Router();
 
 // Create medicine order with enhanced validation
-router.post("/", async (req, res) => {
+router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
   try {
     const {
       medicineId,
@@ -21,6 +23,10 @@ router.post("/", async (req, res) => {
       quantityRequested = 1,
       farmerNotes
     } = req.body;
+
+    if (req.user.role !== "Admin" && String(farmerId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only place orders for yourself" });
+    }
 
     console.log("📦 Creating order with data:", req.body);
 
@@ -186,7 +192,7 @@ router.post("/", async (req, res) => {
 });
 
 // Approve medicine order with quantity validation - FIXED VERSION
-router.patch("/:orderId/approve", async (req, res) => {
+router.patch("/:orderId/approve", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
@@ -287,7 +293,7 @@ router.patch("/:orderId/approve", async (req, res) => {
 });
 
 // Reject medicine order with notification to farmer
-router.patch("/:orderId/reject", async (req, res) => {
+router.patch("/:orderId/reject", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
@@ -352,7 +358,7 @@ router.patch("/:orderId/reject", async (req, res) => {
 });
 
 // Complete medicine order with notification to farmer
-router.patch("/:orderId/complete", async (req, res) => {
+router.patch("/:orderId/complete", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
@@ -417,7 +423,7 @@ router.patch("/:orderId/complete", async (req, res) => {
 });
 
 // Get farmer orders with enhanced filtering - COMPLETELY FIXED
-router.get("/farmer/:farmerId", async (req, res) => {
+router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res) => {
   try {
     const { farmerId } = req.params;
     const { status, medicineId } = req.query;
@@ -550,7 +556,7 @@ router.get("/farmer/:farmerId", async (req, res) => {
 });
 
 // Get farmer orders with enhanced filtering - COMPLETELY FIXED
-router.get("/farmer/:farmerId", async (req, res) => {
+router.get("/farmer/:farmerId", requireSelfOrAdmin("farmerId"), async (req, res) => {
   try {
     const { farmerId } = req.params;
     const { status, medicineId } = req.query;
@@ -896,7 +902,7 @@ router.get("/stats/:userId", async (req, res) => {
   }
 });
 // Get store orders with enhanced filtering - INCLUDING ACCEPTED TRANSFERS
-router.get("/store/:storeId", async (req, res) => {
+router.get("/store/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
     const { status, medicineId } = req.query;
@@ -1087,7 +1093,7 @@ router.get("/store/:storeId", async (req, res) => {
   }
 });
 // Transfer community medicine order to another store
-router.patch("/:orderId/transfer", async (req, res) => {
+router.patch("/:orderId/transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { targetStoreId, targetStoreName, transferReason } = req.body;
@@ -1169,7 +1175,7 @@ router.patch("/:orderId/transfer", async (req, res) => {
 // Add these routes to your CommunityMedicineOrderRoute.js file
 
 // Get incoming transfers for community medicine
-router.get("/transfers/incoming/:storeId", async (req, res) => {
+router.get("/transfers/incoming/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
     
@@ -1200,7 +1206,7 @@ router.get("/transfers/incoming/:storeId", async (req, res) => {
 });
 
 // Get outgoing transfers for community medicine
-router.get("/transfers/outgoing/:storeId", async (req, res) => {
+router.get("/transfers/outgoing/:storeId", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId } = req.params;
     
@@ -1231,7 +1237,7 @@ router.get("/transfers/outgoing/:storeId", async (req, res) => {
 });
 
 // Accept a transferred community order
-router.patch("/:orderId/accept-transfer", async (req, res) => {
+router.patch("/:orderId/accept-transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;
@@ -1289,7 +1295,7 @@ router.patch("/:orderId/accept-transfer", async (req, res) => {
 });
 
 // Reject a transferred community order
-router.patch("/:orderId/reject-transfer", async (req, res) => {
+router.patch("/:orderId/reject-transfer", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
     const { storeNotes } = req.body;

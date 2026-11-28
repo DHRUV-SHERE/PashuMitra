@@ -6,11 +6,23 @@ import Notification from "../../models/Common/notificationModel.js"; // optional
 import User from "../../models/UserModel.js";
 import Farmer from "../../models/Farmer/FarmerModel.js";
 import PDFDocument from "pdfkit";
+import auth from "../../middleware/auth.js";
+const { requireRole, requireSelfOrAdmin } = auth;
 
 const router = express.Router();
 
+// Notifications are fetched by User _id (field `userIds`); consultation.farmerId holds the Farmer PROFILE _id
+const farmerUserIdOf = async (farmerProfileId) => {
+  const f = await Farmer.findById(farmerProfileId).select("userId");
+  return f?.userId;
+};
+const notifyUser = async (userId, payload) => {
+  if (!userId) return;
+  await Notification.create({ ...payload, userIds: [userId] });
+};
+
 // ✅ Create consultation request - UPDATED to include animal details and symptoms
-router.post("/", async (req, res) => {
+router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
   try {
     const { 
       doctorId, 
@@ -23,6 +35,11 @@ router.post("/", async (req, res) => {
       animalAge,
       symptoms
     } = req.body;
+
+    // A farmer may only book as themselves (farmerId is the User _id)
+    if (req.user.role !== "Admin" && String(farmerId) !== req.user.id) {
+      return res.status(403).json({ error: "You can only book consultations for yourself" });
+    }
 
     // 0️⃣ Fetch Farmer document using userId (farmerId comes from request)
     const farmerProfile = await Farmer.findOne({ userId: farmerId });
@@ -79,8 +96,7 @@ router.post("/", async (req, res) => {
 
     // 5️⃣ Optional notification for doctor
     if (Notification) {
-      await Notification.create({
-        userId: doctorId,
+      await notifyUser(doctorId, {
         title: "New Consultation Request",
         message: `New consultation request from ${farmerProfile.fullName} for ${animalType || 'animal'}`,
         type: "consultation",
@@ -140,7 +156,7 @@ router.get("/status/:doctorId/:farmerUserId", async (req, res) => {
 });
 
 // ✅ Get all consultations for a farmer - FIXED DOCTOR LOOKUP
-router.get("/farmer/:farmerUserId", async (req, res) => {
+router.get("/farmer/:farmerUserId", requireSelfOrAdmin("farmerUserId"), async (req, res) => {
   try {
     const { farmerUserId } = req.params;
 
@@ -327,7 +343,7 @@ router.get("/doctor/:doctorId/requests", async (req, res) => {
 });
 
 // ✅ Approve request
-router.put("/:id/approve", async (req, res) => {
+router.put("/:id/approve", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const cr = await ConsultationRequest.findByIdAndUpdate(
       req.params.id,
@@ -339,8 +355,7 @@ router.put("/:id/approve", async (req, res) => {
 
     // optional notification to farmer
     if (Notification) {
-      await Notification.create({
-        userId: cr.farmerId, // still links to Farmer _id
+      await notifyUser(await farmerUserIdOf(cr.farmerId), {
         title: "Consultation Approved",
         message: `Your consultation request with doctor ${cr.doctorId} was approved.`,
         type: "consultation",
@@ -355,7 +370,7 @@ router.put("/:id/approve", async (req, res) => {
 });
 
 // ✅ Reject request
-router.put("/:id/reject", async (req, res) => {
+router.put("/:id/reject", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const cr = await ConsultationRequest.findByIdAndUpdate(
       req.params.id,
@@ -366,8 +381,7 @@ router.put("/:id/reject", async (req, res) => {
     if (!cr) return res.status(404).json({ error: "Request not found" });
 
     if (Notification) {
-      await Notification.create({
-        userId: cr.farmerId,
+      await notifyUser(await farmerUserIdOf(cr.farmerId), {
         title: "Consultation Rejected",
         message: `Your consultation request was rejected.`,
         type: "consultation",
@@ -382,7 +396,7 @@ router.put("/:id/reject", async (req, res) => {
 });
 
 // ✅ Confirm consultation (doctor+farmer)
-router.put("/confirm", async (req, res) => {
+router.put("/confirm", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const { doctorId, farmerId } = req.body;
     if (!doctorId || !farmerId) {
@@ -401,8 +415,7 @@ router.put("/confirm", async (req, res) => {
     if (!cr) return res.status(404).json({ error: "Request not found" });
 
     if (Notification) {
-      await Notification.create({
-        userId: farmerId,
+      await notifyUser(farmerId, {
         title: "Consultation Confirmed",
         message: `Doctor has confirmed your consultation.`,
         type: "consultation",
@@ -581,7 +594,7 @@ router.get("/doctor/:doctorId/history", async (req, res) => {
 });
 
 // ✅ Update consultation details - FIXED
-router.put("/:id/update", async (req, res) => {
+router.put("/:id/update", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const {
       consultationNotes,
@@ -650,7 +663,7 @@ router.put("/:id/update", async (req, res) => {
 
 
 // ✅ Complete consultation - ADD THIS ENDPOINT
-router.put("/:id/complete", async (req, res) => {
+router.put("/:id/complete", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const consultation = await ConsultationRequest.findByIdAndUpdate(
       req.params.id,
@@ -667,8 +680,7 @@ router.put("/:id/complete", async (req, res) => {
 
     // Optional: Send notification to farmer
     if (Notification) {
-      await Notification.create({
-        userId: consultation.farmerId,
+      await notifyUser(await farmerUserIdOf(consultation.farmerId), {
         title: "Consultation Completed",
         message: `Your consultation with the doctor has been marked as completed.`,
         type: "consultation",
@@ -690,7 +702,7 @@ router.put("/:id/complete", async (req, res) => {
 });
 
 // ✅ Schedule follow-up - ADD THIS ENDPOINT TOO
-router.put("/:id/schedule-followup", async (req, res) => {
+router.put("/:id/schedule-followup", requireRole("Doctor", "Admin"), async (req, res) => {
   try {
     const { followUpDate, notes } = req.body;
 
@@ -711,8 +723,7 @@ router.put("/:id/schedule-followup", async (req, res) => {
 
     // Optional: Send notification to farmer
     if (Notification) {
-      await Notification.create({
-        userId: consultation.farmerId,
+      await notifyUser(await farmerUserIdOf(consultation.farmerId), {
         title: "Follow-up Scheduled",
         message: `A follow-up consultation has been scheduled for ${new Date(followUpDate).toLocaleDateString()}.`,
         type: "consultation",

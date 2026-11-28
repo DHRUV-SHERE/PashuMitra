@@ -1,34 +1,61 @@
 import { Server } from "socket.io";
-import ChatMessage from "../models/Common/chatModel.js"; // Add this import
+import env from "../config/env.js";
+import auth from "../middleware/auth.js";
+
+const { getCorsOrigins, isProd } = env;
+const { verifyToken } = auth;
 
 let io;
 
 export const initSocket = (server) => {
   io = new Server(server, {
     cors: {
-      origin: ["http://localhost:5173", "http://localhost:3000"],
+      origin: getCorsOrigins(),
       methods: ["GET", "POST"],
       credentials: true,
     },
   });
 
+  // Handshake auth: client sends { auth: { token } }.
+  // Tokenless connections are rejected by default (SOCKET_AUTH_REQUIRED defaults to true); set it to
+  // "false" only to tolerate legacy tokenless clients but an INVALID token is always rejected.
+  const authRequired = String(process.env.SOCKET_AUTH_REQUIRED || "true").toLowerCase() === "true";
+  io.use((socket, next) => {
+    const token = socket.handshake.auth && socket.handshake.auth.token;
+    if (!token) {
+      if (authRequired) return next(new Error("Authentication required"));
+      return next();
+    }
+    try {
+      socket.user = verifyToken(token);
+      next();
+    } catch (err) {
+      next(new Error("Invalid or expired token"));
+    }
+  });
+
+  // When authenticated, the socket may only act as its own user (Admins unrestricted)
+  const allowed = (socket, ...ids) =>
+    !socket.user || socket.user.role === "Admin" || ids.some((id) => id && String(id) === socket.user.id);
+  const log = (...a) => { if (!isProd()) console.log(...a); };
+
   io.on("connection", (socket) => {
-    console.log("New socket connected:", socket.id);
+    log("New socket connected:", socket.id);
 
     // User joins their personal notification room
     socket.on("joinUserRoom", (userId) => {
-      if (userId) {
+      if (userId && typeof userId === "string" && allowed(socket, userId)) {
         socket.join(userId);
-        console.log(`User ${userId} joined their notification room`);
+        log(`User ${userId} joined their notification room`);
       }
     });
 
     // Join chat room for doctor & farmer - FIXED: Consistent room naming
     socket.on("joinRoom", ({ farmerId, doctorId }) => {
-      if (farmerId && doctorId) {
+      if (farmerId && doctorId && allowed(socket, farmerId, doctorId)) {
         const room = `chat_${doctorId}_${farmerId}`;
         socket.join(room);
-        console.log(`Socket ${socket.id} joined room: ${room}`);
+        log(`Socket ${socket.id} joined room: ${room}`);
       }
     });
 
@@ -37,7 +64,8 @@ export const initSocket = (server) => {
 
     // Consultation request notification
     socket.on("consultationRequest", (data) => {
-      const { doctorId, farmerId, date, startTime, doctorName } = data;
+      const { doctorId, farmerId, date, startTime, doctorName } = data || {};
+      if (!doctorId || !allowed(socket, farmerId)) return;
       
       // Notify doctor in their personal room
       socket.to(doctorId).emit("newConsultationRequest", {
@@ -51,7 +79,8 @@ export const initSocket = (server) => {
 
     // Consultation approved notification
     socket.on("consultationApproved", (data) => {
-      const { requestId, farmerId, doctorId, status } = data;
+      const { requestId, farmerId, doctorId, status } = data || {};
+      if (!farmerId || !doctorId || !allowed(socket, doctorId)) return;
       
       // Notify farmer
       socket.to(farmerId).emit("consultationStatusChanged", {
@@ -70,7 +99,8 @@ export const initSocket = (server) => {
 
     // Consultation rejected notification
     socket.on("consultationRejected", (data) => {
-      const { requestId, farmerId, doctorId, status } = data;
+      const { requestId, farmerId, doctorId, status } = data || {};
+      if (!farmerId || !doctorId || !allowed(socket, doctorId)) return;
       
       // Notify farmer
       socket.to(farmerId).emit("consultationStatusChanged", {
@@ -88,7 +118,7 @@ export const initSocket = (server) => {
     });
 
     socket.on("disconnect", () => {
-      console.log("Socket disconnected:", socket.id);
+      log("Socket disconnected:", socket.id);
     });
   });
 

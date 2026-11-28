@@ -4,11 +4,13 @@ import ChatMessage from "../../models/Common/chatModel.js";
 import User from "../../models/UserModel.js";
 import Farmer from "../../models/Farmer/FarmerModel.js";
 import { getIO } from "../../services/socket.js";
+import auth from "../../middleware/auth.js";
+const { requireParticipant, requireSelfOrAdmin } = auth;
 
 const router = express.Router();
 
 // 🔹 Get all messages between farmer & doctor
-router.get("/messages/:farmerId/:doctorId", async (req, res) => {
+router.get("/messages/:farmerId/:doctorId", requireParticipant("params", "farmerId", "doctorId"), async (req, res) => {
   try {
     const { farmerId, doctorId } = req.params;
     
@@ -25,12 +27,20 @@ router.get("/messages/:farmerId/:doctorId", async (req, res) => {
 });
 
 // 🔹 Send a new message - FIXED: Better socket emission
-router.post("/send", async (req, res) => {
+router.post("/send", requireParticipant("body", "farmerId", "doctorId"), async (req, res) => {
   try {
     const { farmerId, doctorId, message, sender } = req.body;
 
     if (!farmerId || !doctorId || !message || !sender) {
       return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    // sender must match the caller: a farmer speaks as "farmer" for their own id, a doctor as "doctor"
+    if (req.user.role !== "Admin") {
+      const ok =
+        (sender === "farmer" && req.user.role === "Farmer" && String(farmerId) === req.user.id) ||
+        (sender === "doctor" && req.user.role === "Doctor" && String(doctorId) === req.user.id);
+      if (!ok) return res.status(403).json({ error: "Invalid sender for this conversation" });
     }
 
     const newMessage = new ChatMessage({ 
@@ -62,7 +72,7 @@ router.post("/send", async (req, res) => {
 });
 
 // 🔹 Mark messages as seen
-router.put("/seen/:farmerId/:doctorId", async (req, res) => {
+router.put("/seen/:farmerId/:doctorId", requireParticipant("params", "farmerId", "doctorId"), async (req, res) => {
   try {
     const { farmerId, doctorId } = req.params;
 
@@ -79,7 +89,7 @@ router.put("/seen/:farmerId/:doctorId", async (req, res) => {
 });
 
 // 🔹 Get all farmers who have chatted with this doctor
-router.get("/doctor/:doctorId/farmers", async (req, res) => {
+router.get("/doctor/:doctorId/farmers", requireSelfOrAdmin("doctorId"), async (req, res) => {
   try {
     const { doctorId } = req.params;
 

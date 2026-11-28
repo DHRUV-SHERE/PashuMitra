@@ -8,14 +8,16 @@ const Store = require('../models/MedicalStore/StoreModel');
 const { loginUser } = require('../controllers/userController');
 const userController = require('../controllers/userController');
 const passwordController = require('../controllers/passwordController');
+const { protect, requireRole, requireSelfOrAdmin } = require('../middleware/auth');
+const { authLimiter } = require('../middleware/rateLimit');
 
 router.post('/signup/farmer', userController.registerFarmer);
 router.post('/signup/doctor', userController.registerDoctor);
 router.post('/signup/store', userController.registerStore);
-router.post('/login', loginUser);
+router.post('/login', authLimiter, loginUser);
 
 // GET all doctors with their profile
-router.get('/doctors', async (req, res) => {
+router.get('/doctors', protect, async (req, res) => {
   try {
     const doctors = await User.find({ role: "Doctor" }).select("-password");
 
@@ -34,7 +36,7 @@ router.get('/doctors', async (req, res) => {
 });
 // GET all users with their profiles
 // Fetch all users (admin panel)
-router.get("/", async (req, res) => {
+router.get("/", protect, requireRole("Admin"), async (req, res) => {
   try {
     const users = await User.find().select("-password");
 
@@ -70,7 +72,7 @@ router.get("/", async (req, res) => {
 });
 
 // Fetch single user by ID (user profile)
-router.get("/:id", async (req, res) => {
+router.get("/:id", protect, async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select("-password");
     if (!user) return res.status(404).json({ message: "User not found" });
@@ -98,9 +100,13 @@ router.get("/:id", async (req, res) => {
 });
 
 // routes/userRoutes.js
-router.put("/:id", async (req, res) => {
+router.put("/:id", protect, requireSelfOrAdmin("id"), async (req, res) => {
   try {
     const userId = req.params.id;
+
+    if (req.body.email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(req.body.email))) {
+      return res.status(400).json({ message: "A valid email is required" });
+    }
 
     // Update User (common fields)
     const updatedUser = await User.findByIdAndUpdate(
@@ -178,7 +184,7 @@ router.put("/:id", async (req, res) => {
 });
 
 // Password reset routes
-router.post('/forgot-password', passwordController.requestPasswordReset);
-router.post('/reset-password', passwordController.verifyAndResetPassword);
+router.post('/forgot-password', authLimiter, passwordController.requestPasswordReset);
+router.post('/reset-password', authLimiter, passwordController.verifyAndResetPassword);
 
 module.exports = router;

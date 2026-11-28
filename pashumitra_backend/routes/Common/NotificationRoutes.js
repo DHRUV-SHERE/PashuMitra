@@ -1,10 +1,12 @@
 // routes/user/notifications.js
 import express from "express";
 import Notification from "../../models/Common/notificationModel.js";
+import auth from "../../middleware/auth.js";
+const { requireSelfOrAdmin } = auth;
 const router = express.Router();
 
 // ✅ Get all notifications for a specific user
-router.get("/:userId", async (req, res) => {
+router.get("/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
   const { userId } = req.params;
 
   try {
@@ -20,7 +22,7 @@ router.get("/:userId", async (req, res) => {
 });
 
 // ✅ Get unread count for a user
-router.get("/unreadCount/:userId", async (req, res) => {
+router.get("/unreadCount/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
   const { userId } = req.params;
 
   try {
@@ -37,7 +39,7 @@ router.get("/unreadCount/:userId", async (req, res) => {
 
 // ✅ Mark a notification as read (frontend can call /:id/read without userId)
 // ✅ Mark a notification as read (with userId in URL)
-router.put("/:id/read/:userId", async (req, res) => {
+router.put("/:id/read/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
   const { id, userId } = req.params;
 
   try {
@@ -55,7 +57,7 @@ router.put("/:id/read/:userId", async (req, res) => {
 });
 
 // ✅ Mark all notifications as read for a user
-router.put("/user/:userId/readall", async (req, res) => {
+router.put("/user/:userId/readall", requireSelfOrAdmin("userId"), async (req, res) => {
   const { userId } = req.params;
 
   try {

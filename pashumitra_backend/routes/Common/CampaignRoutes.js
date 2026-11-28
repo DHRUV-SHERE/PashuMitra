@@ -1,4 +1,6 @@
 import express from "express";
+import auth from "../../middleware/auth.js";
+const { requireRole } = auth;
 import { 
   createCampaign, 
   getActiveCampaigns, 
@@ -10,11 +12,11 @@ import {
 
 const router = express.Router();
 
-router.post("/create", createCampaign);
+router.post("/create", requireRole("Doctor", "Admin"), createCampaign);
 router.get("/active", getActiveCampaigns);
 router.get("/history/:doctorId", getDoctorHistory);
-router.put("/:id", updateCampaign);
-router.delete("/:id", deleteCampaign);
+router.put("/:id", requireRole("Doctor", "Admin"), updateCampaign);
+router.delete("/:id", requireRole("Doctor", "Admin"), deleteCampaign);
 
 // ✅ Add this new route
 router.get("/:campaignId/registrations", getCampaignRegistrations);

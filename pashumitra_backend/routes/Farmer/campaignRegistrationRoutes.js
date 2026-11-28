@@ -1,4 +1,6 @@
 import express from "express";
+import auth from "../../middleware/auth.js";
+const { requireRole } = auth;
 import {
   registerFarmerToCampaign,
   getCampaignRegistrations,
@@ -9,7 +11,7 @@ import {
 const router = express.Router();
 
 // Farmer registers
-router.post("/register", registerFarmerToCampaign);
+router.post("/register", requireRole("Farmer", "Admin"), registerFarmerToCampaign);
 
 // Doctor fetches registrations for a campaign
 router.get("/campaign/:campaignId", getCampaignRegistrations);

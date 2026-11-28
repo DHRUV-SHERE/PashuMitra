@@ -2,13 +2,15 @@
 import express from "express";
 import mongoose from "mongoose";
 import CommunityMedicine from "../../models/MedicalStore/CommunityMedicine.js";
+import auth from "../../middleware/auth.js";
+const { requireRole } = auth;
 
 const router = express.Router();
 
 /**
  * 🧾 Add new donated (free) medicine — only accessible by a verified store
  */
-router.post("/", async (req, res) => {
+router.post("/", requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const { storeId, organizationName, medicineName, quantity } = req.body;
 

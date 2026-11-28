@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { escapeRegex } = require('../../middleware/sanitize');
 const User = require('../../models/UserModel');
 const Store = require('../../models/MedicalStore/StoreModel');
 const MedicalSchedule = require('../../models/MedicalStore/MedicalScheduleModel');
@@ -174,7 +175,7 @@ router.get('/specialty/:specialty', async (req, res) => {
     const { specialty } = req.params;
     
     const stores = await Store.find({ 
-      specialization: new RegExp(specialty, 'i') 
+      specialization: new RegExp(escapeRegex(specialty), 'i') 
     }).populate('userId', 'email phone -password');
 
     const formattedStores = await Promise.all(

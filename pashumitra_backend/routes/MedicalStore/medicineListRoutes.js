@@ -1,6 +1,8 @@
 // routes/MedicalStore/medicineListRoutes.js
 import express from 'express'
 import MedicineList from '../../models/MedicalStore/MedicineList.js'
+import auth from "../../middleware/auth.js";
+const { requireRole } = auth;
 
 const router = express.Router()
 
@@ -18,7 +20,7 @@ router.get('/', async (req, res) => {
 })
 
 // Add more routes if needed
-router.post('/', async (req, res) => {
+router.post('/', requireRole("MedicalStore", "Admin"), async (req, res) => {
   try {
     const medicine = new MedicineList(req.body)
     await medicine.save()

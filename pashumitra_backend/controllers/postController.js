@@ -30,7 +30,7 @@ const streamUpload = (buffer) => {
 exports.createPost = async (req, res) => {
     try {
         const { title, description, hashtags } = req.body;
-        const authorId = req.body.author || req.user?._id;
+        const authorId = req.body.author || req.user?.id;
 
         // Doctor details घेऊन authorName सेट कर
         let authorName = "Unknown";
