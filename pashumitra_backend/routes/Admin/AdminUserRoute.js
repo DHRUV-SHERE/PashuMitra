@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const User = require('../../models/UserModel');
+const { invalidateUserStatus } = require('../../middleware/auth');
 const Farmer = require('../../models/Farmer/FarmerModel');
 const Doctor = require('../../models/Doctor/DoctorModel');
 const Store = require('../../models/MedicalStore/StoreModel');
@@ -96,6 +97,7 @@ router.patch('/user/:id/status', async (req, res) => {
     else if (typeof reason === 'string' && reason.trim()) update.statusReason = reason.trim().slice(0, 300);
     const user = await User.findByIdAndUpdate(req.params.id, update, { new: true }).select("-password");
     if (!user) return res.status(404).json({ message: "User not found" });
+    invalidateUserStatus(req.params.id);
     res.json({ message: `User ${status}`, user });
   } catch (err) {
     console.error("Update user status error:", err);
@@ -118,6 +120,7 @@ const cleanupUserData = async (user) => {
     () => Post.deleteMany({ author: userId }),
     () => DocBlog.deleteMany({ author: userId }),
     () => Campaign.deleteMany({ organizerDoctor: userId }),
+    () => require('../../models/Farmer/Animal').deleteMany({ owner: userId }),
     () => ConsultationRequest.deleteMany(
       farmerProfile ? { $or: [{ doctorId: userId }, { farmerId: farmerProfile._id }] } : { doctorId: userId }
     ),
@@ -149,11 +152,13 @@ router.delete('/user/:id', async (req, res) => {
       user.statusReason = 'Removed by admin';
       user.statusChangedAt = new Date();
       await user.save();
+      invalidateUserStatus(userId);
       return res.status(200).json({ message: "User deactivated" });
     }
 
     await cleanupUserData(user);
     await User.findByIdAndDelete(userId);
+    invalidateUserStatus(userId);
 
     res.status(200).json({ message: "User deleted successfully" });
   } catch (err) {

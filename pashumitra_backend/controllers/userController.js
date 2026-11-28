@@ -4,7 +4,7 @@ const Farmer = require('../models/Farmer/FarmerModel');
 const bcrypt = require('bcrypt');       // Adjust paths as necessary
 const Doctor = require("../models/Doctor/DoctorModel");
 const Store = require("../models/MedicalStore/StoreModel");
-const { signToken } = require("../middleware/auth");
+const { signToken, invalidateUserStatus } = require("../middleware/auth");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isProd = process.env.NODE_ENV === "production";
@@ -13,8 +13,24 @@ const isProd = process.env.NODE_ENV === "production";
 const validateCredentials = ({ email, password, phone }) => {
   if (typeof email !== "string" || !EMAIL_RE.test(email.trim())) return "A valid email is required";
   if (typeof password !== "string" || password.length < 8) return "Password must be at least 8 characters long";
+  if (password.length > 128) return "Password must be at most 128 characters long";
   if (phone === undefined || phone === null || String(phone).trim() === "") return "Phone is required";
   return null;
+};
+
+// Signup creates the User first and the role profile second. If the profile cannot be created
+// (e.g. a required field is missing) remove the half-created User so the email is not "burned".
+const withRollback = async (user, createProfile) => {
+  try {
+    return await createProfile();
+  } catch (error) {
+    try {
+      await User.deleteOne({ _id: user._id });
+    } catch (cleanupError) {
+      console.error("Signup rollback failed:", cleanupError.message);
+    }
+    throw error;
+  }
 };
 
 const registrationFailed = (res, label, error) => {
@@ -51,7 +67,7 @@ exports.registerDoctor = async (req, res) => {
     });
 
     // Create Doctor
-    const newDoctor = await Doctor.create({
+    await withRollback(newUser, () => Doctor.create({
       userId: newUser._id,
       fullName,
       specialization,
@@ -59,7 +75,7 @@ exports.registerDoctor = async (req, res) => {
       experience,
       state,
       city
-    });
+    }));
 
     res.status(201).json({ message: "Doctor registered", userId: newUser._id });
   } catch (error) {
@@ -87,7 +103,7 @@ exports.registerFarmer = async (req, res) => {
       fullName
     });
 
-    const newFarmer = await Farmer.create({
+    await withRollback(newUser, () => Farmer.create({
       userId: newUser._id,
       fullName,
       address,
@@ -95,7 +111,7 @@ exports.registerFarmer = async (req, res) => {
       city,
       state,
       pincode
-    });
+    }));
 
 
     res.status(201).json({ message: "Farmer registered", userId: newUser._id });
@@ -127,7 +143,7 @@ exports.registerStore = async (req, res) => {
       fullName: storeName
     });
 
-    const newStore = await Store.create({
+    await withRollback(newUser, () => Store.create({
       userId: newUser._id,
       storeName,
       ownerName,
@@ -137,7 +153,7 @@ exports.registerStore = async (req, res) => {
       state,
       city,
       pincode
-    });
+    }));
 
     res.status(201).json({ message: "Store registered", userId: newUser._id });
   } catch (error) {
@@ -220,6 +236,7 @@ exports.deactivateAccount = async (req, res) => {
     user.statusReason = "Deactivated by user";
     user.statusChangedAt = new Date();
     await user.save();
+    invalidateUserStatus(user._id);
     res.json({ message: "Account deactivated" });
   } catch (error) {
     console.error("Deactivate account error:", error);

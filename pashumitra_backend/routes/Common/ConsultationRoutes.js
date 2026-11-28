@@ -6,6 +6,7 @@ import { notifyUsers } from "../../services/notify.js";
 import { emitToUser, markStatusEmitted } from "../../services/socket.js";
 import User from "../../models/UserModel.js";
 import Farmer from "../../models/Farmer/FarmerModel.js";
+import Animal from "../../models/Farmer/Animal.js";
 import PDFDocument from "pdfkit";
 import auth from "../../middleware/auth.js";
 const { requireRole, requireSelfOrAdmin, requireParticipant } = auth;
@@ -80,6 +81,48 @@ const emitStatus = async (req, cr, status, message) => {
   return { farmerUserId, doctorName };
 };
 
+// "2 years 3 months" / "5 months" / "Unknown" from a date of birth
+const ageStringFrom = (dob) => {
+  if (!dob) return "Unknown";
+  const d = new Date(dob);
+  if (isNaN(d.getTime())) return "Unknown";
+  const now = new Date();
+  let months = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
+  if (now.getDate() < d.getDate()) months -= 1;
+  if (months < 0) return "Unknown";
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const parts = [];
+  if (y) parts.push(`${y} year${y === 1 ? "" : "s"}`);
+  if (m || !y) parts.push(`${m} month${m === 1 ? "" : "s"}`);
+  return parts.join(" ");
+};
+
+// When a consultation linked to an animal is completed with a diagnosis, add a Treatment entry to the
+// animal's health record (idempotent per consultation). Never throws.
+const recordTreatmentOnAnimal = async (cr) => {
+  try {
+    if (!cr || !cr.animalId || !cr.diagnosis || !String(cr.diagnosis).trim()) return;
+    await Animal.updateOne(
+      { _id: cr.animalId, "healthRecords.consultation": { $ne: cr._id }, "healthRecords.499": { $exists: false } },
+      {
+        $push: {
+          healthRecords: {
+            date: new Date(),
+            type: "Treatment",
+            title: String(cr.diagnosis).trim().slice(0, 100),
+            notes: String(cr.treatmentPlan || cr.consultationNotes || "").slice(0, 1000),
+            consultation: cr._id,
+            createdAt: new Date(),
+          },
+        },
+      }
+    );
+  } catch (err) {
+    console.error("Failed to record treatment on animal:", err.message);
+  }
+};
+
 // Consultation is visible to its doctor (User _id), its farmer (via Farmer profile userId), or an Admin
 const canAccessConsultation = (consultation, user) =>
   user.role === "Admin" ||
@@ -110,6 +153,22 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
     const farmerProfile = await Farmer.findOne({ userId: farmerId });
     if (!farmerProfile) {
       return res.status(404).json({ error: "Farmer not found" });
+    }
+
+    // Optional link to a registered animal: must exist, be active and belong to the farmer
+    let linkedAnimal = null;
+    if (req.body.animalId) {
+      if (!mongoose.isValidObjectId(req.body.animalId)) {
+        return res.status(400).json({ error: "Invalid animalId", message: "Invalid animalId" });
+      }
+      linkedAnimal = await Animal.findById(req.body.animalId);
+      if (!linkedAnimal || !linkedAnimal.isActive) {
+        return res.status(400).json({ error: "Animal not found", message: "Animal not found" });
+      }
+      const expectedOwner = req.user.role === "Admin" ? String(farmerId) : req.user.id;
+      if (String(linkedAnimal.owner) !== expectedOwner) {
+        return res.status(403).json({ error: "You can only use your own animals", message: "You can only use your own animals" });
+      }
     }
 
     // 1️⃣ Check if farmer already has a pending or approved request with this doctor
@@ -156,10 +215,11 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
       symptoms: symptoms || "",
       // Store animal details in consultation (they might be different from farmer profile)
       animalDetails: {
-        animalType: animalType || "Not specified",
-        animalBreed: animalBreed || "Not specified",
-        animalAge: animalAge || "Not specified"
-      }
+        animalType: animalType || linkedAnimal?.species || "Not specified",
+        animalBreed: animalBreed || linkedAnimal?.breed || "Not specified",
+        animalAge: animalAge || (linkedAnimal ? ageStringFrom(linkedAnimal.dateOfBirth) : "Not specified")
+      },
+      ...(linkedAnimal && { animalId: linkedAnimal._id })
     });
 
     // 5️⃣ Optional notification for doctor
@@ -311,6 +371,7 @@ router.get("/farmer/:farmerUserId", requireSelfOrAdmin("farmerUserId"), async (r
           followUpDate: consultation.followUpDate,
           symptoms: consultation.symptoms || "",
           recommendations: consultation.recommendations || "",
+          animalId: consultation.animalId || null,
           createdAt: consultation.createdAt,
           updatedAt: consultation.updatedAt,
           doctorInfo: doctorInfo
@@ -372,6 +433,7 @@ router.get("/doctor/:doctorId/requests", requireSelfOrAdmin("doctorId"), async (
             animalType: r.animalDetails?.animalType || "Not specified",
             animalBreed: r.animalDetails?.animalBreed || "Not specified",
             animalAge: r.animalDetails?.animalAge || "Not specified",
+            animalId: r.animalId || null,
           };
         }
 
@@ -401,6 +463,7 @@ router.get("/doctor/:doctorId/requests", requireSelfOrAdmin("doctorId"), async (
           animalType: r.animalDetails?.animalType || "Not specified",
           animalBreed: r.animalDetails?.animalBreed || "Not specified",
           animalAge: r.animalDetails?.animalAge || "Not specified",
+          animalId: r.animalId || null,
         };
       })
     );
@@ -649,6 +712,7 @@ router.get("/doctor/:doctorId/history", requireSelfOrAdmin("doctorId"), async (r
           consultationDuration: consultation.consultationDuration || 0,
           followUpDate: consultation.followUpDate,
           fee: consultation.fee || 0,
+          animalId: consultation.animalId || null,
           createdAt: consultation.createdAt
         };
       })
@@ -714,6 +778,8 @@ router.put("/:id/update", requireRole("Doctor", "Admin"), async (req, res) => {
       { new: true, runValidators: true }
     );
 
+    if (statusChanged && consultation.status === "completed") await recordTreatmentOnAnimal(consultation);
+
     if (statusChanged && ["approved", "rejected", "completed"].includes(consultation.status)) {
       emitStatus(req, consultation, consultation.status, `Your consultation is now ${consultation.status}`).catch(() => {});
     }
@@ -751,6 +817,7 @@ router.put("/:id/complete", requireRole("Doctor", "Admin"), async (req, res) => 
     cr.status = "completed";
     cr.completedAt = new Date();
     await cr.save();
+    await recordTreatmentOnAnimal(cr);
 
     const { farmerUserId } = await emitStatus(req, cr, "completed", "Your consultation has been marked as completed");
     await notifyUser(farmerUserId, {

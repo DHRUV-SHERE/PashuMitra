@@ -76,6 +76,7 @@ const ConsultationRequestSchema = new mongoose.Schema(
       animalBreed: String,
       animalAge: String
     },
+    animalId: { type: mongoose.Schema.Types.ObjectId, ref: "Animal" },
     recommendations: {
       type: String,
       default: ""

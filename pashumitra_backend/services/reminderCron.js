@@ -6,6 +6,7 @@ import Campaign from "../models/Common/campaignModel.js";
 import CampaignRegistration from "../models/Farmer/FarmerCampaginRegisteration.js";
 import Farmer from "../models/Farmer/FarmerModel.js";
 import Doctor from "../models/Doctor/DoctorModel.js";
+import Animal from "../models/Farmer/Animal.js";
 import { notifyUsers } from "./notify.js";
 
 const HOUR = 3600 * 1000;
@@ -131,6 +132,66 @@ export async function runCampaignReminders(now = new Date()) {
   }
   return sent;
 }
+
+// Vaccination reminders: ONE summary notification per farmer per (IST) day for vaccinations due within
+// the next 3 days or overdue by up to 7 days (not superseded by a later dose). De-duplicated by checking
+// for an existing notification with data.kind + data.date for that user.
+export async function runVaccinationReminders(now = new Date()) {
+  const today = istDay(now);
+  const dayNum = (d) => Math.floor((new Date(d).getTime() + 5.5 * HOUR) / (24 * HOUR));
+  const todayNum = dayNum(now);
+  let sent = 0;
+
+  const animals = await Animal.find({
+    isActive: true,
+    vaccinations: { $elemMatch: { nextDueDate: { $gte: new Date(now.getTime() - 9 * 24 * HOUR), $lte: new Date(now.getTime() + 5 * 24 * HOUR) } } },
+  }).select("owner name vaccinations").limit(5000);
+
+  const byOwner = new Map();
+  for (const a of animals) {
+    for (const v of Animal.pendingVaccinations(a)) {
+      const left = dayNum(v.nextDueDate) - todayNum;
+      if (left < -7 || left > 3) continue;
+      const key = String(a.owner);
+      if (!byOwner.has(key)) byOwner.set(key, []);
+      byOwner.get(key).push({ animal: a.name, vaccine: v.vaccine, due: new Date(v.nextDueDate) });
+    }
+  }
+
+  for (const [userId, items] of byOwner) {
+    try {
+      if (await Notification.exists({ userIds: userId, type: "reminder", "data.kind": "vaccination", "data.date": today })) continue;
+      items.sort((x, y) => x.due - y.due);
+      const shown = items.slice(0, 3).map((i) => `${i.animal} (${i.vaccine})`).join(", ");
+      const more = items.length > 3 ? ` and ${items.length - 3} more` : "";
+      await notifyUsers({
+        userIds: [userId],
+        type: "reminder",
+        title: "Vaccination due",
+        message: `Vaccination due or overdue: ${shown}${more}.`,
+        data: { kind: "vaccination", date: today, count: items.length },
+      });
+      sent++;
+    } catch (err) {
+      console.error("Vaccination reminder failed:", userId, err.message);
+    }
+  }
+  return sent;
+}
+
+// Daily 08:30 India time. Same safety pattern as the hourly job.
+cron.schedule("30 8 * * *", async () => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      console.warn("Vaccination reminders skipped: database not connected");
+      return;
+    }
+    const n = await runVaccinationReminders();
+    if (n) console.log(`Vaccination reminders sent: ${n}`);
+  } catch (err) {
+    console.error("Vaccination reminder job failed:", err.message);
+  }
+}, { timezone: "Asia/Kolkata" });
 
 // Hourly (on the hour, India time). Skips when the DB is not connected and never throws.
 cron.schedule("0 * * * *", async () => {

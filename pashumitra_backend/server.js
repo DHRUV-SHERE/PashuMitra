@@ -54,6 +54,7 @@ import adminMedicineVerificationRoutes from "./routes/Admin/MedicineVerification
 import adminOrderRoutes from "./routes/Admin/AdminOrderRoute.js";
 import adminModerationRoutes from "./routes/Admin/ContentModeration.js";
 import reviewRoutes from "./routes/Common/ReviewRoutes.js";
+import animalRoutes from "./routes/Farmer/animalRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -160,6 +161,7 @@ app.use("/api/posts", protect, postRoutes);
 app.use("/api/docs", docsAuthGate, docBlogRoutes);
 app.use("/api/campaigns", protect, campaignRoutes);
 app.use("/api/reviews", protect, reviewRoutes);
+app.use("/api/animals", protect, animalRoutes);
 app.use("/api/campaign-registrations", protect, campaignRegistrationRoutes);
 app.use("/api/chat", protect, chatRoutes);
 app.use("/api/dashboard", protect, DashboardRoutes);

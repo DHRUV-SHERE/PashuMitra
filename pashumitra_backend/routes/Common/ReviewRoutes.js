@@ -80,9 +80,17 @@ async function loadRef(refModel, refId, userId) {
     const c = await ConsultationRequest.findById(refId).select("doctorId farmerId status").lean();
     if (!c || !profile || String(c.farmerId) !== String(profile._id)) return { error: "Consultation not found", status: 404 };
     if (c.status !== "completed") return { error: "You can review only completed consultations", status: 400 };
-    const doc = await Doctor.findById(c.doctorId).select("userId").lean();
-    if (!doc || !doc.userId) return { error: "Doctor not found", status: 404 };
-    return { target: doc.userId, targetRole: "Doctor" };
+    // ConsultationRequest.doctorId stores the doctor's USER _id (the schema ref says Doctor_User, but every
+    // route compares it with req.user.id). Fall back to a profile lookup only for legacy rows.
+    let doctorUserId = null;
+    const asProfile = await Doctor.findOne({ userId: c.doctorId }).select("userId").lean();
+    if (asProfile) doctorUserId = asProfile.userId;
+    else {
+      const legacy = await Doctor.findById(c.doctorId).select("userId").lean();
+      if (legacy && legacy.userId) doctorUserId = legacy.userId;
+    }
+    if (!doctorUserId) return { error: "Doctor not found", status: 404 };
+    return { target: doctorUserId, targetRole: "Doctor" };
   }
   const Model = refModel === "MedicineOrder" ? RegularMedicineOrder : CommunityMedicineOrder;
   const o = await Model.findById(refId).select("storeId farmerId status").lean();
@@ -178,7 +186,7 @@ router.get("/pending", requireRole("Farmer"), async (req, res) => {
     const [consults, regular, community] = await Promise.all([
       profile
         ? ConsultationRequest.find({ farmerId: profile._id, status: "completed" })
-            .sort({ date: -1 }).limit(50).select("doctorId date").populate("doctorId", "fullName userId").lean()
+            .sort({ date: -1 }).limit(50).select("doctorId date").lean()
         : [],
       RegularMedicineOrder.find({ farmerId: req.user.id, status: "completed" })
         .sort({ createdAt: -1 }).limit(50).select("storeId createdAt").lean(),
@@ -190,11 +198,16 @@ router.get("/pending", requireRole("Farmer"), async (req, res) => {
     const sn = new Map(storeProfiles.map((s) => [String(s.userId), s.storeName]));
 
     const pending = [];
+    // doctorId holds the doctor's User _id: resolve display names from the Doctor profiles in one query
+    const doctorProfiles = consults.length
+      ? await Doctor.find({ userId: { $in: [...new Set(consults.map((c) => String(c.doctorId)))] } }).select("userId fullName").lean()
+      : [];
+    const doctorNameByUser = new Map(doctorProfiles.map((d) => [String(d.userId), d.fullName]));
     consults.forEach((c) => {
       if (!done.has(`ConsultationRequest:${c._id}`)) {
         pending.push({
           refModel: "ConsultationRequest", ref: c._id, targetRole: "Doctor",
-          targetName: c.doctorId ? c.doctorId.fullName : "Doctor", date: c.date,
+          targetName: doctorNameByUser.get(String(c.doctorId)) || "Doctor", date: c.date,
         });
       }
     });
