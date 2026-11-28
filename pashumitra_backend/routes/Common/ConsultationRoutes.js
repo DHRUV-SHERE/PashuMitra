@@ -610,7 +610,8 @@ router.get("/doctor/:doctorId/history", requireSelfOrAdmin("doctorId"), async (r
     const total = await ConsultationRequest.countDocuments(query);
 
     const normalized = await Promise.all(
-      consultations.map(async (consultation) => {
+      // Skip orphaned records whose farmer account no longer exists (populate returns null)
+      consultations.filter((c) => c.farmerId).map(async (consultation) => {
         const farmerUser = await User.findById(consultation.farmerId.userId).select("email phone");
         
         // FIX: Get animal details from consultation request instead of farmer profile

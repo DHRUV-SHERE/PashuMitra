@@ -661,6 +661,10 @@ router.patch("/:orderId/cancel", async (req, res) => {
     if (req.user.role !== "Admin" && String(existingOrder.farmerId) !== req.user.id) {
       return res.status(403).json({ success: false, message: "You can only cancel your own orders" });
     }
+    // Only pending requests can be cancelled by the farmer
+    if (existingOrder.status !== "pending") {
+      return res.status(409).json({ success: false, message: "Only pending orders can be cancelled" });
+    }
 
     const order = await CommunityMedicineOrder.findByIdAndUpdate(
       orderId,
