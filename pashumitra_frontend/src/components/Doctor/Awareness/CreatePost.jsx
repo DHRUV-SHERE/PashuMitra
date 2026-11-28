@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { motion } from "framer-motion";
 import { PlusCircle, Heart, Share2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import resources from "../../../resource"; // 👈 तुझा loader resource
+import { API_BASE_URL, apiFetch } from "../../../config/api";
 
 const CreatePostTab = () => {
   const [postTitle, setPostTitle] = useState("");
@@ -56,7 +56,7 @@ const CreatePostTab = () => {
         formData.append("images", fileObj.file);
       });
 
-      const res = await fetch("http://localhost:5000/api/posts/create", {
+      const res = await apiFetch(`${API_BASE_URL}/api/posts/create`, {
         method: "POST",
         body: formData,
       });
@@ -81,10 +81,7 @@ const CreatePostTab = () => {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
+    <div
       className="grid grid-cols-1 lg:grid-cols-2 gap-6"
     >
       {/* Create Post Form */}
@@ -153,15 +150,13 @@ const CreatePostTab = () => {
             />
           </div>
 
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+          <button
             className="w-full bg-blue-600 text-white py-3 rounded-lg"
             onClick={handleSubmit}
             disabled={loading}
           >
             {loading ? "Uploading..." : "Publish Post"}
-          </motion.button>
+          </button>
         </div>
       </div>
 
@@ -225,7 +220,7 @@ const CreatePostTab = () => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

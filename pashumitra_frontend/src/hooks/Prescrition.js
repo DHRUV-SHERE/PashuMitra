@@ -1,3 +1,4 @@
+import { API_BASE_URL, apiFetch } from "../config/api";
 // services/prescriptionService.js
 export class PrescriptionService {
   
@@ -10,8 +11,8 @@ export class PrescriptionService {
         throw new Error("Consultation ID is required");
       }
 
-      const response = await fetch(
-        `http://localhost:5000/api/consultations/${consultationId}/prescription`
+      const response = await apiFetch(
+        `${API_BASE_URL}/api/consultations/${consultationId}/prescription`
       );
 
       if (!response.ok) {

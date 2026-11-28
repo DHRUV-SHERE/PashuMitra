@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { ArrowLeftCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import resources from "../resource";
+import { apiFetch } from "../config/api";
 
 const LoginPage = () => {
   const [emailOrPhone, setEmailOrPhone] = useState("");
@@ -13,7 +14,7 @@ const LoginPage = () => {
     e.preventDefault();
 
     try {
-      const res = await fetch("/api/users/login", {
+      const res = await apiFetch("/api/users/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -22,9 +23,10 @@ const LoginPage = () => {
       });
 
       const data = await res.json();
-      console.log("Login data:", data); // Log the data
 
       if (res.ok) {
+        localStorage.removeItem("token");
+        if (data.token) localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
         localStorage.setItem("userId", data.user._id);
         const role = data.user.role.toLowerCase();
@@ -40,18 +42,18 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-200 flex items-center justify-center -mt-5">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl p-8 h-full">
+    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-200 flex items-center justify-center px-4 py-8">
+      <div className="w-full max-w-lg bg-white rounded-2xl shadow-lg p-5 sm:p-8">
         <div className="flex items-center mb-6">
           <img
             src={resources.Logo.src}
-            alt="FarmerCare Logo"
+            alt="PashuMitra logo"
             className="h-10 bg-cover"
           />
-          <h1 className="text-4xl font-bold text-blue-600 ml-2">PashuMitra</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold text-blue-600 ml-2">PashuMitra</h1>
         </div>
         <div className="mb-6 text-left">
-          <h2 className="text-3xl font-bold text-gray-800">
+          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">
             Welcome back to <span className="text-blue-600">PashuMitra</span>
           </h2>
           <p className="text-gray-500 mt-1">
@@ -62,7 +64,7 @@ const LoginPage = () => {
         <div className="flex justify-start mb-4">
           <a
             href="/"
-            className="flex items-center text-blue-600 hover:underline font-medium"
+            className="flex items-center min-h-[44px] text-blue-600 hover:underline font-medium"
           >
             <ArrowLeftCircle className="mr-1" size={18} />
             Back to Home
@@ -71,6 +73,7 @@ const LoginPage = () => {
 
         {message && (
           <div
+            role="alert"
             className={`text-sm mb-3 px-4 py-2 rounded ${
               message.toLowerCase().includes("invalid")
                 ? "bg-red-100 text-red-700"
@@ -88,27 +91,32 @@ const LoginPage = () => {
             value={emailOrPhone}
             onChange={(e) => setEmailOrPhone(e.target.value)}
           />
+          <label htmlFor="login-password" className="block text-sm font-medium text-gray-700 -mb-3 text-left">
+            Password
+          </label>
           <input
+            id="login-password"
             type="password"
+            required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
-            className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            autoComplete="current-password" // Add this line
+            className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            autoComplete="current-password"
           />
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg font-semibold py-3 rounded-md transition"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg font-semibold py-3 rounded-md transition-colors"
           >
             Log In
           </button>
 
-          <div className="flex justify-between text-sm mt-3">
-            <a href="/forgot-password" className="text-blue-600 hover:underline">
+          <div className="flex flex-wrap justify-between gap-x-4 text-sm mt-3">
+            <a href="/forgot-password" className="text-blue-600 hover:underline inline-block py-2">
               Forgot Password?
             </a>
-            <a href="/signup" className="text-blue-600 hover:underline">
+            <a href="/signup" className="text-blue-600 hover:underline inline-block py-2">
               Create Account
             </a>
           </div>
@@ -118,19 +126,25 @@ const LoginPage = () => {
   );
 };
 
-const Input = ({ label, placeholder, type = "text", value, onChange }) => (
-  <div>
-    <label className="block text-sm font-medium text-gray-700 mb-1 text-left">
-      {label}
-    </label>
-    <input
-      type={type}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-400"
-    />
-  </div>
-);
+const Input = ({ label, placeholder, type = "text", value, onChange }) => {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1 text-left">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        required
+        autoComplete="username"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+      />
+    </div>
+  );
+};
 
 export default LoginPage;

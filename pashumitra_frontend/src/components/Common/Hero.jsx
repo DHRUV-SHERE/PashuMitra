@@ -71,11 +71,12 @@ export const HeroCarousel = () => {
   };
 
   return (
-    <div className="relative h-screen overflow-hidden">
+    <section aria-label="Highlights" className="relative h-[100svh] min-h-[560px] overflow-hidden">
       {slides.map((slide, index) => (
         <div
           key={slide.id}
-          className={`absolute inset-0 transition-transform duration-700 ease-in-out ${
+          aria-hidden={index !== currentSlide}
+          className={`absolute inset-0 transition-transform duration-500 ease-in-out ${
             index === currentSlide
               ? "translate-x-0"
               : index < currentSlide
@@ -89,26 +90,26 @@ export const HeroCarousel = () => {
           >
             <div className="absolute inset-0 bg-black/35" />
             <div className="relative h-full flex items-center justify-center text-center px-4">
-              <div className="max-w-4xl mx-auto text-white animate-fadeIn backdrop-blur-md bg-black/20 rounded-xl p-8">
-                <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+              <div className="max-w-4xl mx-auto text-white bg-black/40 rounded-xl p-5 sm:p-8">
+                <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 sm:mb-6 leading-tight">
                   {slide.titleParts.before}
-                  <span className="text-blue-600">
+                  <span className="text-blue-300">
                     {slide.titleParts.highlight}
                   </span>
                   {slide.titleParts.after}
                 </h1>
-                <p className="text-xl md:text-2xl mb-8 leading-relaxed max-w-3xl mx-auto">
+                <p className="text-base sm:text-xl md:text-2xl mb-6 sm:mb-8 leading-relaxed max-w-3xl mx-auto">
                   {slide.subtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <button
-                    className="text-lg px-8 py-4 rounded-md bg-white text-blue-600 font-semibold hover:bg-gray-100 transition"
+                    className="text-base sm:text-lg px-8 py-3 min-h-[48px] rounded-md bg-white text-blue-700 font-semibold hover:bg-gray-100 transition-colors"
                     onClick={() => navigate(slide.primaryRoute)}
                   >
                     {slide.primaryCta}
                   </button>
                   <button
-                    className="text-lg px-8 py-4 rounded-md border border-white bg-white/10 text-white hover:bg-white hover:text-blue-600 transition"
+                    className="text-base sm:text-lg px-8 py-3 min-h-[48px] rounded-md border border-white bg-white/10 text-white hover:bg-white hover:text-blue-700 transition-colors"
                     onClick={() => navigate(slide.secondaryRoute)}
                   >
                     {slide.secondaryCta}
@@ -122,31 +123,42 @@ export const HeroCarousel = () => {
 
       {/* Navigation Buttons */}
       <button
+        type="button"
+        aria-label="Previous slide"
         onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/30 rounded-full text-white transition-all duration-300"
+        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 p-3 bg-black/30 hover:bg-black/50 rounded-full text-white transition-colors"
       >
         <ChevronLeft className="w-6 h-6" />
       </button>
       <button
+        type="button"
+        aria-label="Next slide"
         onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/30 rounded-full text-white transition-all duration-300"
+        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 p-3 bg-black/30 hover:bg-black/50 rounded-full text-white transition-colors"
       >
         <ChevronRight className="w-6 h-6" />
       </button>
 
       {/* Slide Indicators */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex space-x-3">
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex space-x-1">
         {slides.map((_, index) => (
           <button
             key={index}
+            type="button"
+            aria-label={`Go to slide ${index + 1}`}
+            aria-current={index === currentSlide}
             onClick={() => setCurrentSlide(index)}
-            className={`w-3 h-3 rounded-full transition-all duration-300 ${
-              index === currentSlide ? "bg-white scale-125" : "bg-white/50"
-            }`}
-          />
+            className="w-8 h-8 flex items-center justify-center"
+          >
+            <span
+              className={`block w-3 h-3 rounded-full ${
+                index === currentSlide ? "bg-white" : "bg-white/50"
+              }`}
+            />
+          </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 

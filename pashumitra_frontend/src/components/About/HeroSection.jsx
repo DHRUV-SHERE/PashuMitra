@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import resources from "../../resource";
 
@@ -10,11 +9,8 @@ export default function HeroSection() {
       <div className="flex flex-col-reverse lg:flex-row items-center min-h-[80vh] w-full">
         
         {/* Left: Text Section */}
-        <motion.div
+        <div
           className="w-full lg:w-2/5 px-6 lg:px-16 py-12 z-10 bg-white text-center lg:text-left"
-          initial={{ opacity: 0, x: -50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8 }}
         >
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6">
             Empowering <br /> The Farmers
@@ -26,7 +22,7 @@ export default function HeroSection() {
             Learn More
             <ArrowRight className="ml-2 h-5 w-5" />
           </button>
-        </motion.div>
+        </div>
 
         {/* Right: Diagonally Clipped Image with 60% Width */}
         <div className="w-full lg:w-3/5 h-[60vh] lg:h-[80vh] relative">

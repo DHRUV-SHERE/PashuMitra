@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion"
 import { Calendar, MapPin, User, Package, ChevronDown, Building, Mail, Shield, Search, Plus, X, Clock, ShoppingCart, Phone } from "lucide-react"
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 export default function CommunityMedicineBank() {
   const [activeTab, setActiveTab] = useState("available")
@@ -55,7 +55,7 @@ export default function CommunityMedicineBank() {
   const fetchMedicines = async () => {
     try {
       setLoading(true);
-      const res = await axios.get("http://localhost:5000/api/community-medicines?status=Available&verified=true");
+      const res = await axios.get(`${API_BASE_URL}/api/community-medicines?status=Available&verified=true`);
       setMedicines(res.data.data || []);
       
       // Debug medicine data
@@ -82,7 +82,7 @@ export default function CommunityMedicineBank() {
   const fetchMedicineDatabase = async () => {
     try {
       setSearchLoading(true);
-      const res = await axios.get("http://localhost:5000/api/medicine-list");
+      const res = await axios.get(`${API_BASE_URL}/api/medicine-list`);
       setMedicineDatabase(res.data || []);
     } catch (err) {
       console.error("Error fetching medicine database:", err);
@@ -131,7 +131,7 @@ export default function CommunityMedicineBank() {
         // Try to fetch the medicine with proper population
         console.log("🔄 Fetching medicine with store details...");
         try {
-          const medicineResponse = await axios.get(`http://localhost:5000/api/community-medicines/${medicine._id}`);
+          const medicineResponse = await axios.get(`${API_BASE_URL}/api/community-medicines/${medicine._id}`);
           const freshMedicine = medicineResponse.data.data;
           
           if (freshMedicine.storeId) {
@@ -172,7 +172,7 @@ export default function CommunityMedicineBank() {
       console.log("📤 Sending order data:", orderData);
 
       const response = await axios.post(
-        "http://localhost:5000/api/community-medicine-orders", 
+        `${API_BASE_URL}/api/community-medicine-orders`, 
         orderData,
         {
           timeout: 10000,
@@ -294,7 +294,7 @@ export default function CommunityMedicineBank() {
 
       console.log("📤 Submitting medicine donation with store ID:", storeData._id);
 
-      const response = await axios.post("http://localhost:5000/api/community-medicines", submitData);
+      const response = await axios.post(`${API_BASE_URL}/api/community-medicines`, submitData);
       
       if (response.data.success) {
         toast.success("Medicine donated successfully! It will be available after admin verification.");
@@ -362,21 +362,15 @@ export default function CommunityMedicineBank() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
+      <div
         className="bg-white shadow-lg border-b"
       >
         <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-          <motion.div
-            initial={{ scale: 0.9 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.5 }}
+          <div
             className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4"
           >
             <Package className="w-8 h-8 text-white" />
-          </motion.div>
+          </div>
           <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
             Community Medicine Bank
           </h1>
@@ -443,18 +437,14 @@ export default function CommunityMedicineBank() {
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <AnimatePresence mode="wait">
+        <>
           {activeTab === "available" ? (
-            <motion.div
+            <div
               key="available"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.4 }}
             >
               {loading ? (
                 <div className="flex justify-center items-center py-12">
@@ -467,11 +457,8 @@ export default function CommunityMedicineBank() {
                     const categoryColor = getCategoryColor(medicine.category);
                     
                     return (
-                      <motion.div
+                      <div
                         key={medicine._id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: index * 0.1 }}
                         className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group"
                       >
                         <div className="p-6">
@@ -550,7 +537,7 @@ export default function CommunityMedicineBank() {
                               </div>
                             ) : (
                               <div className="flex items-center text-sm text-yellow-600">
-                                <span>🔄 Store information loading...</span>
+                                <span>Store information loading...</span>
                               </div>
                             )}
                           </div>
@@ -622,7 +609,7 @@ export default function CommunityMedicineBank() {
                             <span>Max {medicine.distributionLimit} per farmer</span>
                           </div>
                         </div>
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
@@ -635,14 +622,10 @@ export default function CommunityMedicineBank() {
                   <p className="text-gray-500">Be the first to donate medicines to help the community.</p>
                 </div>
               )}
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
+            <div
               key="donate"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.4 }}
               className="max-w-4xl mx-auto"
             >
               {/* Check if user is a store */}
@@ -780,12 +763,9 @@ export default function CommunityMedicineBank() {
                           </div>
                           
                           {/* Search Results Dropdown */}
-                          <AnimatePresence>
+                          <>
                             {showSearchResults && searchResults.length > 0 && (
-                              <motion.div
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
+                              <div
                                 className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto"
                               >
                                 {searchResults.map((medicine, index) => (
@@ -814,9 +794,9 @@ export default function CommunityMedicineBank() {
                                     </div>
                                   </div>
                                 ))}
-                              </motion.div>
+                              </div>
                             )}
-                          </AnimatePresence>
+                          </>
                           
                           {showSearchResults && searchResults.length === 0 && searchQuery.length > 1 && (
                             <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500">
@@ -969,20 +949,18 @@ export default function CommunityMedicineBank() {
                       </div>
                     </div>
 
-                    <motion.button
+                    <button
                       type="submit"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
                       className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-4 px-6 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 font-semibold text-lg shadow-lg shadow-green-200 hover:shadow-green-300"
                     >
                       Donate Medicine to Community
-                    </motion.button>
+                    </button>
                   </form>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </div>
   )

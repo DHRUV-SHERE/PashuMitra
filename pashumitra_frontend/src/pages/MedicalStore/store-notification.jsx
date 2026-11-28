@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
   CheckCircle,
@@ -15,6 +14,7 @@ import {
   Pill,
   Truck,
 } from "lucide-react";
+import { API_BASE_URL } from "../../config/api";
 
 export default function StoreNotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -28,7 +28,7 @@ export default function StoreNotificationsPage() {
     const fetchNotifications = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:5000/api/notifications/${storedId}`
+          `${API_BASE_URL}/api/notifications/${storedId}`
         );
         setNotifications(res.data || []);
       } catch (err) {
@@ -41,7 +41,7 @@ export default function StoreNotificationsPage() {
   const markAsRead = async (id) => {
     try {
       await axios.put(
-        `http://localhost:5000/api/notifications/${id}/read/${storedId}`
+        `${API_BASE_URL}/api/notifications/${id}/read/${storedId}`
       );
       setNotifications((prev) =>
         prev.map((n) =>
@@ -58,7 +58,7 @@ export default function StoreNotificationsPage() {
   const markAllRead = async () => {
     try {
       await axios.put(
-        `http://localhost:5000/api/notifications/user/${storedId}/readall`
+        `${API_BASE_URL}/api/notifications/user/${storedId}/readall`
       );
       setNotifications((prev) =>
         prev.map((n) =>
@@ -74,7 +74,7 @@ export default function StoreNotificationsPage() {
 
   const deleteNotification = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/notifications/${id}`);
+      await axios.delete(`${API_BASE_URL}/api/notifications/${id}`);
       setNotifications((prev) => prev.filter((n) => n._id !== id));
     } catch (err) {
       console.error("❌ Error deleting notification:", err);
@@ -211,24 +211,19 @@ export default function StoreNotificationsPage() {
 
           <main className="md:col-span-3">
             <div className="bg-white rounded-lg shadow-sm p-4">
-              <AnimatePresence>
+              <>
                 {filtered.length === 0 ? (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
+                  <div
                     className="text-center py-12 text-gray-500"
                   >
                     No notifications yet
-                  </motion.div>
+                  </div>
                 ) : (
                   filtered.map((n) => {
                     const hasRead = n.isReadBy?.includes(storedId);
                     return (
-                      <motion.article
+                      <article
                         key={n._id}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
                         className={`flex items-start gap-4 p-4 rounded-lg mb-3 border ${
                           hasRead
                             ? "border-gray-100 bg-white"
@@ -263,11 +258,11 @@ export default function StoreNotificationsPage() {
                             Delete
                           </button>
                         </div>
-                      </motion.article>
+                      </article>
                     );
                   })
                 )}
-              </AnimatePresence>
+              </>
             </div>
           </main>
         </div>

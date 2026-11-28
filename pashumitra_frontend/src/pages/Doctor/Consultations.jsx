@@ -1,7 +1,6 @@
 "use client";
 import io from "socket.io-client";
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import {
   User2,
   Phone,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 export default function DoctorChat() {
   const [farmers, setFarmers] = useState([]);
@@ -48,7 +48,7 @@ export default function DoctorChat() {
 
   // Initialize socket with status listeners
   useEffect(() => {
-    const socket = io("http://localhost:5000");
+    const socket = io(API_BASE_URL, { auth: { token: localStorage.getItem("token") } });
     socketRef.current = socket;
 
     // Join doctor's personal room for notifications
@@ -122,7 +122,7 @@ export default function DoctorChat() {
 
       // Fetch ALL consultations (not just pending)
       const consultRes = await axios.get(
-        `http://localhost:5000/api/consultations/doctor/${doctorId}/requests?status=all`
+        `${API_BASE_URL}/api/consultations/doctor/${doctorId}/requests?status=all`
       );
 
       console.log("All consultations API response:", consultRes.data);
@@ -308,7 +308,7 @@ export default function DoctorChat() {
   const fetchMessages = async (farmerUserId) => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/chat/messages/${farmerUserId}/${doctorId}`
+        `${API_BASE_URL}/api/chat/messages/${farmerUserId}/${doctorId}`
       );
       console.log("Fetched messages:", res.data);
       setMessages((prev) => ({ ...prev, [farmerUserId]: res.data }));
@@ -339,7 +339,7 @@ export default function DoctorChat() {
       console.log("Sending message:", newMessage);
 
       // Send to backend
-      await axios.post("http://localhost:5000/api/chat/send", newMessage);
+      await axios.post(`${API_BASE_URL}/api/chat/send`, newMessage);
 
       setMessage("");
 
@@ -368,7 +368,7 @@ export default function DoctorChat() {
       console.log("Farmer user ID:", farmer.farmerUserId);
 
       const response = await axios.put(
-        `http://localhost:5000/api/consultations/${farmer.requestId}/approve`
+        `${API_BASE_URL}/api/consultations/${farmer.requestId}/approve`
       );
 
       console.log("Approval response:", response.data);
@@ -423,7 +423,7 @@ export default function DoctorChat() {
       }
 
       await axios.put(
-        `http://localhost:5000/api/consultations/${farmer.requestId}/reject`
+        `${API_BASE_URL}/api/consultations/${farmer.requestId}/reject`
       );
 
       setConsultations((prev) => ({ ...prev, [farmer.requestId]: "rejected" }));
@@ -694,12 +694,12 @@ export default function DoctorChat() {
                                     : "bg-red-100 text-red-800"
                                 }`}
                               >
-                                {farmer.status === "approved" && "✅ Approved"}
+                                {farmer.status === "approved" && "Approved"}
                                 {farmer.status === "pending" &&
                                   "⏳ Pending Approval"}
                                 {farmer.status === "completed" &&
-                                  "✅ Completed"}
-                                {farmer.status === "rejected" && "❌ Rejected"}
+                                  "Completed"}
+                                {farmer.status === "rejected" && "Rejected"}
                               </span>
                             </div>
                           </div>
@@ -832,20 +832,16 @@ export default function DoctorChat() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
+                  <button
                     className="text-gray-600 hover:text-gray-900 p-2 transition-colors"
                   >
                     <Phone className="w-5 h-5" />
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
+                  </button>
+                  <button
                     className="text-gray-600 hover:text-gray-900 p-2 transition-colors"
                   >
                     <MoreVertical className="w-5 h-5" />
-                  </motion.button>
+                  </button>
                 </div>
               </div>
 
@@ -861,11 +857,8 @@ export default function DoctorChat() {
                 messages[selectedFarmer.farmerUserId]?.length > 0 ? (
                   messages[selectedFarmer.farmerUserId]?.map((msg, index) => {
                     return (
-                      <motion.div
+                      <div
                         key={msg._id || `${msg.timestamp}-${index}`}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3 }}
                         className={`flex ${
                           msg.sender === "doctor"
                             ? "justify-end"
@@ -899,7 +892,7 @@ export default function DoctorChat() {
                             )}
                           </div>
                         </div>
-                      </motion.div>
+                      </div>
                     );
                   })
                 ) : (
@@ -1014,14 +1007,12 @@ export default function DoctorChat() {
                     />
                   </div>
                   {message.trim() && isChatAvailable(activeChat) ? (
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
+                    <button
                       onClick={handleSendMessage}
                       className="p-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors shadow-sm"
                     >
                       <Send className="w-5 h-5" />
-                    </motion.button>
+                    </button>
                   ) : (
                     <div className="flex items-center gap-1">
                       <button

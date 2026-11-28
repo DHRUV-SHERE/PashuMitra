@@ -27,14 +27,14 @@ const Footer = () => {
               rural communities and veterinary professionals.
             </p>
             <div className="flex space-x-4">
-              <a href="#" className="text-gray-500 hover:text-blue-600">
-                <Facebook size={20} />
+              <a href="#" aria-label="Facebook" className="text-gray-600 hover:text-blue-600 inline-flex p-2">
+                <Facebook size={20} aria-hidden="true" />
               </a>
-              <a href="#" className="text-gray-500 hover:text-blue-600">
-                <Twitter size={20} />
+              <a href="#" aria-label="Twitter" className="text-gray-600 hover:text-blue-600 inline-flex p-2">
+                <Twitter size={20} aria-hidden="true" />
               </a>
-              <a href="#" className="text-gray-500 hover:text-blue-600">
-                <Instagram size={20} />
+              <a href="#" aria-label="Instagram" className="text-gray-600 hover:text-blue-600 inline-flex p-2">
+                <Instagram size={20} aria-hidden="true" />
               </a>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../../config/api";
 
 const EditProfileModal = ({ userData, onClose, onUpdate }) => {
   const [formData, setFormData] = useState({
@@ -22,7 +23,7 @@ const EditProfileModal = ({ userData, onClose, onUpdate }) => {
     e.preventDefault();
     try {
       const res = await axios.put(
-        `http://localhost:5000/api/users/${userData._id}`,
+        `${API_BASE_URL}/api/users/${userData._id}`,
         formData
       );
       onUpdate(res.data.user); // update parent with new data

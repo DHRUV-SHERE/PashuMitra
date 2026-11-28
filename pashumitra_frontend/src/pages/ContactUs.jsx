@@ -3,12 +3,12 @@
 
 import { Phone, Mail, MapPin, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import axios from "axios";
 import Navbar from "../components/Common/Navbar";
 import Footer from "../components/Footer";
 import resources from "../resource";
+import { API_BASE_URL } from "../config/api";
 
 // FAQ Component
 const FAQ = ({ question, answer }) => {
@@ -57,11 +57,8 @@ const HeroSection = () => {
   </div>
 
   {/* Text Section */}
-  <motion.div
+  <div
     className="w-full lg:w-2/5 px-6 lg:px-16 py-12 z-10 text-center lg:text-left"
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.8 }}
   >
     <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6">
       Any Query? <br /> Then why be Confused, Ask Us
@@ -70,7 +67,7 @@ const HeroSection = () => {
       We're here to answer your doubts and guide you with the right
       information you need <b>24 x 7.</b>
     </p>
-  </motion.div>
+  </div>
 </div>
 
       {/* FAQ Section */}
@@ -164,7 +161,7 @@ const ContactUs = () => {
 
     setLoading(true);
     try {
-      const res = await axios.post("http://localhost:5000/api/query", form);
+      const res = await axios.post(`${API_BASE_URL}/api/query`, form);
 
       if (res.data.success) {
         // toast.success("Message sent successfully!");

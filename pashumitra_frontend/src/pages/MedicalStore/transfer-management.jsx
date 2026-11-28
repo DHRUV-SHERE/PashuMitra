@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import {
   Clock,
   Package,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 const filterTabs = [
   "All Transfers",
@@ -49,12 +49,12 @@ const fetchTransfers = async (storeId) => {
     // Fetch both incoming and outgoing transfers for BOTH regular and community orders
     const [regularIncoming, regularOutgoing, communityIncoming, communityOutgoing] = await Promise.all([
       // Regular medicine transfers
-      axios.get(`http://localhost:5000/api/medicine-orders/transfers/incoming/${storeId}`),
-      axios.get(`http://localhost:5000/api/medicine-orders/transfers/outgoing/${storeId}`),
+      axios.get(`${API_BASE_URL}/api/medicine-orders/transfers/incoming/${storeId}`),
+      axios.get(`${API_BASE_URL}/api/medicine-orders/transfers/outgoing/${storeId}`),
       
       // Community medicine transfers  
-      axios.get(`http://localhost:5000/api/community-medicine-orders/transfers/incoming/${storeId}`),
-      axios.get(`http://localhost:5000/api/community-medicine-orders/transfers/outgoing/${storeId}`)
+      axios.get(`${API_BASE_URL}/api/community-medicine-orders/transfers/incoming/${storeId}`),
+      axios.get(`${API_BASE_URL}/api/community-medicine-orders/transfers/outgoing/${storeId}`)
     ]);
 
     console.log("📦 Regular incoming:", regularIncoming.data);
@@ -251,8 +251,8 @@ const fetchTransfers = async (storeId) => {
 
       const endpoint =
         transfer.orderType === "community"
-          ? `http://localhost:5000/api/community-medicine-orders/${transferId}/accept-transfer`
-          : `http://localhost:5000/api/medicine-orders/${transferId}/accept-transfer`;
+          ? `${API_BASE_URL}/api/community-medicine-orders/${transferId}/accept-transfer`
+          : `${API_BASE_URL}/api/medicine-orders/${transferId}/accept-transfer`;
 
       // Get current store data
       const user = JSON.parse(localStorage.getItem("user"));
@@ -295,8 +295,8 @@ const fetchTransfers = async (storeId) => {
 
       const endpoint =
         transfer.orderType === "community"
-          ? `http://localhost:5000/api/community-medicine-orders/${transferId}/reject-transfer`
-          : `http://localhost:5000/api/medicine-orders/${transferId}/reject-transfer`;
+          ? `${API_BASE_URL}/api/community-medicine-orders/${transferId}/reject-transfer`
+          : `${API_BASE_URL}/api/medicine-orders/${transferId}/reject-transfer`;
 
       const response = await axios.patch(endpoint, {
         storeNotes: "Transfer rejected by store",
@@ -323,8 +323,8 @@ const fetchTransfers = async (storeId) => {
 
       const endpoint =
         transfer.orderType === "community"
-          ? `http://localhost:5000/api/community-medicine-orders/${transferId}/complete`
-          : `http://localhost:5000/api/medicine-orders/${transferId}/complete`;
+          ? `${API_BASE_URL}/api/community-medicine-orders/${transferId}/complete`
+          : `${API_BASE_URL}/api/medicine-orders/${transferId}/complete`;
 
       const response = await axios.patch(endpoint, {
         storeNotes: "Transfer completed successfully",
@@ -378,20 +378,14 @@ const fetchTransfers = async (storeId) => {
       <div className="mx-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
-          <motion.h1
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
+          <h1
             className="text-2xl font-semibold text-gray-900 mb-4 sm:mb-0"
           >
             Transfer Management
-          </motion.h1>
+          </h1>
 
           {/* Filter Tabs */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
+          <div
             className="flex gap-1 bg-white rounded-lg p-1 shadow-sm border flex-wrap"
           >
             {filterTabs.map((tab) => (
@@ -407,15 +401,12 @@ const fetchTransfers = async (storeId) => {
                 {tab}
               </button>
             ))}
-          </motion.div>
+          </div>
         </div>
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
+          <div
             className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
           >
             <div className="flex items-center justify-between">
@@ -429,12 +420,9 @@ const fetchTransfers = async (storeId) => {
                 <Truck className="text-blue-600" size={20} />
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
+          <div
             className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
           >
             <div className="flex items-center justify-between">
@@ -448,12 +436,9 @@ const fetchTransfers = async (storeId) => {
                 <ArrowLeft className="text-green-600" size={20} />
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
+          <div
             className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
           >
             <div className="flex items-center justify-between">
@@ -467,12 +452,9 @@ const fetchTransfers = async (storeId) => {
                 <ArrowRight className="text-blue-600" size={20} />
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
+          <div
             className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
           >
             <div className="flex items-center justify-between">
@@ -486,12 +468,9 @@ const fetchTransfers = async (storeId) => {
                 <Clock className="text-yellow-600" size={20} />
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.6 }}
+          <div
             className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
           >
             <div className="flex items-center justify-between">
@@ -505,7 +484,7 @@ const fetchTransfers = async (storeId) => {
                 <CheckCircle className="text-green-600" size={20} />
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* Transfer Requests */}
@@ -527,11 +506,8 @@ const fetchTransfers = async (storeId) => {
         {!loading && (
           <div className="space-y-4">
             {filteredTransfers.map((transfer, index) => (
-              <motion.div
+              <div
                 key={transfer.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
                 className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -650,35 +626,29 @@ const fetchTransfers = async (storeId) => {
                     {transfer.status === "pending" &&
                     transfer.type === "incoming" ? (
                       <div className="flex gap-2">
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
+                        <button
                           onClick={() => handleApprove(transfer.id)}
                           className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors"
                         >
                           <CheckCircle size={16} />
                           Accept
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
+                        </button>
+                        <button
                           onClick={() => handleReject(transfer.id)}
                           className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors"
                         >
                           Reject
-                        </motion.button>
+                        </button>
                       </div>
                     ) : transfer.status === "in-transit" &&
                       transfer.type === "incoming" ? (
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
+                      <button
                         onClick={() => handleComplete(transfer.id)}
                         className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-700 transition-colors"
                       >
                         <CheckCircle size={16} />
                         Mark Complete
-                      </motion.button>
+                      </button>
                     ) : (
                       <div className="flex items-center gap-2">
                         {transfer.status === "completed" ? (
@@ -714,15 +684,13 @@ const fetchTransfers = async (storeId) => {
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         )}
 
         {!loading && filteredTransfers.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+          <div
             className="text-center py-12 text-gray-500"
           >
             <Truck size={48} className="mx-auto mb-4 text-gray-300" />
@@ -732,7 +700,7 @@ const fetchTransfers = async (storeId) => {
                 ? "Try changing your filters to see more transfers"
                 : "No transfer requests available at the moment"}
             </p>
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

@@ -1,18 +1,13 @@
 "use client"
 
-import { motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
 
 export default function CTASection() {
   return (
     <section className="py-16 bg-white">
       <div className="container mx-auto px-4">
-        <motion.div
+        <div
           className="max-w-4xl mx-auto bg-blue-50 rounded-2xl p-8 md:p-12 text-center"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
         >
           <h2 className="text-3xl md:text-4xl font-bold mb-6 text-gray-900">
             Ready to Transform Your Farming Experience?
@@ -25,7 +20,7 @@ export default function CTASection() {
             Get Started
             <ArrowRight className="ml-2 h-5 w-5" />
           </button>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

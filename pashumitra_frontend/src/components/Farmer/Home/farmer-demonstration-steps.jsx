@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import resources from "../../../resource";
 
@@ -56,9 +55,7 @@ export default function FarmerStepsTimeline() {
                   className={`w-1/2 pr-2 md:pr-4 ${isLeft ? "text-right" : ""}`}
                 >
                   {isLeft && (
-                    <motion.div
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
+                    <div
                       className={`inline-block p-4 md:p-5 text-left text-white shadow-lg transition-all
                         ${index <= activeStep ? "bg-blue-600" : "bg-gray-400"}
                       `}
@@ -78,19 +75,14 @@ export default function FarmerStepsTimeline() {
                       <p className="text-xs md:text-sm opacity-90">
                         {step.desc}
                       </p>
-                    </motion.div>
+                    </div>
                   )}
                 </div>
 
                 {/* Node */}
-                <motion.div
+                <div
                   className={`w-6 h-6 md:w-8 md:h-8 rounded-full border-4 bg-white z-10 
                     ${index <= activeStep ? "border-blue-600" : "border-gray-400"}`}
-                  animate={{
-                    backgroundColor: index === activeStep ? "#2563EB" : "white",
-                    scale: index === activeStep ? 1.2 : 1,
-                  }}
-                  transition={{ duration: 0.3 }}
                 />
 
                 {/* Right Side */}
@@ -98,9 +90,7 @@ export default function FarmerStepsTimeline() {
                   className={`w-1/2 pl-2 md:pl-4 ${!isLeft ? "text-left" : ""}`}
                 >
                   {!isLeft && (
-                    <motion.div
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
+                    <div
                       className={`inline-block p-4 md:p-5 text-left text-white shadow-lg transition-all
                         ${index <= activeStep ? "bg-blue-600" : "bg-gray-400"}
                       `}
@@ -120,7 +110,7 @@ export default function FarmerStepsTimeline() {
                       <p className="text-xs md:text-sm opacity-90">
                         {step.desc}
                       </p>
-                    </motion.div>
+                    </div>
                   )}
                 </div>
               </div>

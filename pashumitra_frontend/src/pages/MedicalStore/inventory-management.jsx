@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { motion } from "framer-motion"
 import { Search, Plus, Edit3, Trash2, ChevronDown, Filter, X, GripVertical, RefreshCw, Package, ArrowRight, List, BarChart3, AlertTriangle, Upload } from "lucide-react"
 import resources from "../../resource"
+import { API_BASE_URL, apiFetch } from "../../config/api";
 
 const categories = ["All Categories", "Antibiotic", "Analgesic", "Antipyretic", "Vitamin Supplement", "Antacid", "Antihistamine", "Antifungal", "Antiseptic", "Antiviral"]
 
@@ -52,12 +52,12 @@ export default function InventoryManagement() {
       setError("")
       setLoading(true)
       
-      const medicinesUrl = `http://localhost:5000/api/medicines/store/${storeId}`
-      const medicineListUrl = `http://localhost:5000/api/medicine-list`
+      const medicinesUrl = `${API_BASE_URL}/api/medicines/store/${storeId}`
+      const medicineListUrl = `${API_BASE_URL}/api/medicine-list`
       
       const [medicinesRes, medicineListRes] = await Promise.all([
-        fetch(medicinesUrl),
-        fetch(medicineListUrl)
+        apiFetch(medicinesUrl),
+        apiFetch(medicineListUrl)
       ])
       
       if (!medicinesRes.ok) throw new Error('Failed to fetch store medicines')
@@ -162,7 +162,7 @@ export default function InventoryManagement() {
 
       console.log("➕ Adding medicine:", medicineData)
 
-      const res = await fetch("http://localhost:5000/api/medicines", {
+      const res = await apiFetch(`${API_BASE_URL}/api/medicines`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(medicineData),
@@ -189,7 +189,7 @@ export default function InventoryManagement() {
   // Update medicine - FIXED: Now properly updates existing medicine
   const handleUpdateMedicine = async (medicineId, updatedData) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/medicines/${medicineId}`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/medicines/${medicineId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updatedData),
@@ -218,7 +218,7 @@ export default function InventoryManagement() {
     if (!confirm("Are you sure you want to delete this medicine from your inventory?")) return
     
     try {
-      const res = await fetch(`http://localhost:5000/api/medicines/${medicineId}`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/medicines/${medicineId}`, {
         method: "DELETE",
       })
       
@@ -290,14 +290,12 @@ export default function InventoryManagement() {
       <div className="max-w-7xl mx-auto">
         
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="mb-6"
         >
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Inventory Management</h1>
           <p className="text-gray-600">Manage your medicine stock and inventory</p>
-        </motion.div>
+        </div>
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -345,32 +343,26 @@ export default function InventoryManagement() {
         </div>
 
         {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
+          <div
             className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6 flex justify-between items-center"
           >
             <span>{error}</span>
             <button onClick={() => setError("")} className="text-red-700 hover:text-red-900">
               <X size={16} />
             </button>
-          </motion.div>
+          </div>
         )}
 
         {!storeId ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+          <div
             className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded"
           >
             Loading store information...
-          </motion.div>
+          </div>
         ) : (
           <>
             {/* Quick Add Medicine Section */}
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
+            <div
               className="bg-white rounded-lg shadow-sm p-6 mb-6 border border-gray-200"
             >
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -442,15 +434,13 @@ export default function InventoryManagement() {
                   )}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
               
               {/* Medicine Catalog - Left Side */}
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
+              <div
                 className="xl:col-span-1 bg-white rounded-lg shadow-sm border border-gray-200"
               >
                 <div className="p-4 border-b border-gray-200">
@@ -479,13 +469,11 @@ export default function InventoryManagement() {
                     ) : (
                       <div className="space-y-2">
                         {medicineList.map((medicine) => (
-                          <motion.div
+                          <div
                             key={medicine._id}
                             draggable
                             onDragStart={() => handleDragStart(medicine)}
                             className="bg-gray-50 border border-gray-200 rounded-lg p-3 cursor-move hover:bg-gray-100 transition-colors group"
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
                           >
                             <div className="flex items-center gap-3">
                               <GripVertical className="text-gray-400 flex-shrink-0 group-hover:text-gray-600" size={14} />
@@ -500,18 +488,16 @@ export default function InventoryManagement() {
                                 </div>
                               </div>
                             </div>
-                          </motion.div>
+                          </div>
                         ))}
                       </div>
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Right Side - Drop Zone and Inventory */}
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
+              <div
                 className="xl:col-span-2 space-y-6"
               >
                 {/* Drop Zone Section */}
@@ -620,7 +606,7 @@ export default function InventoryManagement() {
                         No medicines found matching your search criteria.
                       </div>
                     ) : (
-                      <div className="overflow-hidden">
+                      <div className="overflow-x-auto">
                         <table className="w-full">
                           <thead>
                             <tr className="border-b border-gray-200">
@@ -634,11 +620,8 @@ export default function InventoryManagement() {
                           </thead>
                           <tbody>
                             {filteredMedicines.map((medicine, index) => (
-                              <motion.tr
+                              <tr
                                 key={medicine._id}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: index * 0.05 }}
                                 className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
                               >
                                 <td className="py-3 px-4">
@@ -692,7 +675,7 @@ export default function InventoryManagement() {
                                     </button>
                                   </div>
                                 </td>
-                              </motion.tr>
+                              </tr>
                             ))}
                           </tbody>
                         </table>
@@ -700,7 +683,7 @@ export default function InventoryManagement() {
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </div>
             </div>
 
             {/* Add/Edit Medicine Modal */}
@@ -788,9 +771,7 @@ function AddEditMedicineModal({ medicine, onClose, onSubmit, isEdit = false, isN
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
+      <div
         className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
       >
         <div className="flex justify-between items-center mb-4">
@@ -811,7 +792,7 @@ function AddEditMedicineModal({ medicine, onClose, onSubmit, isEdit = false, isN
           <h3 className="font-semibold text-gray-900">{medicine.name}</h3>
           {isNewMedicine && (
             <div className="mb-2 p-2 bg-yellow-100 text-yellow-800 rounded text-sm">
-              ⚠️ This is a new medicine entry. Please verify details below.
+              Note: This is a new medicine entry. Please verify details below.
             </div>
           )}
           <p className="text-sm text-gray-600">{medicine.manufacturer}</p>
@@ -934,7 +915,7 @@ function AddEditMedicineModal({ medicine, onClose, onSubmit, isEdit = false, isN
             </button>
           </div>
         </form>
-      </motion.div>
+      </div>
     </div>
   )
 }

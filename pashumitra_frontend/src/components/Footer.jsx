@@ -17,7 +17,7 @@ const Footer = () => {
           <div>
             <div className="flex items-center mb-4">
               <div className="h-8 w-rounded-md flex items-center justify-center">
-                  <img src={resources.Logo.src} alt="FarmerCare Logo" className="h-8" />
+                  <img src={resources.Logo.src} alt="PashuMitra logo" className="h-8" />
               </div>
               <span className="ml-2 text-lg font-semibold text-gray-900">
                 PashuMitra
@@ -28,14 +28,14 @@ const Footer = () => {
               rural communities and veterinary professionals.
             </p>
             <div className="flex space-x-4">
-              <a href="#" className="text-gray-500 hover:text-blue-600">
-                <Facebook size={20} />
+              <a href="#" aria-label="Facebook" className="text-gray-600 hover:text-blue-600 inline-flex p-2">
+                <Facebook size={20} aria-hidden="true" />
               </a>
-              <a href="#" className="text-gray-500 hover:text-blue-600">
-                <Twitter size={20} />
+              <a href="#" aria-label="Twitter" className="text-gray-600 hover:text-blue-600 inline-flex p-2">
+                <Twitter size={20} aria-hidden="true" />
               </a>
-              <a href="#" className="text-gray-500 hover:text-blue-600">
-                <Instagram size={20} />
+              <a href="#" aria-label="Instagram" className="text-gray-600 hover:text-blue-600 inline-flex p-2">
+                <Instagram size={20} aria-hidden="true" />
               </a>
             </div>
           </div>

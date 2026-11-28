@@ -1,7 +1,6 @@
 "use client";
 import io from "socket.io-client";
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import {
   User2,
   Phone,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 export default function ConsultDoctor() {
   const [doctors, setDoctors] = useState([]);
@@ -50,7 +50,7 @@ export default function ConsultDoctor() {
   }, [messages, selectedDoctor]);
 
   useEffect(() => {
-    const socket = io("http://localhost:5000");
+    const socket = io(API_BASE_URL, { auth: { token: localStorage.getItem("token") } });
     socketRef.current = socket;
 
     // Join farmer's personal room for notifications
@@ -113,7 +113,7 @@ export default function ConsultDoctor() {
   const fetchConsultationStatus = async (doctorId) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/consultations/status/${doctorId}/${farmerId}`
+        `${API_BASE_URL}/api/consultations/status/${doctorId}/${farmerId}`
       );
       return response.data;
     } catch (err) {
@@ -126,14 +126,14 @@ export default function ConsultDoctor() {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/users/doctors");
+        const res = await axios.get(`${API_BASE_URL}/api/users/doctors`);
         const docs = res.data;
 
         const docsWithSchedule = await Promise.all(
           docs.map(async (doc) => {
             try {
               const schedRes = await axios.get(
-                `http://localhost:5000/api/schedules/${doc._id}`
+                `${API_BASE_URL}/api/schedules/${doc._id}`
               );
 
               // Fetch consultation status for each doctor
@@ -329,7 +329,7 @@ export default function ConsultDoctor() {
       console.log("Sending consultation request with details:", payload);
 
       const response = await axios.post(
-        "http://localhost:5000/api/consultations",
+        `${API_BASE_URL}/api/consultations`,
         payload
       );
 
@@ -394,7 +394,7 @@ export default function ConsultDoctor() {
   const fetchMessages = async (doctorId) => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/chat/messages/${farmerId}/${doctorId}`
+        `${API_BASE_URL}/api/chat/messages/${farmerId}/${doctorId}`
       );
       setMessages((prev) => ({ ...prev, [doctorId]: res.data }));
     } catch (err) {
@@ -420,7 +420,7 @@ export default function ConsultDoctor() {
       };
 
       // Send to backend first
-      await axios.post("http://localhost:5000/api/chat/send", newMessage);
+      await axios.post(`${API_BASE_URL}/api/chat/send`, newMessage);
 
       // Emit via socket - the socket response will update the UI
       if (socketRef.current) {
@@ -657,7 +657,7 @@ export default function ConsultDoctor() {
             </div>
 
             <p className="text-xs text-blue-600 mt-3">
-              💡 Chat will be available immediately after doctor approves your
+              Note: Chat will be available immediately after doctor approves your
               request
             </p>
           </div>
@@ -879,20 +879,16 @@ export default function ConsultDoctor() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
+                  <button
                     className="text-gray-600 hover:text-gray-900 p-2 transition-colors"
                   >
                     <Phone className="w-5 h-5" />
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
+                  </button>
+                  <button
                     className="text-gray-600 hover:text-gray-900 p-2 transition-colors"
                   >
                     <MoreVertical className="w-5 h-5" />
-                  </motion.button>
+                  </button>
                 </div>
               </div>
 
@@ -906,11 +902,8 @@ export default function ConsultDoctor() {
               >
                 {messages[selectedDoctor?._id]?.length > 0 ? (
                   messages[selectedDoctor?._id]?.map((msg) => (
-                    <motion.div
+                    <div
                       key={msg._id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3 }}
                       className={`flex ${
                         msg.sender === "farmer"
                           ? "justify-end"
@@ -942,7 +935,7 @@ export default function ConsultDoctor() {
                           )}
                         </div>
                       </div>
-                    </motion.div>
+                    </div>
                   ))
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-gray-500">
@@ -986,14 +979,12 @@ export default function ConsultDoctor() {
                     />
                   </div>
                   {message.trim() && isConsultationApproved(activeChat?._id) ? (
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
+                    <button
                       onClick={handleSendMessage}
                       className="p-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors shadow-sm"
                     >
                       <Send className="w-5 h-5" />
-                    </motion.button>
+                    </button>
                   ) : (
                     <div className="flex items-center gap-1">
                       <button

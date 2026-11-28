@@ -1,9 +1,9 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { FileText, Download, Eye, X } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../../config/api";
 
 export default function AwarenessBlogs() {
   const [blogs, setBlogs] = useState([]);
@@ -18,7 +18,7 @@ export default function AwarenessBlogs() {
 
   const fetchBlogs = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/docs");
+      const res = await axios.get(`${API_BASE_URL}/api/docs`);
       setBlogs(res.data);
     } catch (err) {
       console.error("Error fetching blogs:", err);
@@ -32,7 +32,7 @@ export default function AwarenessBlogs() {
       return;
     }
     try {
-      await axios.put(`http://localhost:5000/api/docs/${id}/view`);
+      await axios.put(`${API_BASE_URL}/api/docs/${id}/view`);
       setBlogs((prev) =>
         prev.map((b) =>
           b._id === id ? { ...b, views: (b.views || 0) + 1 } : b
@@ -46,13 +46,13 @@ export default function AwarenessBlogs() {
 
   const handleDownload = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/docs/${id}/download`);
+      await axios.put(`${API_BASE_URL}/api/docs/${id}/download`);
       setBlogs((prev) =>
         prev.map((b) =>
           b._id === id ? { ...b, downloads: (b.downloads || 0) + 1 } : b
         )
       );
-      window.open(`http://localhost:5000/api/docs/${id}/download`, "_blank");
+      window.open(`${API_BASE_URL}/api/docs/${id}/download`, "_blank");
     } catch (err) {
       console.error("Error incrementing download:", err);
     }
@@ -71,7 +71,7 @@ export default function AwarenessBlogs() {
   });
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div>
       <div className="flex flex-col sm:flex-row sm:justify-between items-center mb-6 gap-4">
         <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <FileText className="w-6 h-6 text-green-600" /> Blogs & Documents
@@ -118,9 +118,8 @@ export default function AwarenessBlogs() {
       {/* Blog Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredBlogs.map((blog) => (
-          <motion.div
+          <div
             key={blog._id}
-            whileHover={{ scale: 1.02 }}
             className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition"
           >
             {/* Header with PDF icon */}
@@ -177,7 +176,7 @@ export default function AwarenessBlogs() {
                 </button>
               )}
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
 
@@ -200,6 +199,6 @@ export default function AwarenessBlogs() {
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

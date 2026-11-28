@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
 import { BarChart3, Plus, Upload, Target } from "lucide-react"
 
 import DashboardTab from "../../components/Doctor/Awareness/Dashboard"
@@ -24,19 +23,17 @@ export default function AwarenessPage() {
       <div className="max-w-[80vw] mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+        <div className="mb-8">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Veterinary Awarness Dashboard</h1>
           <p className="text-gray-600">Manage your livestock awareness content and campaigns</p>
-        </motion.div>
+        </div>
 
         {/* Navigation Tabs */}
         <div className="bg-white rounded-xl p-2 shadow-sm border border-gray-100 mb-8">
           <div className="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-1">
             {tabs.map((tab) => (
-              <motion.button
+              <button
                 key={tab.id}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center justify-center px-4 py-3 rounded-lg font-medium transition-all ${
                   activeTab === tab.id
@@ -46,23 +43,19 @@ export default function AwarenessPage() {
               >
                 <tab.icon className="w-4 h-4 mr-2" />
                 <span>{tab.label}</span>
-              </motion.button>
+              </button>
             ))}
           </div>
         </div>
 
         {/* Tab Content */}
-        <AnimatePresence mode="wait">
-          <motion.div
+        <>
+          <div
             key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25 }}
           >
             {tabs.find((t) => t.id === activeTab)?.component}
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        </>
       </div>
     </div>
   )

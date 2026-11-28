@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import axios from "axios"
-import { motion } from "framer-motion"
+import { API_BASE_URL } from "../../../config/api";
 
 export default function DashboardTab() {
   const [doctorId, setDoctorId] = useState(null)
@@ -33,12 +33,12 @@ export default function DashboardTab() {
 
         const [campaignRes, postRes, docRes, recentCampaigns, recentPosts, recentDocs] =
           await Promise.all([
-            axios.get(`http://localhost:5000/api/dashboard/campaigns/count/${doctorId}`),
-            axios.get(`http://localhost:5000/api/dashboard/posts/count/${doctorId}`),
-            axios.get(`http://localhost:5000/api/dashboard/docs/count/${doctorId}`),
-            axios.get(`http://localhost:5000/api/dashboard/campaigns/recent/${doctorId}`),
-            axios.get(`http://localhost:5000/api/dashboard/posts/recent/${doctorId}`),
-            axios.get(`http://localhost:5000/api/dashboard/docs/recent/${doctorId}`)
+            axios.get(`${API_BASE_URL}/api/dashboard/campaigns/count/${doctorId}`),
+            axios.get(`${API_BASE_URL}/api/dashboard/posts/count/${doctorId}`),
+            axios.get(`${API_BASE_URL}/api/dashboard/docs/count/${doctorId}`),
+            axios.get(`${API_BASE_URL}/api/dashboard/campaigns/recent/${doctorId}`),
+            axios.get(`${API_BASE_URL}/api/dashboard/posts/recent/${doctorId}`),
+            axios.get(`${API_BASE_URL}/api/dashboard/docs/recent/${doctorId}`)
           ])
 
         setStats({
@@ -79,10 +79,7 @@ export default function DashboardTab() {
   }, [doctorId])
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+    <div
       className="space-y-6"
     >
       {/* Stats */}
@@ -119,6 +116,6 @@ export default function DashboardTab() {
           )}
         </ul>
       </div>
-    </motion.div>
+    </div>
   )
 }

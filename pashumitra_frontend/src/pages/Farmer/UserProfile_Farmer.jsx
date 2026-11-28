@@ -4,6 +4,7 @@ import ProfileHeader from "../../components/Farmer/Profile/ProfileHeader";
 import ProfileCard from "../../components/Farmer/Profile/ProfileCard";
 import ProfileInformation from "../../components/Farmer/Profile/ProfileInformation";
 import resources from "../../resource";
+import { API_BASE_URL } from "../../config/api";
 
 const UserProfile = () => {
   const [userData, setUserData] = useState(null);
@@ -13,7 +14,7 @@ const UserProfile = () => {
   const fetchUserData = async () => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/users/${user._id}`
+        `${API_BASE_URL}/api/users/${user._id}`
       );
       setUserData(res.data);
 
@@ -21,7 +22,7 @@ const UserProfile = () => {
       const farmerId = res.data?.farmerProfile?._id;
       if (farmerId) {
         const vRes = await axios.get(
-          `http://localhost:5000/api/farmer/varify/status/${farmerId}`
+          `${API_BASE_URL}/api/farmer/varify/status/${farmerId}`
         );
         setVerificationData(vRes.data);
       }

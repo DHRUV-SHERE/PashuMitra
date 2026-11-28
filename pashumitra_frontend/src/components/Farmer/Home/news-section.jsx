@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { Calendar, User, FileText } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import resource from "../../../resource";
+import { API_BASE_URL } from "../../../config/api";
 
 export default function NewsSection() {
   const [blogs, setBlogs] = useState([]);
@@ -16,7 +16,7 @@ export default function NewsSection() {
 
   const fetchBlogs = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/docs");
+      const res = await axios.get(`${API_BASE_URL}/api/docs`);
       setBlogs(res.data);
     } catch (err) {
       console.error("Error fetching blogs:", err);
@@ -28,11 +28,7 @@ export default function NewsSection() {
     <section className="py-16 bg-gradient-to-br from-blue-50 to-green-50">
       <div className="container mx-auto px-6 lg:px-12">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
+        <div
           className="text-center mb-14"
         >
           <h2 className="text-3xl lg:text-4xl font-bold text-gray-800 mb-3">
@@ -42,16 +38,12 @@ export default function NewsSection() {
             Stay informed with expert-written blogs and important veterinary
             updates — helping you keep your livestock healthy and productive.
           </p>
-        </motion.div>
+        </div>
 
         {/* Main Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           {/* Left Illustration */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7 }}
-            viewport={{ once: true }}
+          <div
             className="flex justify-center"
           >
             <img
@@ -59,18 +51,14 @@ export default function NewsSection() {
               alt="Awareness"
               className="w-[250px] h-[250px] md:w-[40vh] md:h-[40vh] rounded-full object-cover shadow-2xl border-4 border-white"
             />
-          </motion.div>
+          </div>
 
           {/* Right Blogs Preview */}
           {/* Right Blogs Preview */}
           <div className="space-y-6">
             {blogs.slice(0, 3).map((blog, index) => (
-              <motion.div
+              <div
                 key={blog._id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1, duration: 0.6 }}
-                viewport={{ once: true }}
                 className="bg-white rounded-xl shadow-md hover:shadow-lg p-6 transition border-l-4 border-blue-500"
               >
                 <div className="flex items-start gap-4">
@@ -109,15 +97,11 @@ export default function NewsSection() {
                     </a>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
 
             {/* Explore More Button */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ delay: 0.3, duration: 0.6 }}
-              viewport={{ once: true }}
+            <div
               className="text-center pt-4"
             >
               <a
@@ -126,7 +110,7 @@ export default function NewsSection() {
               >
                 Explore More Blogs & Docs →
               </a>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

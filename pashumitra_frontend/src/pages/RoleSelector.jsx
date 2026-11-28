@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import resources from "../resource";
 
 const roles = [
@@ -52,7 +51,7 @@ const RoleSelector = () => {
           const isDimmed = activeIndex !== null && activeIndex !== i;
 
           return (
-            <motion.div
+            <div
               key={i}
               className={`h-[500px] rounded-3xl shadow-lg flex-shrink-0 relative overflow-hidden scroll-snap-start cursor-pointer transition-all duration-500 ${
                 isActive ? "w-[750px]" : isDimmed ? "w-[300px]" : "w-[350px]"
@@ -84,14 +83,10 @@ const RoleSelector = () => {
                   {role.title}
                 </h2>
 
-                <AnimatePresence>
+                <>
                   {isActive && (
-                    <motion.div
+                    <div
                       key="expanded"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 20 }}
-                      transition={{ duration: 0.4 }}
                       className="mt-4 w-full flex flex-row gap-6"
                     >
                       <div className="flex flex-col gap-3 flex-1">
@@ -116,11 +111,11 @@ const RoleSelector = () => {
                           className="rounded-xl shadow-lg h-[300px] w-full object-cover"
                         />
                       </div>
-                    </motion.div>
+                    </div>
                   )}
-                </AnimatePresence>
+                </>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -149,13 +144,9 @@ const RoleSelector = () => {
       </div>
 
       {/* Mobile Modal */}
-      <AnimatePresence>
+      <>
         {mobileViewIndex !== null && (
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 50 }}
-            transition={{ duration: 0.3 }}
+          <div
             className="fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center px-4 z-50"
           >
             <div className="relative bg-white rounded-2xl p-6 max-w-sm w-full max-h-[90vh] overflow-y-auto shadow-xl">
@@ -183,9 +174,9 @@ const RoleSelector = () => {
                 Sign Up
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 };

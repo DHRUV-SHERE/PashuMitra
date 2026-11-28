@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Target, Calendar, Users, ArrowRight, Plus } from "lucide-react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
+import { API_BASE_URL } from "../../../config/api";
 
 const CampaignsTab = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -41,7 +41,7 @@ const CampaignsTab = () => {
 
         // Doctor details fetch करायचे असल्यास
         const res = await axios.get(
-          `http://localhost:5000/api/users/${storedUser._id}`
+          `${API_BASE_URL}/api/users/${storedUser._id}`
         );
         setDoctorName(res.data.name);
       } catch (err) {
@@ -66,7 +66,7 @@ const CampaignsTab = () => {
     const fetchCampaigns = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:5000/api/campaigns/active"
+          `${API_BASE_URL}/api/campaigns/active`
         );
         const campaignsData = res.data;
 
@@ -75,7 +75,7 @@ const CampaignsTab = () => {
           campaignsData.map(async (camp) => {
             try {
               const regRes = await axios.get(
-                `http://localhost:5000/api/campaigns/${camp._id}/registrations`
+                `${API_BASE_URL}/api/campaigns/${camp._id}/registrations`
               );
               return { ...camp, participants: regRes.data.participants };
             } catch {
@@ -143,7 +143,7 @@ const CampaignsTab = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:5000/api/campaigns/create",
+        `${API_BASE_URL}/api/campaigns/create`,
         payload
       );
       setCampaigns([...campaigns, res.data]);
@@ -194,33 +194,25 @@ const CampaignsTab = () => {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
+    <div
       className="space-y-6"
     >
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-semibold text-gray-900 flex items-center">
           <Target className="w-6 h-6 text-blue-600 mr-2" /> Ongoing Campaigns
         </h2>
-        <motion.button
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
+        <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg shadow-sm"
         >
           <Plus className="w-4 h-4 mr-2" /> Create Campaign
-        </motion.button>
+        </button>
       </div>
 
       {/* Create Campaign Form */}
-      <AnimatePresence>
+      <>
         {showForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
+          <div
             className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100"
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -419,24 +411,21 @@ const CampaignsTab = () => {
               />
             </div>
 
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
+            <button
               onClick={handleCreateCampaign}
               className="mt-4 px-6 py-2 bg-green-600 text-white rounded-lg"
             >
               Save Campaign
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* Campaign List */}
       <div className="space-y-4">
         {campaigns.map((campaign) => (
-          <motion.div
+          <div
             key={campaign._id}
-            whileHover={{ scale: 1.01 }}
             className="p-4 rounded-lg border border-gray-100 shadow-sm hover:shadow-md bg-white transition-all"
           >
             <h3 className="text-lg font-medium text-gray-900">
@@ -454,12 +443,12 @@ const CampaignsTab = () => {
                 <Users className="w-4 h-4 inline mr-1" />{" "}
                 {campaign.participants} Participants
               </span>
-              <span>📍 {campaign.location}</span>
-              {campaign.organizerOrg && <span>🏥 {campaign.organizerOrg}</span>}
-              {doctorName && <span>👨‍⚕️ {doctorName}</span>}
-              {campaign.contact && <span>📞 {campaign.contact}</span>}
-              {campaign.benefits && <span>🎁 {campaign.benefits}</span>}
-              {campaign.animalType && <span>🐄 {campaign.animalType}</span>}
+              <span>Location: {campaign.location}</span>
+              {campaign.organizerOrg && <span>Organizer: {campaign.organizerOrg}</span>}
+              {doctorName && <span>Dr. {doctorName}</span>}
+              {campaign.contact && <span>Contact: {campaign.contact}</span>}
+              {campaign.benefits && <span>Benefits: {campaign.benefits}</span>}
+              {campaign.animalType && <span>Animals: {campaign.animalType}</span>}
             </div>
 
             <div className="mt-4">
@@ -474,16 +463,14 @@ const CampaignsTab = () => {
               </p>
             </div>
 
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
+            <button
               className="mt-4 flex items-center text-blue-600 hover:underline"
               onClick={async () => {
                 setSelectedCampaign(campaign);
                 setLoadingRegs(true);
                 try {
                   const res = await axios.get(
-                    `http://localhost:5000/api/campaigns/${campaign._id}/registrations`
+                    `${API_BASE_URL}/api/campaigns/${campaign._id}/registrations`
                   );
 
                   // update registrations array
@@ -520,23 +507,17 @@ const CampaignsTab = () => {
               }}
             >
               View Details <ArrowRight className="w-4 h-4 ml-1" />
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
         ))}
       </div>
       {/* View / Edit Modal */}
-      <AnimatePresence>
+      <>
         {selectedCampaign && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
           >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
+            <div
               className="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl overflow-y-auto max-h-[90vh]"
             >
               <h3 className="text-lg font-semibold mb-4">Edit Campaign</h3>
@@ -794,7 +775,7 @@ const CampaignsTab = () => {
                     onClick={async () => {
                       try {
                         const res = await axios.put(
-                          `http://localhost:5000/api/campaigns/${selectedCampaign._id}`,
+                          `${API_BASE_URL}/api/campaigns/${selectedCampaign._id}`,
                           selectedCampaign
                         );
                         setCampaigns((prev) =>
@@ -835,7 +816,7 @@ const CampaignsTab = () => {
                     onClick={async () => {
                       try {
                         await axios.delete(
-                          `http://localhost:5000/api/campaigns/${selectedCampaign._id}`
+                          `${API_BASE_URL}/api/campaigns/${selectedCampaign._id}`
                         );
                         setCampaigns((prev) =>
                           prev.filter((c) => c._id !== selectedCampaign._id)
@@ -869,11 +850,11 @@ const CampaignsTab = () => {
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
-    </motion.div>
+      </>
+    </div>
   );
 };
 

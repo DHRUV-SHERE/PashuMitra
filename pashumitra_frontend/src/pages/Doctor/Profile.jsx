@@ -6,6 +6,7 @@ import toast from "react-hot-toast"; // Make sure it's installed
 import { motion } from "framer-motion";
 import { Clock, User, Calendar } from "lucide-react";
 import resources from "../../resource";
+import { API_BASE_URL } from "../../config/api";
 
 export default function ProfileSchedule() {
   const [profile, setProfile] = useState(null);
@@ -56,7 +57,7 @@ export default function ProfileSchedule() {
   const fetchProfileAndSchedule = async () => {
     try {
       const userRes = await axios.get(
-        `http://localhost:5000/api/users/${user._id}`
+        `${API_BASE_URL}/api/users/${user._id}`
       );
       const userData = userRes.data;
 
@@ -64,7 +65,7 @@ export default function ProfileSchedule() {
       let verificationStatus = "not_submitted";
       try {
         const verificationRes = await axios.get(
-          `http://localhost:5000/api/verification/status/${user._id}?role=Doctor`
+          `${API_BASE_URL}/api/verification/status/${user._id}?role=Doctor`
         );
         verificationStatus =
           verificationRes.data.verificationStatus || "pending";
@@ -90,7 +91,7 @@ export default function ProfileSchedule() {
       let scheduleData;
       try {
         const scheduleRes = await axios.get(
-          `http://localhost:5000/api/schedules/${user._id}`
+          `${API_BASE_URL}/api/schedules/${user._id}`
         );
         scheduleData = scheduleRes.data;
       } catch (err) {
@@ -138,7 +139,7 @@ export default function ProfileSchedule() {
   const handleUpdateSchedule = async () => {
     try {
       await axios.put(
-        `http://localhost:5000/api/schedules/${user._id}`,
+        `${API_BASE_URL}/api/schedules/${user._id}`,
         schedule
       );
 
@@ -164,7 +165,7 @@ export default function ProfileSchedule() {
         schedule,
       };
 
-      await axios.put(`http://localhost:5000/api/users/${user._id}`, payload);
+      await axios.put(`${API_BASE_URL}/api/users/${user._id}`, payload);
 
       const updatedUser = {
         ...user,
@@ -201,7 +202,7 @@ export default function ProfileSchedule() {
       formData.append("licenseNumber", license);
 
       await axios.post(
-        `http://localhost:5000/api/verification/upload/${user._id}`,
+        `${API_BASE_URL}/api/verification/upload/${user._id}`,
         formData
       );
 
@@ -211,7 +212,7 @@ export default function ProfileSchedule() {
 
       // ✅ Immediately fetch updated verification status
       const verificationRes = await axios.get(
-        `http://localhost:5000/api/verification/status/${user._id}?role=Doctor`
+        `${API_BASE_URL}/api/verification/status/${user._id}?role=Doctor`
       );
       setProfile((prev) => ({
         ...prev,
@@ -519,9 +520,7 @@ export default function ProfileSchedule() {
             <div className="space-y-3">
               {profile.verificationStatus === "pending" && (
                 <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                  <div className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0">
-                    📄
-                  </div>
+                  <span className="w-2.5 h-2.5 mt-1.5 rounded-full bg-amber-500 flex-shrink-0" aria-hidden="true"></span>
                   <div>
                     <p className="text-amber-800 font-medium">
                       Verification Under Review

@@ -1,9 +1,9 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
 import { Heart, MessageCircle } from "lucide-react";
 import toast from "react-hot-toast";
+import { API_BASE_URL, apiFetch } from "../../../config/api";
 
 export default function FarmerPosts() {
   const [posts, setPosts] = useState([]);
@@ -16,7 +16,7 @@ export default function FarmerPosts() {
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/posts");
+        const res = await axios.get(`${API_BASE_URL}/api/posts`);
         setPosts(res.data);
       } catch (err) {
         console.error("Fetch posts error:", err);
@@ -27,8 +27,8 @@ export default function FarmerPosts() {
 
   const handleLike = async (postId) => {
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/posts/${postId}/like`,
+      const res = await apiFetch(
+        `${API_BASE_URL}/api/posts/${postId}/like`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -48,8 +48,8 @@ export default function FarmerPosts() {
     if (!newComments[postId]?.trim()) return;
 
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/posts/${postId}/comment`,
+      const res = await apiFetch(
+        `${API_BASE_URL}/api/posts/${postId}/comment`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -96,10 +96,8 @@ export default function FarmerPosts() {
           const isActive = activePostId === post._id;
 
           return (
-            <motion.div
+            <div
               key={post._id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
               className="break-inside-avoid relative bg-white rounded-xl shadow-sm border border-gray-200 w-full max-w-md mb-4 overflow-hidden"
             >
               {/* Header */}
@@ -168,7 +166,7 @@ export default function FarmerPosts() {
 
               {/* 🔹 Bottom-to-up Drawer (INSIDE the post card) */}
               {/* 🔹 Bottom-to-up Drawer (INSIDE the post card) */}
-              <AnimatePresence>
+              <>
                 {isActive && (
                   <>
                     {/* Backdrop (click to close) */}
@@ -177,11 +175,7 @@ export default function FarmerPosts() {
                       className="absolute inset-0 bg-black bg-opacity-30"
                     ></div>
 
-                    <motion.div
-                      initial={{ y: "100%" }}
-                      animate={{ y: 0 }}
-                      exit={{ y: "100%" }}
-                      transition={{ duration: 0.3 }}
+                    <div
                       className="absolute bottom-0 left-0 right-0 bg-white border-t rounded-t-xl shadow-lg h-1/2 p-4 flex flex-col z-10"
                     >
                       {/* Drawer Header with close button */}
@@ -230,11 +224,11 @@ export default function FarmerPosts() {
                           Post
                         </button>
                       </div>
-                    </motion.div>
+                    </div>
                   </>
                 )}
-              </AnimatePresence>
-            </motion.div>
+              </>
+            </div>
           );
         })}
       </div>

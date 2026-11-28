@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import {
   User,
   MapPin,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 const filterTabs = [
   "All",
@@ -85,7 +85,7 @@ export default function MedicineRequests() {
   const fetchCommunityRequests = async (storeId) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/community-medicine-orders/store/${storeId}`
+        `${API_BASE_URL}/api/community-medicine-orders/store/${storeId}`
       );
 
       console.log("🔍 Community Orders API Response:", response.data);
@@ -156,7 +156,7 @@ export default function MedicineRequests() {
   const fetchRegularRequests = async (storeId) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/medicine-orders/store/${storeId}`
+        `${API_BASE_URL}/api/medicine-orders/store/${storeId}`
       );
 
       const formattedRequests = response.data.data.map((order) => {
@@ -224,7 +224,7 @@ export default function MedicineRequests() {
       console.log("🔄 Starting to fetch available stores...");
 
       const response = await axios.get(
-        "http://localhost:5000/api/store-transfer/available-stores",
+        `${API_BASE_URL}/api/store-transfer/available-stores`,
         {
           params: {
             currentStoreId: storeData._id,
@@ -268,7 +268,7 @@ export default function MedicineRequests() {
   const handleAcceptCommunity = async (requestId) => {
     try {
       const response = await axios.patch(
-        `http://localhost:5000/api/community-medicine-orders/${requestId}/approve`,
+        `${API_BASE_URL}/api/community-medicine-orders/${requestId}/approve`,
         {
           storeNotes: "Order approved successfully",
         }
@@ -289,7 +289,7 @@ export default function MedicineRequests() {
   const handleRejectCommunity = async (requestId) => {
     try {
       const response = await axios.patch(
-        `http://localhost:5000/api/community-medicine-orders/${requestId}/reject`,
+        `${API_BASE_URL}/api/community-medicine-orders/${requestId}/reject`,
         {
           storeNotes: "Request rejected by store",
         }
@@ -310,7 +310,7 @@ export default function MedicineRequests() {
   const handleAcceptRegular = async (requestId, expectedDeliveryDate) => {
     try {
       const response = await axios.patch(
-        `http://localhost:5000/api/medicine-orders/${requestId}/approve`,
+        `${API_BASE_URL}/api/medicine-orders/${requestId}/approve`,
         {
           storeNotes: "Order approved successfully",
           expectedDeliveryDate,
@@ -332,7 +332,7 @@ export default function MedicineRequests() {
   const handleRejectRegular = async (requestId) => {
     try {
       const response = await axios.patch(
-        `http://localhost:5000/api/medicine-orders/${requestId}/reject`,
+        `${API_BASE_URL}/api/medicine-orders/${requestId}/reject`,
         {
           storeNotes: "Request rejected by store",
         }
@@ -365,8 +365,8 @@ export default function MedicineRequests() {
 
       const endpoint =
         transferModal.order.type === "community"
-          ? `http://localhost:5000/api/community-medicine-orders/${requestId}/transfer`
-          : `http://localhost:5000/api/medicine-orders/${requestId}/transfer`;
+          ? `${API_BASE_URL}/api/community-medicine-orders/${requestId}/transfer`
+          : `${API_BASE_URL}/api/medicine-orders/${requestId}/transfer`;
 
       const response = await axios.patch(endpoint, {
         targetStoreId,
@@ -394,8 +394,8 @@ export default function MedicineRequests() {
     try {
       const endpoint =
         orderType === "community"
-          ? `http://localhost:5000/api/community-medicine-orders/${requestId}/complete`
-          : `http://localhost:5000/api/medicine-orders/${requestId}/complete`;
+          ? `${API_BASE_URL}/api/community-medicine-orders/${requestId}/complete`
+          : `${API_BASE_URL}/api/medicine-orders/${requestId}/complete`;
 
       const response = await axios.patch(endpoint, {
         storeNotes: "Order completed successfully",
@@ -759,10 +759,10 @@ export default function MedicineRequests() {
                               {/* Store transfer statistics */}
                               <div className="flex items-center gap-2 mt-2 text-xs">
                                 <span className="text-green-600 font-medium bg-green-50 px-2 py-1 rounded">
-                                  ✅ {store.acceptanceRate}% acceptance
+                                  {store.acceptanceRate}% acceptance
                                 </span>
                                 <span className="text-blue-600 bg-blue-50 px-2 py-1 rounded">
-                                  ⏱️ {store.avgResponseTime}
+                                  {store.avgResponseTime}
                                 </span>
                               </div>
                             </div>
@@ -880,21 +880,15 @@ export default function MedicineRequests() {
       <div className="mx-auto">
         {/* Header */}
         <div className="flex flex-col gap-4 mb-8">
-          <motion.h1
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
+          <h1
             className="text-2xl font-semibold text-gray-900"
           >
             Medicine Requests
-          </motion.h1>
+          </h1>
 
           {/* Filter Tabs */}
           <div className="flex flex-col sm:flex-row gap-4">
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
+            <div
               className="flex gap-1 flex-wrap bg-white rounded-lg p-1 shadow-sm border"
             >
               {filterTabs.map((tab) => (
@@ -910,13 +904,10 @@ export default function MedicineRequests() {
                   {tab}
                 </button>
               ))}
-            </motion.div>
+            </div>
 
             {/* Request Type Filter */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
+            <div
               className="flex gap-1 flex-wrap bg-white rounded-lg p-1 shadow-sm border"
             >
               {requestTypes.map((type) => (
@@ -932,7 +923,7 @@ export default function MedicineRequests() {
                   {type}
                 </button>
               ))}
-            </motion.div>
+            </div>
           </div>
         </div>
 
@@ -975,11 +966,8 @@ export default function MedicineRequests() {
         {!loading && (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {filteredRequests.map((request, index) => (
-              <motion.div
+              <div
                 key={`${request.type}-${request.id}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
                 className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
               >
                 {/* Header with user info and badges */}
@@ -1135,8 +1123,8 @@ export default function MedicineRequests() {
                     </p>
                     <p className="text-xs text-purple-700">
                       {request.originalData.isFree
-                        ? "🎁 Free Medicine"
-                        : "💰 Paid Service"}{" "}
+                        ? "Free Medicine"
+                        : "Paid Service"}{" "}
                       • Requested on:{" "}
                       {new Date(
                         request.originalData.requestDate
@@ -1198,9 +1186,7 @@ export default function MedicineRequests() {
                 {request.status === "pending" ? (
                   <div className="space-y-3">
                     <div className="flex gap-3">
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                      <button
                         onClick={
                           () =>
                             request.type === "community"
@@ -1214,10 +1200,8 @@ export default function MedicineRequests() {
                       >
                         <Check size={16} />
                         Accept
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                      </button>
+                      <button
                         onClick={() =>
                           request.type === "community"
                             ? handleRejectCommunity(request.id)
@@ -1227,12 +1211,10 @@ export default function MedicineRequests() {
                       >
                         <X size={16} />
                         Reject
-                      </motion.button>
+                      </button>
                     </div>
                     {request.type === "regular" && (
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                      <button
                         onClick={() => {
                           setTransferModal({ open: true, order: request });
                         }}
@@ -1240,7 +1222,7 @@ export default function MedicineRequests() {
                       >
                         <Truck size={16} />
                         Transfer to Another Store
-                      </motion.button>
+                      </button>
                     )}
                   </div>
                 ) : (
@@ -1316,15 +1298,13 @@ export default function MedicineRequests() {
                     </button>
                   </div>
                 )}
-              </motion.div>
+              </div>
             ))}
           </div>
         )}
 
         {!loading && filteredRequests.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+          <div
             className="text-center py-12 text-gray-500"
           >
             <Package size={48} className="mx-auto mb-4 text-gray-300" />
@@ -1334,7 +1314,7 @@ export default function MedicineRequests() {
                 ? "Try changing your filters to see more requests"
                 : "No medicine requests available at the moment"}
             </p>
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

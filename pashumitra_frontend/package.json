@@ -13,7 +13,6 @@
     "axios": "^1.8.4",
     "framer-motion": "^12.6.3",
     "lucide-react": "^0.503.0",
-    "package.json": "file:",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hot-toast": "^2.5.2",

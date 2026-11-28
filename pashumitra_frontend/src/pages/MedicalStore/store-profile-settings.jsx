@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Clock, Store, Calendar } from "lucide-react";
 import resources from "../../resource";
+import { API_BASE_URL } from "../../config/api";
 
 export default function StoreProfileSchedule() {
   const [profile, setProfile] = useState(null);
@@ -23,7 +24,7 @@ export default function StoreProfileSchedule() {
   const fetchVerificationStatus = async () => {
     try {
       const verificationRes = await axios.get(
-        `http://localhost:5000/api/verification/status/${user._id}?role=Store`
+        `${API_BASE_URL}/api/verification/status/${user._id}?role=Store`
       );
       const verificationStatus = verificationRes.data.verificationStatus || "not_submitted";
       
@@ -37,7 +38,7 @@ export default function StoreProfileSchedule() {
   const fetchProfileAndSchedule = async () => {
     try {
       const userRes = await axios.get(
-        `http://localhost:5000/api/users/${user._id}`
+        `${API_BASE_URL}/api/users/${user._id}`
       );
       const userData = userRes.data;
 
@@ -59,7 +60,7 @@ export default function StoreProfileSchedule() {
       let scheduleData;
       try {
         const scheduleRes = await axios.get(
-          `http://localhost:5000/api/schedules/${user._id}`
+          `${API_BASE_URL}/api/schedules/${user._id}`
         );
         scheduleData = scheduleRes.data;
       } catch (err) {
@@ -103,7 +104,7 @@ export default function StoreProfileSchedule() {
             
             // Show toast notification for status changes
             if (currentStatus === "approved") {
-              toast.success("Your store has been verified! 🎉");
+              toast.success("Your store has been verified!");
             } else if (currentStatus === "rejected") {
               toast.error("Verification rejected. Please check your documents.");
             }
@@ -169,7 +170,7 @@ export default function StoreProfileSchedule() {
   const handleUpdateSchedule = async () => {
     try {
       await axios.put(
-        `http://localhost:5000/api/schedules/${user._id}`,
+        `${API_BASE_URL}/api/schedules/${user._id}`,
         schedule
       );
       toast.success("Schedule updated successfully");
@@ -191,7 +192,7 @@ export default function StoreProfileSchedule() {
         },
       };
 
-      await axios.put(`http://localhost:5000/api/users/${user._id}`, payload);
+      await axios.put(`${API_BASE_URL}/api/users/${user._id}`, payload);
 
       const updatedUser = {
         ...user,
@@ -217,7 +218,7 @@ export default function StoreProfileSchedule() {
       formData.append("licenseNumber", license);
 
       await axios.post(
-        `http://localhost:5000/api/verification/upload/${user._id}`,
+        `${API_BASE_URL}/api/verification/upload/${user._id}`,
         formData
       );
 
@@ -356,7 +357,7 @@ export default function StoreProfileSchedule() {
             </div>
           ) : profile.verificationStatus === "rejected" ? (
             <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <div className="text-red-600 mt-1">❌</div>
+              <div className="text-red-600 mt-1" aria-hidden="true">!</div>
               <div>
                 <p className="text-red-800 font-medium">
                   Verification Rejected

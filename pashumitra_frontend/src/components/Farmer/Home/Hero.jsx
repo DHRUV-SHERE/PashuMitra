@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import resources from "../../../resource";
 
 const Hero = () => {
@@ -26,28 +25,19 @@ const Hero = () => {
         {/* Content */}
         <div className="relative z-10 flex items-center justify-center h-full">
           <div className="text-center text-white px-4 max-w-4xl">
-            <motion.h1
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.6 }}
+            <h1
               className="text-5xl md:text-7xl font-bold mb-6 leading-tight"
             >
               {slide.title}
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.6 }}
+            <p
               className="text-xl md:text-2xl mb-8 text-gray-200"
             >
               {slide.subtitle}
-            </motion.p>
+            </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
+            <div
               className="flex flex-col sm:flex-row gap-4 justify-center items-center"
             >
               {slide.buttons.map((button, index) => (
@@ -62,7 +52,7 @@ const Hero = () => {
                   {button.text}
                 </button>
               ))}
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

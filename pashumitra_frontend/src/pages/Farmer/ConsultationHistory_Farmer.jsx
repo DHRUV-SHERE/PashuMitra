@@ -20,6 +20,7 @@ import {
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { PrescriptionService } from "../../hooks/Prescrition";
+import { API_BASE_URL } from "../../config/api";
 
 export default function FarmerConsultationHistory() {
   const [consultations, setConsultations] = useState([]);
@@ -37,7 +38,7 @@ export default function FarmerConsultationHistory() {
     try {
       setLoading(true);
       const response = await axios.get(
-        `http://localhost:5000/api/consultations/farmer/${farmerId}`
+        `${API_BASE_URL}/api/consultations/farmer/${farmerId}`
       );
       // console.log("Consultations data:", response.data); // Debug log
       setConsultations(response.data || []);
@@ -59,7 +60,7 @@ export default function FarmerConsultationHistory() {
   const fetchConsultationDetails = async (consultationId) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/consultations/${consultationId}`
+        `${API_BASE_URL}/api/consultations/${consultationId}`
       );
       setSelectedConsultation(response.data);
       setShowDetailsModal(true);

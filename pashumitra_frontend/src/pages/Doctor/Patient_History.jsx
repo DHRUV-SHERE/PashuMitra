@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 // Separate Consultation Details Modal Component
 const ConsultationDetailsModal = ({
@@ -742,7 +743,7 @@ export default function PatientHistory() {
     try {
       setLoading(true);
       const response = await axios.get(
-        `http://localhost:5000/api/consultations/doctor/${doctorId}/history`,
+        `${API_BASE_URL}/api/consultations/doctor/${doctorId}/history`,
         {
           params: {
             status: statusFilter,
@@ -820,7 +821,7 @@ export default function PatientHistory() {
     try {
       console.log("Fetching consultation details for:", consultationId);
       const response = await axios.get(
-        `http://localhost:5000/api/consultations/${consultationId}`
+        `${API_BASE_URL}/api/consultations/${consultationId}`
       );
       console.log("Consultation details:", response.data);
       setSelectedConsultation(response.data);
@@ -837,7 +838,7 @@ export default function PatientHistory() {
     try {
       console.log("Fetching consultation for edit:", consultationId);
       const response = await axios.get(
-        `http://localhost:5000/api/consultations/${consultationId}`
+        `${API_BASE_URL}/api/consultations/${consultationId}`
       );
       console.log("Consultation for edit:", response.data);
 
@@ -874,7 +875,7 @@ export default function PatientHistory() {
     try {
       setIsSubmitting(true);
       const response = await axios.put(
-        `http://localhost:5000/api/consultations/${selectedConsultation.id}/update`,
+        `${API_BASE_URL}/api/consultations/${selectedConsultation.id}/update`,
         consultationData
       );
 
@@ -896,7 +897,7 @@ export default function PatientHistory() {
 
     try {
       await axios.put(
-        `http://localhost:5000/api/consultations/${selectedConsultation.id}/schedule-followup`,
+        `${API_BASE_URL}/api/consultations/${selectedConsultation.id}/schedule-followup`,
         followUpData
       );
 
@@ -914,7 +915,7 @@ export default function PatientHistory() {
   const handleCompleteConsultation = async (consultationId) => {
     try {
       await axios.put(
-        `http://localhost:5000/api/consultations/${consultationId}/complete`
+        `${API_BASE_URL}/api/consultations/${consultationId}/complete`
       );
 
       toast.success("Consultation marked as completed!");

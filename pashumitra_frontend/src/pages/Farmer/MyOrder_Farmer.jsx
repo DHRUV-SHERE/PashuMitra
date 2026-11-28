@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import {
   Package,
   Calendar,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 const statusConfig = {
   pending: {
@@ -83,12 +83,12 @@ export default function FarmerOrders() {
 
       // Fetch community medicine orders
       const communityResponse = await axios.get(
-        `http://localhost:5000/api/community-medicine-orders/farmer/${farmerId}`
+        `${API_BASE_URL}/api/community-medicine-orders/farmer/${farmerId}`
       );
 
       // Fetch regular medicine orders
       const regularResponse = await axios.get(
-        `http://localhost:5000/api/medicine-orders/farmer/${farmerId}`
+        `${API_BASE_URL}/api/medicine-orders/farmer/${farmerId}`
       );
 
       // console.log(
@@ -176,8 +176,8 @@ export default function FarmerOrders() {
     try {
       const endpoint =
         orderType === "community"
-          ? `http://localhost:5000/api/community-medicine-orders/${orderId}/cancel`
-          : `http://localhost:5000/api/medicine-orders/${orderId}/cancel`;
+          ? `${API_BASE_URL}/api/community-medicine-orders/${orderId}/cancel`
+          : `${API_BASE_URL}/api/medicine-orders/${orderId}/cancel`;
 
       const response = await axios.patch(endpoint, {
         farmerNotes: "Cancelled by farmer",
@@ -235,9 +235,7 @@ export default function FarmerOrders() {
     <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="bg-white rounded-lg shadow-sm p-6 mb-8"
         >
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">
@@ -256,13 +254,10 @@ export default function FarmerOrders() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Filter Tabs */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
+        <div
           className="flex gap-2 mb-6 overflow-x-auto pb-2"
         >
           {filterTabs.map((tab) => (
@@ -278,7 +273,7 @@ export default function FarmerOrders() {
               {tab}
             </button>
           ))}
-        </motion.div>
+        </div>
 
         {/* Loading State */}
         {loading && (
@@ -291,9 +286,7 @@ export default function FarmerOrders() {
         {!loading && (
           <div className="space-y-6">
             {filteredOrders.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
+              <div
                 className="text-center py-12 bg-white rounded-lg shadow-sm"
               >
                 <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
@@ -313,18 +306,15 @@ export default function FarmerOrders() {
                     View all orders
                   </button>
                 )}
-              </motion.div>
+              </div>
             ) : (
               filteredOrders.map((order, index) => {
                 const statusInfo = getStatusConfig(order.status);
                 const StatusIcon = statusInfo.icon;
 
                 return (
-                  <motion.div
+                  <div
                     key={order._id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
                     className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
                   >
                     {/* Order Header */}
@@ -363,7 +353,7 @@ export default function FarmerOrders() {
                           </span>
                           {order.isFree && (
                             <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
-                              🎁 Free Medicine
+                              Free Medicine
                             </span>
                           )}
                         </div>
@@ -634,7 +624,7 @@ export default function FarmerOrders() {
                         )}
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })
             )}
@@ -643,10 +633,7 @@ export default function FarmerOrders() {
 
         {/* Statistics */}
         {!loading && orders.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
+          <div
             className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4"
           >
             <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 text-center">
@@ -673,7 +660,7 @@ export default function FarmerOrders() {
               </div>
               <div className="text-sm text-gray-600">Completed</div>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

@@ -1,10 +1,10 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Megaphone, Phone, MapPin, Calendar, Users } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import resource from "../../../resource";
+import { API_BASE_URL } from "../../../config/api";
 
 export default function AwarenessCampaigns() {
   const [campaigns, setCampaigns] = useState([]);
@@ -25,7 +25,7 @@ export default function AwarenessCampaigns() {
       if (!farmer?._id) return;
 
       const res = await axios.get(
-        `http://localhost:5000/api/campaign-registrations/farmer/${farmer._id}`
+        `${API_BASE_URL}/api/campaign-registrations/farmer/${farmer._id}`
       );
 
       // Extract only campaign IDs
@@ -39,7 +39,7 @@ export default function AwarenessCampaigns() {
     const fetchCampaigns = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:5000/api/campaigns/active"
+          `${API_BASE_URL}/api/campaigns/active`
         );
         setCampaigns(res.data);
       } catch (err) {
@@ -95,7 +95,7 @@ export default function AwarenessCampaigns() {
       };
 
       await axios.post(
-        "http://localhost:5000/api/campaign-registrations/register",
+        `${API_BASE_URL}/api/campaign-registrations/register`,
         payload
       );
 
@@ -136,15 +136,14 @@ export default function AwarenessCampaigns() {
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div>
       <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
         <Megaphone className="w-6 h-6 text-orange-600" /> Campaigns
       </h2>
       <div className="space-y-6">
         {campaigns.map((camp) => (
-          <motion.div
+          <div
             key={camp._id}
-            whileHover={{ scale: 1.02 }}
             className="bg-white border border-gray-200 rounded-2xl p-6 shadow-lg transition-all hover:shadow-xl"
           >
             {/* Header */}
@@ -172,7 +171,7 @@ export default function AwarenessCampaigns() {
               </div>
               {camp.startTime && camp.endTime && (
                 <div className="flex items-center gap-1">
-                  🕒 {camp.startTime} - {camp.endTime}
+                  {camp.startTime} - {camp.endTime}
                 </div>
               )}
             </div>
@@ -193,59 +192,51 @@ export default function AwarenessCampaigns() {
             <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mb-4">
               {camp.organizerOrg && (
                 <p>
-                  🏥 <b>Organizer:</b> {camp.organizerOrg}
+                  <b>Organizer:</b> {camp.organizerOrg}
                 </p>
               )}
               {camp.contact && (
                 <p>
-                  📞 <b>Contact:</b> {camp.contact}
+                  <b>Contact:</b> {camp.contact}
                 </p>
               )}
               {camp.benefits && (
                 <p>
-                  🎁 <b>Benefits:</b> {camp.benefits}
+                  <b>Benefits:</b> {camp.benefits}
                 </p>
               )}
               {camp.animalType && (
                 <p>
-                  🐄 <b>Animal Type:</b> {camp.animalType}
+                  <b>Animal Type:</b> {camp.animalType}
                 </p>
               )}
               {camp.maxParticipants && (
                 <p>
-                  👥 <b>Max Participants:</b> {camp.maxParticipants}
+                  <b>Max Participants:</b> {camp.maxParticipants}
                 </p>
               )}
             </div>
 
             {/* Register Button */}
             {!registrations.includes(camp._id) && (
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
+              <button
                 className="w-full py-2 bg-gray-900 text-white rounded-lg shadow-md"
                 onClick={() => setSelectedCampaign(camp)}
               >
                 Register
-              </motion.button>
+              </button>
             )}
-          </motion.div>
+          </div>
         ))}
       </div>
 
       {/* Registration Modal */}
-      <AnimatePresence>
+      <>
         {selectedCampaign && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50"
           >
-            <motion.div
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.8 }}
+            <div
               className="bg-white rounded-xl shadow-lg p-6 w-full max-w-lg"
             >
               <h3 className="text-lg font-bold mb-4 text-orange-700">
@@ -259,15 +250,15 @@ export default function AwarenessCampaigns() {
                   {new Date(selectedCampaign.startDate).toLocaleDateString()} →{" "}
                   {new Date(selectedCampaign.endDate).toLocaleDateString()}
                 </p>
-                <p>📍 {selectedCampaign.location}</p>
+                <p>Location: {selectedCampaign.location}</p>
                 {selectedCampaign.organizerOrg && (
-                  <p>🏥 {selectedCampaign.organizerOrg}</p>
+                  <p>Organizer: {selectedCampaign.organizerOrg}</p>
                 )}
                 {selectedCampaign.benefits && (
-                  <p>🎁 {selectedCampaign.benefits}</p>
+                  <p>Benefits: {selectedCampaign.benefits}</p>
                 )}
                 {selectedCampaign.contact && (
-                  <p>📞 {selectedCampaign.contact}</p>
+                  <p>Contact: {selectedCampaign.contact}</p>
                 )}
               </div>
 
@@ -370,10 +361,10 @@ export default function AwarenessCampaigns() {
                   Confirm Registration
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
-    </motion.div>
+      </>
+    </div>
   );
 }

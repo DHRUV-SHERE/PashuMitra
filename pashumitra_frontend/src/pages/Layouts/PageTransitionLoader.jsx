@@ -17,8 +17,8 @@ const PageTransitionLoader = ({ children }) => {
   }, [location.pathname]);
 
   return loading ? (
-    <div className="flex justify-center items-center min-h-[300px] py-24">
-      <img src={resources.CustomLoader.src} alt="Loading..." className="w-20 h-20" />
+    <div role="status" aria-live="polite" className="flex justify-center items-center min-h-[300px] py-24">
+      <img src={resources.CustomLoader.src} alt="Loading" className="w-20 h-20" />
     </div>
   ) : (
     children

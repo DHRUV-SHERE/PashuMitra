@@ -1,5 +1,4 @@
 import { Link, UserPlus, Store, Check } from "lucide-react";
-import { motion } from "framer-motion";
 
 const RoleCard = ({
   icon,
@@ -30,12 +29,8 @@ const RoleCard = ({
   );
 
   return (
-    <motion.div
+    <div
       className={`p-6 rounded-lg shadow-md transition-shadow ${bgClass}`}
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: 0.1 }}
     >
       <div
         className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
@@ -68,7 +63,7 @@ const RoleCard = ({
           className={`w-full text-white ${btnClass}`}
         >{`Signup as ${title}`}</Button>
       </a>
-    </motion.div>
+    </div>
   );
 };
 

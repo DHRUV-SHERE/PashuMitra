@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
   MapPin,
@@ -21,6 +20,7 @@ import {
   Minus,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../../config/api";
 
 export default function CommunityMedicineBank() {
   const [activeTab, setActiveTab] = useState("available");
@@ -53,7 +53,7 @@ export default function CommunityMedicineBank() {
     try {
       setLoading(true);
       const res = await axios.get(
-        "http://localhost:5000/api/community-medicines?status=Available&verified=true"
+        `${API_BASE_URL}/api/community-medicines?status=Available&verified=true`
       );
       setMedicines(res.data.data || []);
     } catch (err) {
@@ -125,7 +125,7 @@ export default function CommunityMedicineBank() {
       } else {
         // If storeId is not properly populated, fetch fresh data
         const medicineResponse = await axios.get(
-          `http://localhost:5000/api/community-medicines/${selectedMedicine._id}`
+          `${API_BASE_URL}/api/community-medicines/${selectedMedicine._id}`
         );
         const freshMedicine = medicineResponse.data.data;
         storeId = freshMedicine.storeId;
@@ -152,7 +152,7 @@ export default function CommunityMedicineBank() {
       console.log("📤 Sending order data:", orderData);
 
       const response = await axios.post(
-        "http://localhost:5000/api/community-medicine-orders",
+        `${API_BASE_URL}/api/community-medicine-orders`,
         orderData
       );
 
@@ -207,18 +207,12 @@ export default function CommunityMedicineBank() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Quantity Modal */}
-      <AnimatePresence>
+      <>
         {quantityModal && selectedMedicine && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+            <div
               className="bg-white rounded-lg max-w-md w-full p-6"
             >
               <div className="flex justify-between items-center mb-4">
@@ -309,16 +303,13 @@ export default function CommunityMedicineBank() {
                   )}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
+      <div
         className="bg-white shadow-sm"
       >
         <div className="max-w-6xl mx-auto px-4 py-8 text-center">
@@ -331,18 +322,14 @@ export default function CommunityMedicineBank() {
           </p>
 
         </div>
-      </motion.div>
+      </div>
 
       {/* Content */}
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <AnimatePresence mode="wait">
+        <>
           {activeTab === "available" ? (
-            <motion.div
+            <div
               key="available"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.4 }}
             >
               {loading ? (
                 <div className="flex justify-center items-center py-12">
@@ -366,11 +353,8 @@ export default function CommunityMedicineBank() {
                     );
 
                     return (
-                      <motion.div
+                      <div
                         key={medicine._id || medicine.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: index * 0.1 }}
                         className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300"
                       >
                         <div className="flex justify-between items-start mb-4">
@@ -427,12 +411,12 @@ export default function CommunityMedicineBank() {
                             </div>
                           ) : (
                             <div className="flex items-center text-sm text-yellow-600">
-                              <span>🔄 Store information loading...</span>
+                              <span>Store information loading...</span>
                             </div>
                           )}
                           {medicine.distributionLimit && (
                             <div className="flex items-center text-sm text-blue-600">
-                              <span>📦 {getDistributionLimitText(medicine)}</span>
+                              <span>{getDistributionLimitText(medicine)}</span>
                             </div>
                           )}
                         </div>
@@ -482,11 +466,11 @@ export default function CommunityMedicineBank() {
                         {medicine.isFree && (
                           <div className="mt-3 text-center">
                             <span className="inline-block px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">
-                              🎁 Free Medicine
+                              Free Medicine
                             </span>
                           </div>
                         )}
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
@@ -534,14 +518,10 @@ export default function CommunityMedicineBank() {
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
+            <div
               key="donate"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.4 }}
               className="max-w-2xl mx-auto"
             >
               <div className="bg-white rounded-lg shadow-md p-8">
@@ -558,7 +538,7 @@ export default function CommunityMedicineBank() {
 
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
                   <p className="text-yellow-800 text-sm text-center">
-                    🏥 <strong>Medical Store Owners:</strong> Please login with
+                    <strong>Medical Store Owners:</strong> Please login with
                     your store account to donate medicines.
                   </p>
                 </div>
@@ -572,9 +552,9 @@ export default function CommunityMedicineBank() {
                   </button>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </div>
   );

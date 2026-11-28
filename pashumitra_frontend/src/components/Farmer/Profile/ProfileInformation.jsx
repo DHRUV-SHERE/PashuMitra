@@ -4,6 +4,7 @@ import EditProfileModal from "./EditProfile";
 import axios from "axios";
 import toast from "react-hot-toast"; // for better user feedback
 import resources from "../../../resource";
+import { API_BASE_URL } from "../../../config/api";
 
 const ProfileInformation = ({ userData, onUserUpdate }) => {
   const [showModal, setShowModal] = useState(false);
@@ -18,7 +19,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
 
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/verification/status/${userData._id}?role=${userData.role}`
+        `${API_BASE_URL}/api/verification/status/${userData._id}?role=${userData.role}`
       );
       setVerificationStatus(res.data.verificationStatus);
       setIsVerified(res.data.isVerified);
@@ -43,7 +44,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
     try {
       setIsUploading(true);
       await axios.post(
-        `http://localhost:5000/api/verification/upload/${userData._id}`,
+        `${API_BASE_URL}/api/verification/upload/${userData._id}`,
         formData
       );
       toast.success("Verification document submitted!");
@@ -155,7 +156,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
     <div className="text-sm space-y-3">
       {verificationStatus === "pending" && (
         <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-          <div className="w-5 h-5 text-amber-600 mt-0.5">📄</div>
+          <span className="w-2.5 h-2.5 mt-1.5 rounded-full bg-amber-500 flex-shrink-0" aria-hidden="true"></span>
           <div>
             <p className="text-amber-800 font-medium">Verification Under Review</p>
             <p className="text-amber-700 mt-1">Your document has been submitted and is currently being reviewed by our team.</p>

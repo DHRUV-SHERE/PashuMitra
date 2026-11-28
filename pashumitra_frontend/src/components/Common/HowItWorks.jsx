@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { UserCheck, Search, ShoppingCart, Truck } from "lucide-react";
 
 const steps = [
@@ -44,12 +43,8 @@ const HowItWorks = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {steps.map((step, index) => (
-            <motion.div
+            <div
               key={index}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.15, duration: 0.6 }}
-              viewport={{ once: true }}
               className="relative"
             >
               <div className="bg-white p-8 rounded-2xl shadow-md text-center hover:shadow-lg transition-all duration-300">
@@ -76,7 +71,7 @@ const HowItWorks = () => {
                   </svg>
                 </div>
               )}
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

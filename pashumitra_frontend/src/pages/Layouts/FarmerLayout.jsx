@@ -5,9 +5,9 @@ import PageTransitionLoader from "./PageTransitionLoader";
 
 const FarmerLayout = () => {
   return (
-    <div className="flex flex-col min-h-screen w-screen">
+    <div className="flex flex-col min-h-screen w-full">
       <Navbar />
-      <main className="flex-grow w-screen mx-auto ">
+      <main className="flex-grow w-full">
         <PageTransitionLoader>
           <Outlet />
         </PageTransitionLoader>

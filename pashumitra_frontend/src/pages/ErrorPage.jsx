@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { 
   Home, 
   ArrowLeft, 
@@ -179,59 +178,41 @@ export default function ErrorPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 50 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
+      <div
         className="max-w-4xl w-full bg-white rounded-2xl shadow-xl overflow-hidden"
       >
         <div className="p-8">
           {/* Error Header */}
           <div className="text-center mb-8">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+            <div
               className="mx-auto w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-6"
             >
               <AlertTriangle className="w-10 h-10 text-red-500" />
-            </motion.div>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
+            <h1
               className="text-4xl font-bold text-gray-800 mb-4"
             >
               404
-            </motion.h1>
+            </h1>
 
-            <motion.h2
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.4 }}
+            <h2
               className="text-xl font-semibold text-gray-700 mb-2"
             >
               Page Not Found
-            </motion.h2>
+            </h2>
 
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
+            <p
               className="text-gray-500"
             >
               The page you're looking for doesn't exist or has been moved.
-            </motion.p>
+            </p>
 
           </div>
 
           {/* Quick Actions for users with user data (even without token) */}
           {isUserLoggedIn && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6 }}
+            <div
               className="mb-8"
             >
               <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">
@@ -246,13 +227,8 @@ export default function ErrorPage() {
               {suggestions.length > 0 && suggestions !== roleBasedSuggestions.default ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-2">
                   {suggestions.map((suggestion, index) => (
-                    <motion.button
+                    <button
                       key={suggestion.name}
-                      whileHover={{ scale: 1.02, y: -1 }}
-                      whileTap={{ scale: 0.98 }}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.7 + index * 0.1 }}
                       onClick={() => navigate(suggestion.path)}
                       className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-100 text-left"
                     >
@@ -260,7 +236,7 @@ export default function ErrorPage() {
                       <span className="text-sm font-medium text-gray-700">
                         {suggestion.name}
                       </span>
-                    </motion.button>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -273,15 +249,12 @@ export default function ErrorPage() {
                   </p>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
 
           {/* Show default suggestions if not logged in */}
           {!isUserLoggedIn && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6 }}
+            <div
               className="mb-8"
             >
               <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">
@@ -289,13 +262,8 @@ export default function ErrorPage() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {suggestions.map((suggestion, index) => (
-                  <motion.button
+                  <button
                     key={suggestion.name}
-                    whileHover={{ scale: 1.02, y: -1 }}
-                    whileTap={{ scale: 0.98 }}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.7 + index * 0.1 }}
                     onClick={() => navigate(suggestion.path)}
                     className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 text-left"
                   >
@@ -303,58 +271,46 @@ export default function ErrorPage() {
                     <span className="text-sm font-medium text-gray-700">
                       {suggestion.name}
                     </span>
-                  </motion.button>
+                  </button>
                 ))}
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* Action Buttons */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.9 }}
+          <div
             className="flex flex-col sm:flex-row gap-4 justify-center items-center"
           >
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={() => navigate(-1)}
               className="flex items-center justify-center gap-2 px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors border border-gray-200 min-w-32"
             >
               <ArrowLeft className="w-4 h-4" />
               Go Back
-            </motion.button>
+            </button>
 
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={() => navigate("/")}
               className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors min-w-32"
             >
               <Home className="w-4 h-4" />
               Go Home
-            </motion.button>
+            </button>
 
             {/* Login button if user data exists but token is missing */}
             {isUserLoggedIn && !token && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
                 onClick={() => navigate("/login")}
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors min-w-32"
               >
                 <User className="w-4 h-4" />
                 Login Again
-              </motion.button>
+              </button>
             )}
-          </motion.div>
+          </div>
 
           {/* Support */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.1 }}
+          <div
             className="mt-8 pt-6 border-t border-gray-200 text-center"
           >
             <p className="text-sm text-gray-500">
@@ -366,9 +322,9 @@ export default function ErrorPage() {
                 Contact our support team
               </button>
             </p>
-          </motion.div>
+          </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

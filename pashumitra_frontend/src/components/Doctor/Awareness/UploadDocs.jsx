@@ -1,9 +1,9 @@
 import { useState, useRef } from "react"
-import { motion } from "framer-motion"
 import { Upload, FileText, X } from "lucide-react"
 import toast from "react-hot-toast"
 import axios from "axios"
 import resources from "../../../resource" // 👈 तुझा custom loader
+import { API_BASE_URL } from "../../../config/api";
 
 const UploadDocsTab = () => {
   const [uploadTitle, setUploadTitle] = useState("")
@@ -51,7 +51,7 @@ const UploadDocsTab = () => {
         formData.append("file", filePreview.file)
       }
 
-      const res = await axios.post("http://localhost:5000/api/docs/create", formData, {
+      const res = await axios.post(`${API_BASE_URL}/api/docs/create`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       })
 
@@ -81,7 +81,7 @@ const UploadDocsTab = () => {
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+    <div>
       <div className="relative bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
         {/* Loader Overlay (only inside card) */}
         {loading && (
@@ -165,17 +165,15 @@ const UploadDocsTab = () => {
         </div>
 
         {/* Submit Button */}
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+        <button
           onClick={handleSubmit}
           disabled={loading}
           className="w-full bg-blue-600 text-white py-3 rounded-lg mt-6"
         >
           {loading ? "Uploading..." : "Submit"}
-        </motion.button>
+        </button>
       </div>
-    </motion.div>
+    </div>
   )
 }
 

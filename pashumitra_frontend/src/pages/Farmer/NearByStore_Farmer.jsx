@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { Phone, Clock, Star, MapPin, ChevronDown, Bell, Navigation, RefreshCw } from "lucide-react"
+import { apiFetch } from "../../config/api"
 
 export default function NearbyStores() {
   const [filters, setFilters] = useState({
@@ -27,7 +28,7 @@ export default function NearbyStores() {
         openOnly: filters.openOnly.toString()
       }).toString()
 
-      const response = await fetch(`/api/stores/filter/stores?${queryParams}`)
+      const response = await apiFetch(`/api/stores/filter/stores?${queryParams}`)
       
       if (!response.ok) {
         throw new Error('Failed to fetch stores')

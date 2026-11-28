@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   ChevronDown,
@@ -16,6 +15,7 @@ import {
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL, apiFetch } from "../../config/api";
 
 export default function MedicineSearch() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -57,7 +57,7 @@ export default function MedicineSearch() {
 
   const fetchMedicines = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/medicines/available");
+      const res = await apiFetch(`${API_BASE_URL}/api/medicines/available`);
       const data = await res.json();
       console.log("Fetched medicines:", data);
       setMedicines(data);
@@ -70,7 +70,7 @@ export default function MedicineSearch() {
   const fetchNearbyStores = async () => {
     try {
       setStoresLoading(true);
-      const res = await fetch("http://localhost:5000/api/stores");
+      const res = await apiFetch(`${API_BASE_URL}/api/stores`);
       const data = await res.json();
       console.log("Fetched stores:", data);
       setNearbyStores(data);
@@ -151,7 +151,7 @@ export default function MedicineSearch() {
       };
 
       const response = await axios.post(
-        "http://localhost:5000/api/medicine-orders",
+        `${API_BASE_URL}/api/medicine-orders`,
         orderData
       );
 
@@ -215,18 +215,12 @@ export default function MedicineSearch() {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
       {/* Order Modal */}
-      <AnimatePresence>
+      <>
         {orderModal && selectedMedicine && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+            <div
               className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             >
               <div className="p-6 border-b border-gray-200">
@@ -514,24 +508,18 @@ export default function MedicineSearch() {
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* Details Modal */}
-      <AnimatePresence>
+      <>
         {detailModal && selectedMedicine && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+            <div
               className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             >
               <div className="p-6 border-b border-gray-200">
@@ -688,19 +676,19 @@ export default function MedicineSearch() {
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* Main Content */}
-      <motion.div
+      <div
         className="max-w-7xl mx-auto"
         initial="hidden"
         animate="visible"
       >
         {/* Header */}
-        <motion.div className="text-center mb-8">
+        <div className="text-center mb-8">
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
             Search Medicine
           </h1>
@@ -710,20 +698,18 @@ export default function MedicineSearch() {
 
           {/* Navigation Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={navigateToStores}
               className="bg-green-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
             >
               <MapPin className="w-5 h-5" />
               Find Nearby Stores
-            </motion.button>
+            </button>
           </div>
-        </motion.div>
+        </div>
 
         {/* Search Form */}
-        <motion.div className="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
           <div className="flex flex-col lg:flex-row gap-4 items-end">
             {/* Search Input */}
             <div className="flex-1">
@@ -758,9 +744,7 @@ export default function MedicineSearch() {
                 </button>
 
                 {isDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
+                  <div
                     className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10"
                   >
                     {searchOptions.map((option) => (
@@ -775,7 +759,7 @@ export default function MedicineSearch() {
                         {option}
                       </button>
                     ))}
-                  </motion.div>
+                  </div>
                 )}
               </div>
             </div>
@@ -809,9 +793,7 @@ export default function MedicineSearch() {
 
           {/* Active Filters Display */}
           {(searchTerm || selectedStore !== "all") && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
+            <div
               className="mt-4 flex flex-wrap gap-2"
             >
               {searchTerm && (
@@ -838,9 +820,9 @@ export default function MedicineSearch() {
                   </button>
                 </span>
               )}
-            </motion.div>
+            </div>
           )}
-        </motion.div>
+        </div>
 
         {/* Results Summary */}
         <div className="mb-6 flex justify-between items-center">
@@ -867,12 +849,8 @@ export default function MedicineSearch() {
         {/* Medicine Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredMedicines.map((medicine, index) => (
-            <motion.div
+            <div
               key={medicine._id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: index * 0.1 }}
-              whileHover={{ y: -5 }}
               className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200"
             >
               {/* Header with stock status */}
@@ -948,18 +926,14 @@ export default function MedicineSearch() {
 
               {/* Action buttons */}
               <div className="flex gap-3">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <button
                   onClick={() => openDetailModal(medicine)}
                   className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <Eye className="w-4 h-4" />
                   View Details
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                </button>
+                <button
                   onClick={() => openOrderModal(medicine)}
                   className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={
@@ -969,16 +943,14 @@ export default function MedicineSearch() {
                   {medicine.status === "In Stock" && medicine.quantity > 0
                     ? "Order"
                     : "Out of Stock"}
-                </motion.button>
+                </button>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
 
         {filteredMedicines.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+          <div
             className="text-center py-12"
           >
             <div className="bg-white rounded-lg shadow-sm p-8 max-w-md mx-auto">
@@ -1005,9 +977,9 @@ export default function MedicineSearch() {
                 </button>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

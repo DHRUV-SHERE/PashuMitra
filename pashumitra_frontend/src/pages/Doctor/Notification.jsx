@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
   CheckCircle,
@@ -12,6 +11,7 @@ import {
   Inbox,
   Search,
 } from "lucide-react";
+import { API_BASE_URL } from "../../config/api";
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -26,7 +26,7 @@ export default function NotificationsPage() {
     const fetchNotifications = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:5000/api/notifications/${storedId}`
+          `${API_BASE_URL}/api/notifications/${storedId}`
         );
         setNotifications(res.data || []);
       } catch (err) {
@@ -45,7 +45,7 @@ export default function NotificationsPage() {
 
     try {
       await axios.put(
-        `http://localhost:5000/api/notifications/${id}/read/${storedId}`
+        `${API_BASE_URL}/api/notifications/${id}/read/${storedId}`
       );
       setNotifications((prev) =>
         prev.map((n) =>
@@ -68,7 +68,7 @@ export default function NotificationsPage() {
 
     try {
       await axios.put(
-        `http://localhost:5000/api/notifications/user/${storedId}/readall`
+        `${API_BASE_URL}/api/notifications/user/${storedId}/readall`
       );
       setNotifications((prev) =>
         prev.map((n) =>
@@ -88,7 +88,7 @@ export default function NotificationsPage() {
   // ✅ Delete one
   const deleteNotification = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/notifications/${id}`);
+      await axios.delete(`${API_BASE_URL}/api/notifications/${id}`);
       setNotifications((prev) => prev.filter((n) => n._id !== id));
     } catch (err) {
       console.error(
@@ -224,26 +224,20 @@ export default function NotificationsPage() {
           {/* Notifications list */}
           <main className="md:col-span-3">
             <div className="bg-white rounded-lg shadow-sm p-4">
-              <AnimatePresence>
+              <>
                 {filtered.length === 0 ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
+                  <div
                     className="text-center py-12 text-gray-500"
                   >
                     <p className="mb-2">No notifications</p>
-                    <p className="text-xs">You are all caught up 🎉</p>
-                  </motion.div>
+                    <p className="text-xs">You are all caught up</p>
+                  </div>
                 ) : (
                   filtered.map((n) => {
                     const hasRead = n.isReadBy?.includes(storedId);
                     return (
-                      <motion.article
+                      <article
                         key={n._id}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
                         layout
                         className={`flex items-start gap-4 p-4 rounded-lg mb-3 border ${
                           hasRead
@@ -296,11 +290,11 @@ export default function NotificationsPage() {
                             </div>
                           </div>
                         </div>
-                      </motion.article>
+                      </article>
                     );
                   })
                 )}
-              </AnimatePresence>
+              </>
             </div>
           </main>
         </div>
