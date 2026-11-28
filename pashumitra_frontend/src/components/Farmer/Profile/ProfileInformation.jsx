@@ -5,6 +5,7 @@ import axios from "axios";
 import toast from "react-hot-toast"; // for better user feedback
 import resources from "../../../resource";
 import { API_BASE_URL } from "../../../config/api";
+import { Panel } from "../../Dashboard";
 
 const ProfileInformation = ({ userData, onUserUpdate }) => {
   const [showModal, setShowModal] = useState(false);
@@ -62,18 +63,19 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
   };
 
   return (
-    <>
-      <div className="bg-white rounded-lg shadow-sm p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold">Profile Information</h2>
+    <div className="space-y-4">
+      <Panel
+        title="Profile information"
+        actions={
           <button
-            className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center transition-colors"
+            className="bg-blue-600 hover:bg-blue-700 text-white min-h-[44px] px-4 rounded-lg flex items-center text-sm font-medium transition-colors duration-150"
             onClick={() => setShowModal(true)}
           >
-            <Edit className="mr-2" size={16} />
+            <Edit className="mr-2" size={16} aria-hidden="true" />
             Edit Profile
           </button>
-        </div>
+        }
+      >
 
         {showModal && (
           <EditProfileModal
@@ -83,7 +85,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
           />
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InfoField label="Email" value={userData.email} />
           <InfoField label="Phone Number" value={userData.phone} />
           <InfoField
@@ -99,25 +101,24 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
           <InfoField label="State" value={userData.farmerProfile?.state} />
           <InfoField label="Pin-Code" value={userData.farmerProfile?.pincode} />
         </div>
-      </div>
+      </Panel>
 
       {/* Verification Section */}
-<div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm mt-8 w-full max-w-lg mx-auto">
-  <h3 className="text-xl font-bold text-gray-900 mb-6 flex flex-wrap items-center gap-3">
-    {userData.role} Verification
+<Panel title={`${userData.role} verification`}>
+  <div className="mb-4 flex flex-wrap items-center gap-3">
     {isVerified && (
       <span className="text-green-700 text-xs font-semibold bg-green-50 px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-green-200">
         <span className="w-2 h-2 bg-green-500 rounded-full"></span>
         Verified
       </span>
     )}
-  </h3>
+  </div>
 
   {verificationStatus === "not_submitted" || verificationStatus === "rejected" ? (
-    <form className="space-y-5" onSubmit={handleVerificationUpload}>
+    <form className="space-y-4 max-w-xl" onSubmit={handleVerificationUpload}>
       <label className="block w-full cursor-pointer">
         <span className="text-gray-800 text-sm font-medium mb-2 block">Upload Document</span>
-        <div className="flex items-center justify-between border-2 border-dashed border-gray-200 rounded-lg px-4 py-3 hover:border-blue-400 hover:bg-blue-50 transition-all duration-200 bg-gray-50">
+        <div className="flex items-center justify-between min-h-[44px] border-2 border-dashed border-gray-200 rounded-lg px-4 py-2 hover:border-blue-400 hover:bg-blue-50 transition-colors duration-150 bg-gray-50">
           <span className={`text-sm truncate max-w-[70%] ${file?.name ? "text-gray-900 font-medium" : "text-gray-500"}`}>
             {file?.name || "Choose an image or PDF..."}
           </span>
@@ -136,7 +137,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
       <button
         type="submit"
         disabled={isUploading}
-        className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-3 rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 disabled:opacity-50 font-semibold shadow-sm hover:shadow-md"
+        className="flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] bg-blue-600 text-white px-5 rounded-lg hover:bg-blue-700 transition-colors duration-150 disabled:opacity-50 text-sm font-medium"
       >
         {isUploading ? (
           <>
@@ -176,8 +177,8 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
       )}
     </div>
   )}
-</div>
-    </>
+</Panel>
+    </div>
   );
 };
 
@@ -187,7 +188,7 @@ const InfoField = ({ label, value }) => {
       <label className="block text-sm font-medium text-gray-700 mb-1">
         {label}
       </label>
-      <div className="bg-gray-50 border border-gray-200 rounded-md px-4 py-2 text-gray-700">
+      <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 min-h-[40px] break-words">
         {value}
       </div>
     </div>

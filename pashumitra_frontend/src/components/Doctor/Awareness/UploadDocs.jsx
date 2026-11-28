@@ -4,6 +4,7 @@ import toast from "react-hot-toast"
 import axios from "axios"
 import resources from "../../../resource" // 👈 तुझा custom loader
 import { API_BASE_URL } from "../../../config/api";
+import { Panel } from "../../Dashboard";
 
 const UploadDocsTab = () => {
   const [uploadTitle, setUploadTitle] = useState("")
@@ -82,7 +83,11 @@ const UploadDocsTab = () => {
 
   return (
     <div>
-      <div className="relative bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
+      <Panel
+        title="Upload documentation or write a blog"
+        description="Attach a file, write content, or both."
+        className="relative"
+      >
         {/* Loader Overlay (only inside card) */}
         {loading && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-xl z-20">
@@ -90,34 +95,31 @@ const UploadDocsTab = () => {
           </div>
         )}
 
-        <div className="flex items-center mb-6">
-          <Upload className="w-6 h-6 text-blue-600 mr-2" />
-          <h2 className="text-xl font-semibold text-gray-900">Upload Documentation or Write Blog</h2>
-        </div>
-
         {/* Title & Caption */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           <input
             type="text"
             value={uploadTitle}
             onChange={(e) => setUploadTitle(e.target.value)}
-            placeholder="Document Title..."
-            className="w-full px-4 py-2 border rounded-lg"
+            placeholder="Document title"
+            aria-label="Document title"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
           <input
             type="text"
             value={uploadCaption}
             onChange={(e) => setUploadCaption(e.target.value)}
-            placeholder="Brief Description..."
-            className="w-full px-4 py-2 border rounded-lg"
+            placeholder="Brief description"
+            aria-label="Brief description"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
 
         {/* Upload Area */}
         {!filePreview && (
-          <label className="border-2 border-dashed rounded-lg p-8 text-center block cursor-pointer hover:border-blue-400 mb-4">
-            <Upload className="w-12 h-12 mx-auto text-gray-400 mb-4" />
-            <p>Click or Drag & Drop Files Here</p>
+          <label className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center block cursor-pointer hover:border-blue-400 mb-4 text-sm text-gray-600">
+            <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+            <p>Click or drag and drop a file here</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -132,6 +134,8 @@ const UploadDocsTab = () => {
         {filePreview && (
           <div className="mt-4 p-4 border rounded-lg relative">
             <button
+              type="button"
+              aria-label="Remove file"
               onClick={removeFile}
               className="absolute top-2 right-2 bg-black/60 p-1 rounded-full text-white hover:bg-black/80"
             >
@@ -151,8 +155,8 @@ const UploadDocsTab = () => {
         )}
 
         {/* Blog Writing Area */}
-        <div className="mt-6">
-          <label className="flex items-center mb-2 text-gray-700 font-medium">
+        <div className="mt-4">
+          <label className="flex items-center mb-2 text-sm text-gray-700 font-medium">
             <FileText className="w-5 h-5 mr-2 text-blue-600" /> Or Write Your Blog
           </label>
           <textarea
@@ -160,7 +164,7 @@ const UploadDocsTab = () => {
             onChange={(e) => setBlogContent(e.target.value)}
             placeholder="Write your blog content here..."
             rows={8}
-            className="w-full px-4 py-2 border rounded-lg resize-none"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
           />
         </div>
 
@@ -168,11 +172,11 @@ const UploadDocsTab = () => {
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg mt-6"
+          className="w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg mt-4 hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
           {loading ? "Uploading..." : "Submit"}
         </button>
-      </div>
+      </Panel>
     </div>
   )
 }

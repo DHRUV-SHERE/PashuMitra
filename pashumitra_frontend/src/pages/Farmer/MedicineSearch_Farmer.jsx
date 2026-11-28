@@ -16,6 +16,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL, apiFetch } from "../../config/api";
+import { PageHeader, Panel, EmptyState } from "../../components/Dashboard";
 
 export default function MedicineSearch() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -213,7 +214,7 @@ export default function MedicineSearch() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div>
       {/* Order Modal */}
       <>
         {orderModal && selectedMedicine && (
@@ -221,23 +222,24 @@ export default function MedicineSearch() {
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           >
             <div
-              className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white rounded-lg max-w-2xl w-full max-h-[90dvh] overflow-y-auto"
             >
-              <div className="p-6 border-b border-gray-200">
+              <div className="p-4 sm:p-5 border-b border-gray-200">
                 <div className="flex justify-between items-center">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-base font-semibold text-gray-900">
                     Order Medicine
                   </h3>
                   <button
                     onClick={closeModals}
-                    className="text-gray-400 hover:text-gray-600"
+                    aria-label="Close"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-600"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              <div className="p-6">
+              <div className="p-4 sm:p-5">
                 {/* Medicine Info */}
                 <div className="bg-gray-50 p-4 rounded-lg mb-6">
                   <h4 className="font-semibold text-gray-900 mb-2">
@@ -268,7 +270,7 @@ export default function MedicineSearch() {
                             quantity: Math.max(1, prev.quantity - 1),
                           }))
                         }
-                        className="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                        className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50" aria-label="Adjust quantity"
                       >
                         <Minus className="w-4 h-4" />
                       </button>
@@ -285,7 +287,7 @@ export default function MedicineSearch() {
                             ),
                           }))
                         }
-                        className="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                        className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50" aria-label="Adjust quantity"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -309,7 +311,7 @@ export default function MedicineSearch() {
                             animalType: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         required
                       >
                         <option value="">Select Animal Type</option>
@@ -337,7 +339,7 @@ export default function MedicineSearch() {
                           }))
                         }
                         min="1"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         required
                       />
                     </div>
@@ -356,7 +358,7 @@ export default function MedicineSearch() {
                           }))
                         }
                         placeholder="Optional"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
 
@@ -374,7 +376,7 @@ export default function MedicineSearch() {
                           }))
                         }
                         placeholder="e.g., 2 years, 6 months"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                   </div>
@@ -394,7 +396,7 @@ export default function MedicineSearch() {
                       }
                       placeholder="Describe the symptoms or condition of your animals..."
                       rows="3"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
 
@@ -404,7 +406,7 @@ export default function MedicineSearch() {
                       Delivery Option
                     </label>
                     <div className="flex gap-4">
-                      <label className="flex items-center">
+                      <label className="flex items-center min-h-[44px]">
                         <input
                           type="radio"
                           value="pickup"
@@ -419,7 +421,7 @@ export default function MedicineSearch() {
                         />
                         Store Pickup
                       </label>
-                      <label className="flex items-center">
+                      <label className="flex items-center min-h-[44px]">
                         <input
                           type="radio"
                           value="delivery"
@@ -452,7 +454,7 @@ export default function MedicineSearch() {
                         }
                         placeholder="Enter your complete delivery address..."
                         rows="2"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                   )}
@@ -472,17 +474,17 @@ export default function MedicineSearch() {
                       }
                       placeholder="Any additional information for the store..."
                       rows="2"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="p-6 border-t border-gray-200 bg-gray-50">
+              <div className="p-4 sm:p-5 border-t border-gray-200 bg-gray-50">
                 <div className="flex gap-3">
                   <button
                     onClick={closeModals}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
+                    className="flex-1 min-h-[44px] px-4 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors duration-150"
                   >
                     Cancel
                   </button>
@@ -493,7 +495,7 @@ export default function MedicineSearch() {
                       !orderForm.animalType ||
                       !orderForm.animalCount
                     }
-                    className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="flex-1 min-h-[44px] bg-blue-600 text-white text-sm font-medium px-4 rounded-lg hover:bg-blue-700 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {orderLoading ? (
                       <>
@@ -520,23 +522,24 @@ export default function MedicineSearch() {
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           >
             <div
-              className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white rounded-lg max-w-2xl w-full max-h-[90dvh] overflow-y-auto"
             >
-              <div className="p-6 border-b border-gray-200">
+              <div className="p-4 sm:p-5 border-b border-gray-200">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-semibold text-gray-900">
                     Medicine Details
                   </h3>
                   <button
                     onClick={closeModals}
-                    className="text-gray-400 hover:text-gray-600"
+                    aria-label="Close"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-600"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              <div className="p-6">
+              <div className="p-4 sm:p-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Basic Information */}
                   <div className="space-y-4">
@@ -666,11 +669,11 @@ export default function MedicineSearch() {
                 </div>
               </div>
 
-              <div className="p-6 border-t border-gray-200 bg-gray-50">
+              <div className="p-4 sm:p-5 border-t border-gray-200 bg-gray-50">
                 <div className="flex justify-end">
                   <button
                     onClick={closeModals}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                    className="px-6 min-h-[44px] bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-150"
                   >
                     Close
                   </button>
@@ -681,305 +684,239 @@ export default function MedicineSearch() {
         )}
       </>
 
-      {/* Main Content */}
-      <div
-        className="max-w-7xl mx-auto"
-        initial="hidden"
-        animate="visible"
-      >
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
-            Search Medicine
-          </h1>
-          <p className="text-gray-600">
-            Available medicines from all medical stores
-          </p>
+      <PageHeader
+        title="Search Medicine"
+        description="Available medicines from all medical stores."
+        actions={
+          <button
+            onClick={navigateToStores}
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <MapPin className="w-4 h-4" aria-hidden="true" />
+            Find Nearby Stores
+          </button>
+        }
+      />
 
-          {/* Navigation Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
-            <button
-              onClick={navigateToStores}
-              className="bg-green-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
-            >
-              <MapPin className="w-5 h-5" />
-              Find Nearby Stores
-            </button>
-          </div>
-        </div>
-
-        {/* Search Form */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-          <div className="flex flex-col lg:flex-row gap-4 items-end">
-            {/* Search Input */}
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Search Medicine
-              </label>
+      {/* Search toolbar */}
+      <Panel className="mb-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-6">
+            <label htmlFor="medSearch" className="block text-sm font-medium text-gray-700 mb-1">
+              Search Medicine
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
               <input
+                id="medSearch"
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={`Enter ${searchBy.toLowerCase()}...`}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200"
+                className="w-full min-h-[44px] pl-9 pr-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               />
-            </div>
-
-            {/* Search By Dropdown */}
-            <div className="w-full lg:w-48">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Search By
-              </label>
-              <div className="relative">
-                <button
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-left flex items-center justify-between focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200"
-                >
-                  <span>{searchBy}</span>
-                  <ChevronDown
-                    className={`w-5 h-5 transition-transform duration-200 ${
-                      isDropdownOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {isDropdownOpen && (
-                  <div
-                    className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10"
-                  >
-                    {searchOptions.map((option) => (
-                      <button
-                        key={option}
-                        onClick={() => {
-                          setSearchBy(option);
-                          setIsDropdownOpen(false);
-                        }}
-                        className="w-full px-4 py-2 text-left hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg transition-colors duration-150"
-                      >
-                        {option}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Store Filter */}
-            <div className="w-full lg:w-48">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Filter by Store
-              </label>
-              <div className="relative">
-                <select
-                  value={selectedStore}
-                  onChange={(e) => setSelectedStore(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200 appearance-none"
-                >
-                  <option value="all">All Stores</option>
-                  {storesLoading ? (
-                    <option disabled>Loading stores...</option>
-                  ) : (
-                    nearbyStores.map((store) => (
-                      <option key={store.id} value={store.id}>
-                        {store.name} ({store.distance})
-                      </option>
-                    ))
-                  )}
-                </select>
-                <Store className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
             </div>
           </div>
 
-          {/* Active Filters Display */}
-          {(searchTerm || selectedStore !== "all") && (
-            <div
-              className="mt-4 flex flex-wrap gap-2"
-            >
-              {searchTerm && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  Search: "{searchTerm}"
-                  <button
-                    onClick={() => setSearchTerm("")}
-                    className="ml-1 hover:text-blue-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
-              {selectedStore !== "all" && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                  Store:{" "}
-                  {nearbyStores.find((s) => s.id === selectedStore)?.name ||
-                    "Selected Store"}
-                  <button
-                    onClick={() => setSelectedStore("all")}
-                    className="ml-1 hover:text-green-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
+          {/* Search By Dropdown */}
+          <div className="lg:col-span-3">
+            <span className="block text-sm font-medium text-gray-700 mb-1">Search By</span>
+            <div className="relative">
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                aria-haspopup="listbox"
+                aria-expanded={isDropdownOpen}
+                className="w-full min-h-[44px] px-3 border border-gray-300 rounded-lg bg-white text-left text-sm flex items-center justify-between focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              >
+                <span>{searchBy}</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-150 ${isDropdownOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
+                  {searchOptions.map((option) => (
+                    <button
+                      key={option}
+                      onClick={() => {
+                        setSearchBy(option);
+                        setIsDropdownOpen(false);
+                      }}
+                      className="w-full min-h-[44px] px-3 text-left text-sm hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg transition-colors duration-150"
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-          )}
+          </div>
+
+          {/* Store Filter */}
+          <div className="lg:col-span-3">
+            <label htmlFor="medStore" className="block text-sm font-medium text-gray-700 mb-1">
+              Filter by Store
+            </label>
+            <div className="relative">
+              <select
+                id="medStore"
+                value={selectedStore}
+                onChange={(e) => setSelectedStore(e.target.value)}
+                className="w-full min-h-[44px] pl-3 pr-9 border border-gray-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none appearance-none"
+              >
+                <option value="all">All Stores</option>
+                {storesLoading ? (
+                  <option disabled>Loading stores...</option>
+                ) : (
+                  nearbyStores.map((store) => (
+                    <option key={store.id} value={store.id}>
+                      {store.name} ({store.distance})
+                    </option>
+                  ))
+                )}
+              </select>
+              <Store className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        {/* Results Summary */}
-        <div className="mb-6 flex justify-between items-center">
-          <p className="text-gray-600">
+        {/* Active filters + results summary */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="text-sm text-gray-600 mr-auto">
             Showing {filteredMedicines.length} medicine
             {filteredMedicines.length !== 1 ? "s" : ""}
             {selectedStore !== "all" &&
               ` from ${nearbyStores.find((s) => s.id === selectedStore)?.name}`}
           </p>
-
+          {searchTerm && (
+            <span className="inline-flex items-center pl-3 pr-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+              Search: &quot;{searchTerm}&quot;
+              <button
+                onClick={() => setSearchTerm("")}
+                aria-label="Clear search"
+                className="ml-1 min-h-[44px] min-w-[44px] -my-3 flex items-center justify-center hover:text-blue-600"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+              </button>
+            </span>
+          )}
+          {selectedStore !== "all" && (
+            <span className="inline-flex items-center pl-3 pr-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+              Store:{" "}
+              {nearbyStores.find((s) => s.id === selectedStore)?.name || "Selected Store"}
+              <button
+                onClick={() => setSelectedStore("all")}
+                aria-label="Clear store filter"
+                className="ml-1 min-h-[44px] min-w-[44px] -my-3 flex items-center justify-center hover:text-green-600"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+              </button>
+            </span>
+          )}
           {filteredMedicines.length > 0 && (
             <button
               onClick={() => {
                 setSearchTerm("");
                 setSelectedStore("all");
               }}
-              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+              className="min-h-[44px] px-2 text-blue-700 hover:underline text-sm font-medium"
             >
               Clear all filters
             </button>
           )}
         </div>
+      </Panel>
 
-        {/* Medicine Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredMedicines.map((medicine, index) => (
-            <div
-              key={medicine._id}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200"
-            >
-              {/* Header with stock status */}
-              <div className="flex items-start justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 flex-1">
-                  {medicine.name}
-                </h3>
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-medium ml-2 ${
-                    medicine.status === "In Stock"
-                      ? "bg-green-100 text-green-800"
-                      : "bg-yellow-100 text-yellow-800"
-                  }`}
-                >
-                  {medicine.status}
-                </span>
-              </div>
-
-              {/* Medicine details */}
-              <div className="space-y-2 mb-4">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-600">
-                    Category:
-                  </span>
-                  <span className="text-sm text-gray-900">
-                    {medicine.category}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-600">
-                    Manufacturer:
-                  </span>
-                  <span className="text-sm text-gray-900">
-                    {medicine.manufacturer}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-600">
-                    Type:
-                  </span>
-                  <span className="text-sm text-gray-900">{medicine.type}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-600">
-                    Price:
-                  </span>
-                  <span className="text-sm font-semibold text-gray-900">
-                    ₹{medicine.price}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-600">
-                    Available:
-                  </span>
-                  <span className="text-sm text-gray-900">
-                    {medicine.quantity} units
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-600">
-                    Store:
-                  </span>
-                  <span className="text-sm text-gray-900">
-                    {medicine.storeName || "Store Info"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Composition */}
-              <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-                <strong>Composition:</strong> {medicine.composition}
-              </p>
-
-              {/* Action buttons */}
-              <div className="flex gap-3">
-                <button
-                  onClick={() => openDetailModal(medicine)}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center gap-2"
-                >
-                  <Eye className="w-4 h-4" />
-                  View Details
-                </button>
-                <button
-                  onClick={() => openOrderModal(medicine)}
-                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={
-                    medicine.status !== "In Stock" || medicine.quantity === 0
-                  }
-                >
-                  {medicine.status === "In Stock" && medicine.quantity > 0
-                    ? "Order"
-                    : "Out of Stock"}
-                </button>
-              </div>
+      {/* Medicine Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+        {filteredMedicines.map((medicine) => (
+          <Panel key={medicine._id} className="flex flex-col">
+            {/* Header with stock status */}
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <h3 className="text-base font-semibold text-gray-900 flex-1">{medicine.name}</h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${
+                  medicine.status === "In Stock"
+                    ? "bg-green-100 text-green-800"
+                    : "bg-yellow-100 text-yellow-800"
+                }`}
+              >
+                {medicine.status}
+              </span>
             </div>
-          ))}
-        </div>
 
-        {filteredMedicines.length === 0 && (
-          <div
-            className="text-center py-12"
-          >
-            <div className="bg-white rounded-lg shadow-sm p-8 max-w-md mx-auto">
-              <div className="text-gray-400 mb-4">
-                <Search className="w-16 h-16 mx-auto" />
+            {/* Medicine details */}
+            <dl className="space-y-1.5 mb-3 text-sm">
+              {[
+                ["Category:", medicine.category],
+                ["Manufacturer:", medicine.manufacturer],
+                ["Type:", medicine.type],
+                ["Available:", `${medicine.quantity} units`],
+                ["Store:", medicine.storeName || "Store Info"],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3">
+                  <dt className="text-gray-600">{k}</dt>
+                  <dd className="text-gray-900 text-right">{v}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3">
+                <dt className="text-gray-600">Price:</dt>
+                <dd className="font-semibold text-gray-900">₹{medicine.price}</dd>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                No medicines found
-              </h3>
-              <p className="text-gray-500 mb-4">
-                {searchTerm || selectedStore !== "all"
-                  ? "No medicines match your current filters. Try adjusting your search criteria."
-                  : "No medicines are currently available in the system."}
-              </p>
-              {(searchTerm || selectedStore !== "all") && (
-                <button
-                  onClick={() => {
-                    setSearchTerm("");
-                    setSelectedStore("all");
-                  }}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  Clear Filters
-                </button>
-              )}
+            </dl>
+
+            {/* Composition */}
+            <p className="text-sm text-gray-600 mb-4 leading-relaxed line-clamp-3">
+              <strong>Composition:</strong> {medicine.composition}
+            </p>
+
+            {/* Action buttons */}
+            <div className="flex gap-2 mt-auto">
+              <button
+                onClick={() => openDetailModal(medicine)}
+                className="flex-1 min-h-[44px] px-3 border border-gray-300 bg-white text-gray-800 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors duration-150 flex items-center justify-center gap-2"
+              >
+                <Eye className="w-4 h-4" aria-hidden="true" />
+                Details
+              </button>
+              <button
+                onClick={() => openOrderModal(medicine)}
+                className="flex-1 min-h-[44px] px-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={medicine.status !== "In Stock" || medicine.quantity === 0}
+              >
+                {medicine.status === "In Stock" && medicine.quantity > 0 ? "Order" : "Out of Stock"}
+              </button>
             </div>
-          </div>
-        )}
+          </Panel>
+        ))}
       </div>
+
+      {filteredMedicines.length === 0 && (
+        <EmptyState
+          icon={Search}
+          title="No medicines found"
+          description={
+            searchTerm || selectedStore !== "all"
+              ? "No medicines match your current filters. Try adjusting your search criteria."
+              : "No medicines are currently available in the system."
+          }
+          action={
+            searchTerm || selectedStore !== "all" ? (
+              <button
+                onClick={() => {
+                  setSearchTerm("");
+                  setSelectedStore("all");
+                }}
+                className="bg-blue-600 text-white min-h-[44px] px-5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors duration-150"
+              >
+                Clear Filters
+              </button>
+            ) : null
+          }
+        />
+      )}
     </div>
   );
 }

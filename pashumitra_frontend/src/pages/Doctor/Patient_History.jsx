@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
 import {
   Search,
   Eye,
@@ -20,6 +19,7 @@ import {
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import { PageHeader, StatCard, StatusBadge, DataTable, EmptyState, Skeleton } from "../../components/Dashboard";
 
 // Separate Consultation Details Modal Component
 const ConsultationDetailsModal = ({
@@ -926,29 +926,77 @@ export default function PatientHistory() {
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  };
+  const statusTone = (status) =>
+    status === "completed"
+      ? "green"
+      : status === "follow_up"
+      ? "amber"
+      : status === "approved"
+      ? "blue"
+      : "gray";
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-      },
-    },
-  };
+  const countBy = (status) =>
+    patientData.filter((p) => p.status === status).length;
+
+  const statusTabs = [
+    { value: "all", label: "All" },
+    { value: "completed", label: "Completed" },
+    { value: "follow_up", label: "Follow-up required" },
+    { value: "active", label: "Active" },
+  ];
+
+  const actionBtn =
+    "inline-flex items-center gap-1 min-h-[32px] px-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors duration-150";
+
+  const renderActions = (patient) => (
+    <div className="flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        onClick={() => fetchConsultationDetails(patient.id)}
+        className={`${actionBtn} text-blue-700`}
+      >
+        <Eye className="w-4 h-4" aria-hidden="true" />
+        View
+      </button>
+      <button
+        type="button"
+        onClick={() => fetchConsultationForEdit(patient.id)}
+        className={actionBtn}
+      >
+        <Edit className="w-4 h-4" aria-hidden="true" />
+        Edit
+      </button>
+      {patient.status === "approved" && (
+        <button
+          type="button"
+          onClick={() => handleCompleteConsultation(patient.id)}
+          className={actionBtn}
+        >
+          <CheckCircle className="w-4 h-4" aria-hidden="true" />
+          Complete
+        </button>
+      )}
+      {patient.status === "completed" && (
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedConsultation(patient);
+            setShowFollowUpModal(true);
+          }}
+          className={actionBtn}
+        >
+          <UserCheck className="w-4 h-4" aria-hidden="true" />
+          Follow-up
+        </button>
+      )}
+    </div>
+  );
+
+  const th =
+    "px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase tracking-wider";
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <>
       {/* Modals */}
       {showDetailsModal && (
         <ConsultationDetailsModal
@@ -981,370 +1029,235 @@ export default function PatientHistory() {
         />
       )}
 
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="max-w-7xl mx-auto"
-      >
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Patient History & Consultations
-          </h1>
-          <p className="text-gray-600 text-sm md:text-base">
-            Manage and review all patient consultations and treatment records
-          </p>
+      <PageHeader
+        title="Patient history"
+        description="Review consultations, update treatment records and schedule follow-ups."
+      />
+
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCard
+            icon={ClipboardList}
+            label="Records shown"
+            value={loading ? "-" : patientData.length}
+            tone="blue"
+          />
+          <StatCard
+            icon={CheckCircle}
+            label="Completed"
+            value={loading ? "-" : countBy("completed")}
+            tone="green"
+          />
+          <StatCard
+            icon={Clock}
+            label="Follow-up required"
+            value={loading ? "-" : countBy("follow_up")}
+            tone="amber"
+          />
+          <StatCard
+            icon={Stethoscope}
+            label="Active"
+            value={loading ? "-" : countBy("approved")}
+            tone="gray"
+          />
         </div>
 
-        {/* Search and Filter Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6 mb-6"
-        >
-          <div className="flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
-            {/* Search Bar */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="Search by farmer name, animal type, or symptoms..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200"
-              />
-            </div>
-            {/* Status Filter */}
-            <div className="relative">
-              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="pl-10 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none appearance-none bg-white min-w-[150px]"
+        {/* Toolbar */}
+        <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+          <div
+            role="tablist"
+            aria-label="Filter by status"
+            className="flex flex-wrap gap-1 rounded-lg bg-gray-100 p-1 self-start"
+          >
+            {statusTabs.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === t.value}
+                onClick={() => setStatusFilter(t.value)}
+                className={`min-h-[32px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  statusFilter === t.value
+                    ? "bg-white text-gray-900 shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
               >
-                <option value="all">All Consultations</option>
-                <option value="completed">Completed</option>
-                <option value="follow_up">Follow-up Required</option>
-                <option value="active">Active</option>
-              </select>
-            </div>
+                {t.label}
+              </button>
+            ))}
           </div>
-        </motion.div>
+          <div className="relative w-full lg:max-w-sm">
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              aria-label="Search consultations"
+              placeholder="Search farmer, animal or symptoms"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+            />
+          </div>
+        </div>
 
-        {/* Table */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
-        >
-          {loading ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Loading consultation history...</p>
-            </div>
-          ) : (
-            <>
-              {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Farmer Name
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Animal Details
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Symptoms
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Issue/Diagnosis
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Consultation Date
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {patientData.map((patient) => (
-                      <motion.tr
-                        key={patient.id}
-                        variants={itemVariants}
-                        whileHover={{ backgroundColor: "#f9fafb" }}
-                        transition={{ duration: 0.2 }}
-                        className="hover:bg-gray-50"
-                      >
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-medium text-gray-900">
-                            {patient.farmerName}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            {patient.farmerEmail}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            {patient.farmerPhone}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="text-sm text-gray-900">
-                            <div className="font-medium">
-                              {patient.animalType}
-                            </div>
-                            {patient.animalBreed &&
-                              patient.animalBreed !== "Not specified" && (
-                                <div className="text-gray-600 text-xs">
-                                  Breed: {patient.animalBreed}
-                                </div>
-                              )}
-                            {patient.animalAge &&
-                              patient.animalAge !== "Not specified" && (
-                                <div className="text-gray-600 text-xs">
-                                  Age: {patient.animalAge}
-                                </div>
-                              )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 max-w-xs">
-                          <div
-                            className="text-sm text-gray-900 line-clamp-2"
-                            title={patient.symptoms}
-                          >
-                            {patient.symptoms}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 max-w-xs">
-                          <div
-                            className="text-sm text-gray-900 truncate"
-                            title={patient.issue}
-                          >
-                            {patient.issue}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
-                            {patient.treatmentDate}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            {patient.startTime}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${patient.statusColor}`}
-                          >
-                            {patient.statusDisplay}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                          {/* Your existing action buttons */}
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => fetchConsultationDetails(patient.id)}
-                            className="text-blue-600 hover:text-blue-900 inline-flex items-center gap-1"
-                          >
-                            <Eye className="w-4 h-4" />
-                            View
-                          </motion.button>
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => fetchConsultationForEdit(patient.id)}
-                            className="text-green-600 hover:text-green-900 inline-flex items-center gap-1"
-                          >
-                            <Edit className="w-4 h-4" />
-                            Edit
-                          </motion.button>
-                          {patient.status === "approved" && (
-                            <motion.button
-                              whileHover={{ scale: 1.05 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={() =>
-                                handleCompleteConsultation(patient.id)
-                              }
-                              className="text-purple-600 hover:text-purple-900 inline-flex items-center gap-1"
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                              Complete
-                            </motion.button>
-                          )}
-                          {patient.status === "completed" && (
-                            <motion.button
-                              whileHover={{ scale: 1.05 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={() => {
-                                setSelectedConsultation(patient);
-                                setShowFollowUpModal(true);
-                              }}
-                              className="text-orange-600 hover:text-orange-900 inline-flex items-center gap-1"
-                            >
-                              <UserCheck className="w-4 h-4" />
-                              Follow-up
-                            </motion.button>
-                          )}
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {/* Mobile Cards */}
-              <div className="md:hidden">
-                {patientData.map((patient) => (
-                  <motion.div
-                    key={patient.id}
-                    variants={itemVariants}
-                    className="p-4 border-b border-gray-200 last:border-b-0"
-                  >
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex-1">
-                        <h3 className="font-medium text-gray-900">
+        {loading ? (
+          <div
+            className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3"
+            aria-busy="true"
+          >
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-12 w-full animate-pulse" />
+            ))}
+          </div>
+        ) : patientData.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No consultation records found"
+            description="Nothing matches the current search or status filter."
+          />
+        ) : (
+          <>
+            {/* Desktop table */}
+            <div className="hidden md:block">
+              <DataTable caption="Patient consultation history">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th scope="col" className={th}>Farmer</th>
+                    <th scope="col" className={th}>Animal</th>
+                    <th scope="col" className={th}>Symptoms</th>
+                    <th scope="col" className={th}>Issue / diagnosis</th>
+                    <th scope="col" className={th}>Date</th>
+                    <th scope="col" className={th}>Status</th>
+                    <th scope="col" className={th}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {patientData.map((patient) => (
+                    <tr key={patient.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="font-medium text-gray-900">
                           {patient.farmerName}
-                        </h3>
-                        <p className="text-sm text-gray-500">
+                        </div>
+                        <div className="text-xs text-gray-500">
                           {patient.farmerEmail}
-                        </p>
-                        <p className="text-sm text-gray-600">
+                        </div>
+                        <div className="text-xs text-gray-500">
                           {patient.farmerPhone}
-                        </p>
-                      </div>
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${patient.statusColor}`}
-                      >
-                        {patient.statusDisplay}
-                      </span>
-                    </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-gray-900">
+                          {patient.animalType}
+                        </div>
+                        {patient.animalBreed &&
+                          patient.animalBreed !== "Not specified" && (
+                            <div className="text-gray-600 text-xs">
+                              Breed: {patient.animalBreed}
+                            </div>
+                          )}
+                        {patient.animalAge &&
+                          patient.animalAge !== "Not specified" && (
+                            <div className="text-gray-600 text-xs">
+                              Age: {patient.animalAge}
+                            </div>
+                          )}
+                      </td>
+                      <td className="px-4 py-3 max-w-xs">
+                        <div
+                          className="text-gray-900 line-clamp-2"
+                          title={patient.symptoms}
+                        >
+                          {patient.symptoms}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 max-w-xs">
+                        <div
+                          className="text-gray-900 truncate"
+                          title={patient.issue}
+                        >
+                          {patient.issue}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="text-gray-900">
+                          {patient.treatmentDate}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {patient.startTime}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <StatusBadge tone={statusTone(patient.status)}>
+                          {patient.statusDisplay}
+                        </StatusBadge>
+                      </td>
+                      <td className="px-4 py-3">{renderActions(patient)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </div>
 
-                    {/* Animal Details */}
-                    <div className="mb-3 p-3 bg-blue-50 rounded-lg">
-                      <h4 className="text-sm font-medium text-blue-900 mb-1">
-                        Animal Details
-                      </h4>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div>
-                          <span className="text-blue-700 font-medium">
-                            Type:
-                          </span>
-                          <p className="text-blue-800">{patient.animalType}</p>
-                        </div>
-                        <div>
-                          <span className="text-blue-700 font-medium">
-                            Breed:
-                          </span>
-                          <p className="text-blue-800">{patient.animalBreed}</p>
-                        </div>
-                        <div className="col-span-2">
-                          <span className="text-blue-700 font-medium">
-                            Age:
-                          </span>
-                          <p className="text-blue-800">{patient.animalAge}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Symptoms */}
-                    <div className="mb-3 p-3 bg-amber-50 rounded-lg">
-                      <h4 className="text-sm font-medium text-amber-900 mb-1">
-                        Symptoms
-                      </h4>
-                      <p className="text-sm text-amber-800">
-                        {patient.symptoms}
+            {/* Mobile list */}
+            <ul className="md:hidden space-y-3">
+              {patientData.map((patient) => (
+                <li
+                  key={patient.id}
+                  className="bg-white rounded-xl border border-gray-200 shadow-sm p-4"
+                >
+                  <div className="flex justify-between items-start gap-2 mb-2">
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-gray-900 truncate">
+                        {patient.farmerName}
+                      </h3>
+                      <p className="text-xs text-gray-500 truncate">
+                        {patient.farmerEmail}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {patient.farmerPhone}
                       </p>
                     </div>
-
-                    <div className="space-y-2 mb-4">
-                      <div>
-                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Issue/Diagnosis:
-                        </span>
-                        <p className="text-sm text-gray-900">{patient.issue}</p>
-                      </div>
-                      <div>
-                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Date:
-                        </span>
-                        <p className="text-sm text-gray-900">
-                          {patient.treatmentDate} at {patient.startTime}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => fetchConsultationDetails(patient.id)}
-                        className="flex-1 bg-blue-50 text-blue-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors duration-200 inline-flex items-center justify-center gap-1"
-                      >
-                        <Eye className="w-4 h-4" />
-                        View
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => fetchConsultationForEdit(patient.id)}
-                        className="flex-1 bg-green-50 text-green-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-green-100 transition-colors duration-200 inline-flex items-center justify-center gap-1"
-                      >
-                        <Edit className="w-4 h-4" />
-                        Edit
-                      </motion.button>
-                      {patient.status === "approved" && (
-                        <motion.button
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => handleCompleteConsultation(patient.id)}
-                          className="flex-1 bg-purple-50 text-purple-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-purple-100 transition-colors duration-200 inline-flex items-center justify-center gap-1"
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                          Complete
-                        </motion.button>
-                      )}
-                      {patient.status === "completed" && (
-                        <motion.button
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => {
-                            setSelectedConsultation(patient);
-                            setShowFollowUpModal(true);
-                          }}
-                          className="flex-1 bg-orange-50 text-orange-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-orange-100 transition-colors duration-200 inline-flex items-center justify-center gap-1"
-                        >
-                          <UserCheck className="w-4 h-4" />
-                          Follow-up
-                        </motion.button>
-                      )}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-              {/* Empty State */}
-              {patientData.length === 0 && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="text-center py-12"
-                >
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <FileText className="w-8 h-8 text-gray-400" />
+                    <StatusBadge tone={statusTone(patient.status)}>
+                      {patient.statusDisplay}
+                    </StatusBadge>
                   </div>
-                  <p className="text-gray-500">
-                    No consultation records found matching your criteria.
-                  </p>
-                </motion.div>
-              )}
-            </>
-          )}
-        </motion.div>
-      </motion.div>
-    </div>
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                    <div>
+                      <dt className="text-xs text-gray-500">Animal</dt>
+                      <dd className="text-gray-900">{patient.animalType}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Breed / age</dt>
+                      <dd className="text-gray-900">
+                        {patient.animalBreed} / {patient.animalAge}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs text-gray-500">Symptoms</dt>
+                      <dd className="text-gray-900">{patient.symptoms}</dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs text-gray-500">Issue / diagnosis</dt>
+                      <dd className="text-gray-900">{patient.issue}</dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs text-gray-500">Date</dt>
+                      <dd className="text-gray-900">
+                        {patient.treatmentDate} at {patient.startTime}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3 pt-3 border-t border-gray-100">
+                    {renderActions(patient)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </>
   );
 }

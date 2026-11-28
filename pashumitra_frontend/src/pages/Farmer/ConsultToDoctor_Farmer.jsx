@@ -20,6 +20,7 @@ import {
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import { EmptyState, Skeleton } from "../../components/Dashboard";
 
 export default function ConsultDoctor() {
   const [doctors, setDoctors] = useState([]);
@@ -28,7 +29,7 @@ export default function ConsultDoctor() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState({});
   const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [showSidebar, setShowSidebar] = useState(false);
+  const [, setShowSidebar] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [modalData, setModalData] = useState(null);
   const [consultationStatus, setConsultationStatus] = useState({});
@@ -513,12 +514,12 @@ export default function ConsultDoctor() {
   );
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="bg-white">
       <Toaster position="bottom-right" />
       {modalData && (
         <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md mx-auto border border-gray-200 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-semibold mb-4 text-gray-900">
+          <div className="bg-white p-5 rounded-xl shadow-lg w-full max-w-md mx-auto border border-gray-200 max-h-[90dvh] overflow-y-auto">
+            <h2 className="text-base font-semibold mb-4 text-gray-900">
               Request Consultation
             </h2>
 
@@ -546,7 +547,7 @@ export default function ConsultDoctor() {
 
             {/* Animal Details and Symptoms Form */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium text-gray-900">
+              <h3 className="text-sm font-semibold text-gray-900">
                 Animal Details
               </h3>
 
@@ -563,7 +564,7 @@ export default function ConsultDoctor() {
                       animalType: e.target.value,
                     }))
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   required
                 >
                   <option value="">Select Animal Type</option>
@@ -593,7 +594,7 @@ export default function ConsultDoctor() {
                     }))
                   }
                   placeholder="e.g., Holstein, Murrah, Boer, etc."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 />
               </div>
 
@@ -612,7 +613,7 @@ export default function ConsultDoctor() {
                     }))
                   }
                   placeholder="e.g., 2 years, 6 months, etc."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 />
               </div>
 
@@ -631,7 +632,7 @@ export default function ConsultDoctor() {
                   }
                   placeholder="Describe the symptoms, behavior changes, or issues you're observing..."
                   rows="4"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none resize-none"
+                  className="w-full min-h-[44px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
                   required
                 />
                 <p className="text-xs text-gray-500 mt-1">
@@ -643,14 +644,14 @@ export default function ConsultDoctor() {
             <div className="flex gap-3 mt-6">
               <button
                 onClick={cancelConsultation}
-                className="flex-1 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors font-medium"
+                className="flex-1 min-h-[44px] rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors font-medium text-sm"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmConsultation}
                 disabled={!modalData.animalType || !modalData.symptoms}
-                className="flex-1 py-2 rounded-lg bg-green-500 text-white hover:bg-green-600 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
+                className="flex-1 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-sm"
               >
                 Request Consultation
               </button>
@@ -664,75 +665,22 @@ export default function ConsultDoctor() {
         </div>
       )}
 
-      {/* Mobile header */}
-      {activeChat && (
-        <div className="md:hidden flex items-center justify-between p-3 bg-green-50 border-b border-gray-200">
-          <button
-            onClick={() => setActiveChat(null)}
-            className="p-2 text-gray-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div className="flex items-center gap-2">
-            {activeChat.doctorProfile?.imageUrl ? (
-              <img
-                src={activeChat.doctorProfile.imageUrl}
-                alt={activeChat.doctorProfile?.fullName}
-                className="h-8 w-8 rounded-full object-cover border-2 border-green-500"
-              />
-            ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500">
-                <User2 className="h-4 w-4 text-white" />
-              </div>
-            )}
-            <div className="text-left">
-              <h2 className="font-semibold text-sm text-gray-900">
-                {activeChat.doctorProfile?.fullName}
-              </h2>
-              <p className="text-xs text-gray-600">
-                {isConsultationApproved(activeChat._id) ? "Online" : "Offline"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 text-gray-600">
-              <Phone className="w-5 h-5" />
-            </button>
-            <button className="p-2 text-gray-600">
-              <MoreVertical className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="flex h-screen">
+      <div className="flex h-screen overflow-hidden">
         {/* Sidebar */}
         <div
-          className={`bg-white h-full w-full md:w-96 flex-shrink-0 border-r border-gray-200 transform transition-transform duration-300 ease-in-out ${
-            activeChat ? "-translate-x-full md:translate-x-0" : "translate-x-0"
-          } ${
-            showSidebar ? "translate-x-0" : "-translate-x-full"
-          } md:relative absolute inset-0 z-10`}
+          className={`bg-white h-full w-full md:w-96 flex-shrink-0 border-r border-gray-200 flex-col ${
+            activeChat ? "hidden md:flex" : "flex"
+          }`}
         >
           {/* Sidebar Header */}
-          <div className="p-4 border-b border-gray-200 bg-green-50">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                {user && (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500">
-                    <User2 className="h-5 w-5 text-white" />
-                  </div>
-                )}
-                <h1 className="text-xl font-bold text-gray-900">
-                  Consult a Doctor
-                </h1>
-              </div>
-              <button
-                onClick={() => setShowSidebar(false)}
-                className="md:hidden text-gray-500 hover:text-gray-700"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
+          <div className="p-3 sm:p-4 border-b border-gray-200 bg-white shrink-0">
+            <div className="mb-3">
+              <h1 className="text-lg font-semibold text-gray-900">
+                Consult a Doctor
+              </h1>
+              <p className="text-sm text-gray-600">
+                Pick a doctor to request a consultation or continue a chat.
+              </p>
             </div>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -741,20 +689,27 @@ export default function ConsultDoctor() {
                 placeholder="Search doctors..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-white text-gray-900 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent placeholder-gray-500"
+                aria-label="Search doctors"
+                className="w-full min-h-[44px] pl-10 pr-4 bg-white text-gray-900 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-500"
               />
             </div>
           </div>
 
           {/* Doctors list */}
-          <div className="overflow-y-auto h-full pb-20 bg-white">
+          <div className="flex-1 min-h-0 overflow-y-auto bg-white">
             {loading ? (
-              <div className="p-4 text-center text-gray-500">
-                Loading doctors...
+              <div className="p-4 space-y-3" aria-busy="true" aria-label="Loading doctors">
+                {[0, 1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-20 w-full rounded-lg" />
+                ))}
               </div>
             ) : filteredDoctors.length === 0 ? (
-              <div className="p-4 text-center text-gray-500">
-                {searchTerm ? "No doctors found" : "No doctors available"}
+              <div className="p-4">
+                <EmptyState
+                  icon={Search}
+                  title={searchTerm ? "No doctors found" : "No doctors available"}
+                  description={searchTerm ? "Try a different name or specialization." : "Doctors will appear here when available."}
+                />
               </div>
             ) : (
               <div className="divide-y divide-gray-100">
@@ -765,7 +720,7 @@ export default function ConsultDoctor() {
                   return (
                     <div
                       key={doctor._id}
-                      className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors border-l-2 ${
+                      className={`p-3 sm:p-4 hover:bg-gray-50 cursor-pointer transition-colors border-l-2 ${
                         selectedDoctor?._id === doctor._id
                           ? "bg-blue-50 border-l-blue-500"
                           : "border-l-transparent"
@@ -778,22 +733,21 @@ export default function ConsultDoctor() {
                             <img
                               src={doctor.doctorProfile.imageUrl}
                               alt={doctor.doctorProfile?.fullName}
-                              className="h-12 w-12 rounded-full object-cover border-2 border-green-500"
+                              className="h-12 w-12 rounded-full object-cover border-2 border-blue-600"
                             />
                           ) : (
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600">
                               <User2 className="h-6 w-6 text-white" />
                             </div>
                           )}
-                          <span className="absolute bottom-0 right-0 flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                          <span className="absolute bottom-0 right-0 flex h-3 w-3" aria-hidden="true">
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500 border border-white"></span>
                           </span>
                         </div>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between">
-                            <h3 className="truncate text-base font-semibold text-gray-900">
+                            <h3 className="truncate text-sm font-semibold text-gray-900">
                               {doctor.doctorProfile?.fullName}
                             </h3>
                             <span className="text-xs text-gray-500">
@@ -845,23 +799,63 @@ export default function ConsultDoctor() {
 
         {/* Chat panel */}
         <div
-          className={`flex-1 flex flex-col h-full ${
-            activeChat ? "block" : "hidden md:block"
+          className={`flex-1 min-w-0 flex-col h-full ${
+            activeChat ? "flex" : "hidden md:flex"
           }`}
         >
           {activeChat ? (
             <>
+              {/* Mobile header */}
+              <div className="md:hidden flex items-center justify-between gap-1 px-2 py-2 bg-white border-b border-gray-200 shrink-0">
+                <button
+                  onClick={() => setActiveChat(null)}
+                  aria-label="Back to doctors"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-600"
+                >
+                  <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+                </button>
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  {activeChat.doctorProfile?.imageUrl ? (
+                    <img
+                      src={activeChat.doctorProfile.imageUrl}
+                      alt={activeChat.doctorProfile?.fullName}
+                      className="h-8 w-8 rounded-full object-cover border border-gray-200"
+                    />
+                  ) : (
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600">
+                      <User2 className="h-4 w-4 text-white" aria-hidden="true" />
+                    </div>
+                  )}
+                  <div className="text-left min-w-0">
+                    <h2 className="font-semibold text-sm text-gray-900 truncate">
+                      {activeChat.doctorProfile?.fullName}
+                    </h2>
+                    <p className="text-xs text-gray-600">
+                      {isConsultationApproved(activeChat._id) ? "Online" : "Offline"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center">
+                  <button aria-label="Call" className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-600">
+                    <Phone className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                  <button aria-label="More options" className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-600">
+                    <MoreVertical className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
               {/* Desktop header */}
-              <div className="hidden md:flex items-center justify-between border-b border-gray-200 px-6 py-4 bg-green-50">
+              <div className="hidden md:flex items-center justify-between border-b border-gray-200 px-6 py-3 bg-white shrink-0">
                 <div className="flex items-center gap-3">
                   {activeChat.doctorProfile?.imageUrl ? (
                     <img
                       src={activeChat.doctorProfile.imageUrl}
                       alt={activeChat.doctorProfile?.fullName}
-                      className="h-10 w-10 rounded-full object-cover border-2 border-green-500"
+                      className="h-10 w-10 rounded-full object-cover border-2 border-blue-600"
                     />
                   ) : (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600">
                       <User2 className="h-6 w-6 text-white" />
                     </div>
                   )}
@@ -894,9 +888,8 @@ export default function ConsultDoctor() {
 
               {/* Messages Area */}
               <div
-                className="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50"
+                className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6 space-y-4 bg-gray-50"
                 style={{
-                  maxHeight: "calc(100vh - 140px)",
                   backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e5e7eb' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
                 }}
               >
@@ -911,14 +904,14 @@ export default function ConsultDoctor() {
                       }`}
                     >
                       <div
-                        className={`flex flex-col max-w-[70%] ${
+                        className={`flex flex-col max-w-[85%] sm:max-w-[70%] ${
                           msg.sender === "farmer" ? "items-end" : "items-start"
                         }`}
                       >
                         <div
                           className={`px-4 py-3 rounded-2xl shadow-sm ${
                             msg.sender === "farmer"
-                              ? "bg-green-500 text-white rounded-br-md"
+                              ? "bg-blue-600 text-white rounded-br-md"
                               : "bg-white text-gray-900 rounded-bl-md border border-gray-200"
                           }`}
                         >
@@ -940,8 +933,8 @@ export default function ConsultDoctor() {
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-gray-500">
                     <div className="text-center">
-                      <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <User2 className="w-10 h-10 text-green-600" />
+                      <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <User2 className="w-10 h-10 text-blue-600" />
                       </div>
                       <p className="text-lg font-medium text-gray-900 mb-2">
                         Dr. {activeChat.doctorProfile?.fullName}
@@ -958,7 +951,7 @@ export default function ConsultDoctor() {
               </div>
 
               {/* Input Area */}
-              <div className="p-4 bg-white border-t border-gray-200">
+              <div className="p-2 sm:p-4 bg-white border-t border-gray-200 shrink-0">
                 <div className="flex items-center gap-2">
                   <button className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
                     <Paperclip className="w-5 h-5" />
@@ -974,14 +967,15 @@ export default function ConsultDoctor() {
                           : "Chat will be available after consultation approval"
                       }
                       disabled={!isConsultationApproved(activeChat?._id)}
-                      className="w-full bg-transparent border-none text-gray-900 placeholder-gray-500 px-4 py-3 text-sm focus:outline-none resize-none max-h-32 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full bg-transparent border-none text-gray-900 placeholder-gray-500 px-4 py-3 min-h-[44px] text-sm focus:outline-none resize-none max-h-32 disabled:opacity-50 disabled:cursor-not-allowed"
                       rows="1"
                     />
                   </div>
                   {message.trim() && isConsultationApproved(activeChat?._id) ? (
                     <button
                       onClick={handleSendMessage}
-                      className="p-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors shadow-sm"
+                      aria-label="Send message"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
                     >
                       <Send className="w-5 h-5" />
                     </button>
@@ -1006,8 +1000,8 @@ export default function ConsultDoctor() {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 text-gray-500">
-              <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-6">
-                <User2 className="w-12 h-12 text-green-600" />
+              <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mb-6">
+                <User2 className="w-12 h-12 text-blue-600" />
               </div>
               <h3 className="text-xl font-medium text-gray-900 mb-2">
                 Select a doctor to start chatting

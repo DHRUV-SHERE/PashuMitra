@@ -5,6 +5,7 @@ import { PlusCircle, Heart, Share2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import resources from "../../../resource"; // 👈 तुझा loader resource
 import { API_BASE_URL, apiFetch } from "../../../config/api";
+import { Panel } from "../../Dashboard";
 
 const CreatePostTab = () => {
   const [postTitle, setPostTitle] = useState("");
@@ -81,11 +82,13 @@ const CreatePostTab = () => {
   };
 
   return (
-    <div
-      className="grid grid-cols-1 lg:grid-cols-2 gap-6"
-    >
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
       {/* Create Post Form */}
-      <div className="relative bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
+      <Panel
+        title="Create awareness post"
+        description="Share guidance with farmers. Up to 5 images or videos."
+        className="relative"
+      >
         {/* Loader Overlay (only on form) */}
         {loading && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-xl z-20">
@@ -97,28 +100,23 @@ const CreatePostTab = () => {
           </div>
         )}
 
-        <div className="flex items-center mb-6">
-          <PlusCircle className="w-6 h-6 text-blue-600 mr-2" />
-          <h2 className="text-xl font-semibold text-gray-900">
-            Create Awareness Post
-          </h2>
-        </div>
-
-        <div className="space-y-4">
+        <div className="space-y-3">
           <input
             type="text"
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
-            placeholder="Post Title..."
-            className="w-full px-4 py-2 border rounded-lg"
+            placeholder="Post title"
+            aria-label="Post title"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
 
           <textarea
             value={postContent}
             onChange={(e) => setPostContent(e.target.value)}
-            placeholder="Write your content..."
+            placeholder="Write your content"
+            aria-label="Post content"
             rows={6}
-            className="w-full px-4 py-2 border rounded-lg resize-none"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
           />
 
           <input
@@ -126,7 +124,8 @@ const CreatePostTab = () => {
             value={postTags}
             onChange={(e) => setPostTags(e.target.value)}
             placeholder="Tags (comma separated)"
-            className="w-full px-4 py-2 border rounded-lg"
+            aria-label="Tags"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
 
           {/* Instagram style media upload */}
@@ -134,12 +133,14 @@ const CreatePostTab = () => {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Media (max 5 files)
             </label>
-            <div
+            <button
+              type="button"
+              aria-label="Add media"
               onClick={() => fileInputRef.current.click()}
               className="w-24 h-24 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center cursor-pointer hover:border-blue-500 transition"
             >
               <PlusCircle className="w-8 h-8 text-gray-400" />
-            </div>
+            </button>
             <input
               ref={fileInputRef}
               type="file"
@@ -151,19 +152,18 @@ const CreatePostTab = () => {
           </div>
 
           <button
-            className="w-full bg-blue-600 text-white py-3 rounded-lg"
+            className="w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
             onClick={handleSubmit}
             disabled={loading}
           >
             {loading ? "Uploading..." : "Publish Post"}
           </button>
         </div>
-      </div>
+      </Panel>
 
       {/* Live Preview */}
-      <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
-        <h2 className="text-xl font-semibold mb-4">Live Preview</h2>
-        <div className="border p-4 rounded-lg">
+      <Panel title="Live preview" description="How the post will appear to farmers">
+        <div className="border border-gray-200 p-4 rounded-lg">
           <h3 className="font-medium text-gray-900">
             {postTitle || "Post Title"}
           </h3>
@@ -200,6 +200,8 @@ const CreatePostTab = () => {
                     />
                   )}
                   <button
+                    type="button"
+                    aria-label="Remove media"
                     onClick={() => removeMedia(idx)}
                     className="absolute top-1 right-1 bg-black/50 p-1 rounded-full text-white hover:bg-black/70"
                   >
@@ -219,7 +221,7 @@ const CreatePostTab = () => {
             </button>
           </div>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 };

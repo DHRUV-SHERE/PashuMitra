@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Megaphone, Phone, MapPin, Calendar, Users } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { EmptyState } from "../../Dashboard";
 import resource from "../../../resource";
 import { API_BASE_URL } from "../../../config/api";
 
@@ -137,18 +138,18 @@ export default function AwarenessCampaigns() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-        <Megaphone className="w-6 h-6 text-orange-600" /> Campaigns
-      </h2>
-      <div className="space-y-6">
+      {campaigns.length === 0 && (
+        <EmptyState icon={Megaphone} title="No active campaigns" description="Health camps and awareness campaigns will appear here." />
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
         {campaigns.map((camp) => (
           <div
             key={camp._id}
-            className="bg-white border border-gray-200 rounded-2xl p-6 shadow-lg transition-all hover:shadow-xl"
+            className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm flex flex-col"
           >
             {/* Header */}
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-gray-900">{camp.title}</h3>
+              <h3 className="text-base font-semibold text-gray-900">{camp.title}</h3>
 
               {registrations.includes(camp._id) && (
                 <div className="flex items-center gap-1 text-green-600 font-semibold text-sm">
@@ -189,7 +190,7 @@ export default function AwarenessCampaigns() {
             )}
 
             {/* Extra Details */}
-            <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600 mb-4">
               {camp.organizerOrg && (
                 <p>
                   <b>Organizer:</b> {camp.organizerOrg}
@@ -220,7 +221,7 @@ export default function AwarenessCampaigns() {
             {/* Register Button */}
             {!registrations.includes(camp._id) && (
               <button
-                className="w-full py-2 bg-gray-900 text-white rounded-lg shadow-md"
+                className="w-full min-h-[44px] mt-auto bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors duration-150"
                 onClick={() => setSelectedCampaign(camp)}
               >
                 Register
@@ -234,12 +235,12 @@ export default function AwarenessCampaigns() {
       <>
         {selectedCampaign && (
           <div
-            className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50"
+            className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4"
           >
             <div
-              className="bg-white rounded-xl shadow-lg p-6 w-full max-w-lg"
+              className="bg-white rounded-xl shadow-lg p-5 w-full max-w-lg max-h-[90dvh] overflow-y-auto"
             >
-              <h3 className="text-lg font-bold mb-4 text-orange-700">
+              <h3 className="text-base font-semibold mb-4 text-gray-900">
                 Register for {selectedCampaign.title}
               </h3>
 
@@ -350,13 +351,13 @@ export default function AwarenessCampaigns() {
               <div className="flex justify-end gap-3 mt-4">
                 <button
                   onClick={() => setSelectedCampaign(null)}
-                  className="px-4 py-2 bg-gray-200 rounded-lg"
+                  className="px-4 min-h-[44px] bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleRegister}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg"
+                  className="px-4 min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium"
                 >
                   Confirm Registration
                 </button>

@@ -18,11 +18,16 @@ import {
   Star,
   Calendar,
   Clock as ClockIcon,
-  Loader2,
+  RefreshCw,
+  ClipboardList,
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import {
+  PageHeader, Panel, StatCard, StatusBadge, EmptyState, LoadingState, SegmentedTabs,
+  primaryBtn, secondaryBtn, rowBtn, inputCls,
+} from "../../components/MedicalStore/StoreUI";
 
 const filterTabs = [
   "All",
@@ -42,6 +47,7 @@ export default function MedicineRequests() {
   const [loading, setLoading] = useState(true);
   const [storeData, setStoreData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [detail, setDetail] = useState(null);
   const [transferModal, setTransferModal] = useState({
     open: false,
     order: null,
@@ -414,59 +420,6 @@ export default function MedicineRequests() {
     }
   };
 
-  const getPriorityColor = (priority) => {
-    switch (priority) {
-      case "high":
-        return "text-red-600 bg-red-50 border-red-200";
-      case "medium":
-        return "text-amber-700 bg-amber-50 border-amber-200";
-      case "low":
-        return "text-green-600 bg-green-50 border-green-200";
-      default:
-        return "text-gray-600 bg-gray-50 border-gray-200";
-    }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "pending":
-        return "text-amber-700 bg-amber-50 border-amber-200";
-      case "approved":
-      case "accepted":
-        return "text-green-600 bg-green-50 border-green-200";
-      case "rejected":
-        return "text-red-600 bg-red-50 border-red-200";
-      case "completed":
-        return "text-green-600 bg-green-50 border-green-200";
-      case "transferred":
-        return "text-blue-600 bg-blue-50 border-blue-200";
-      default:
-        return "text-gray-600 bg-gray-50 border-gray-200";
-    }
-  };
-
-  const getTypeColor = (type) => {
-    switch (type) {
-      case "community":
-        return "text-purple-600 bg-purple-50 border-purple-200";
-      case "regular":
-        return "text-blue-600 bg-blue-50 border-blue-200";
-      default:
-        return "text-gray-600 bg-gray-50 border-gray-200";
-    }
-  };
-
-  const getTypeIcon = (type) => {
-    switch (type) {
-      case "community":
-        return <Package size={14} className="text-purple-600" />;
-      case "regular":
-        return <DollarSign size={14} className="text-blue-600" />;
-      default:
-        return <Package size={14} className="text-gray-600" />;
-    }
-  };
-
   // Combine both types of requests
   const allRequests = [...communityRequests, ...regularRequests];
 
@@ -572,13 +525,13 @@ export default function MedicineRequests() {
     };
 
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 sm:p-4" role="dialog" aria-modal="true" aria-label="Transfer medicine order">
+        <div className="bg-white rounded-t-xl sm:rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="border-b border-gray-200 p-6">
+          <div className="border-b border-gray-200 px-5 py-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-semibold text-gray-900">
+                <h3 className="text-base font-semibold text-gray-900">
                   Transfer Medicine Order
                 </h3>
                 <p className="text-sm text-gray-600 mt-1">
@@ -635,9 +588,9 @@ export default function MedicineRequests() {
           )}
 
           {/* Content */}
-          <div className="flex-1 overflow-hidden flex">
+          <div className="flex-1 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row">
             {/* Store List */}
-            <div className="w-1/2 border-r border-gray-200 flex flex-col">
+            <div className="w-full md:w-1/2 md:border-r border-b md:border-b-0 border-gray-200 flex flex-col">
               <div className="p-4 border-b border-gray-200 space-y-3">
                 <div className="relative">
                   <Search
@@ -777,7 +730,7 @@ export default function MedicineRequests() {
             </div>
 
             {/* Transfer Details */}
-            <div className="w-1/2 flex flex-col">
+            <div className="w-full md:w-1/2 flex flex-col">
               <div className="p-6 space-y-6 flex-1 overflow-y-auto">
                 <div>
                   <h4 className="font-medium text-gray-900 mb-3">
@@ -874,451 +827,316 @@ export default function MedicineRequests() {
     );
   };
 
+  const statusToneOf = (status) =>
+    ({
+      pending: "amber",
+      approved: "green",
+      accepted: "green",
+      completed: "green",
+      rejected: "red",
+      transferred: "blue",
+    }[status] || "gray");
+  const priorityToneOf = (p) => ({ high: "red", medium: "amber", low: "green" }[p] || "gray");
+  const cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "");
+
+  const q = searchTerm.trim().toLowerCase();
+  const visibleRequests = filteredRequests.filter(
+    (r) =>
+      !q ||
+      [r.name, r.organization, r.medicine]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+  );
+
+  const statusTabs = filterTabs.map((label) => ({ key: label, label }));
+  const typeTabs = requestTypes.map((label) => ({ key: label, label }));
+
+  const acceptRequest = (request) =>
+    request.type === "community"
+      ? handleAcceptCommunity(request.id)
+      : handleAcceptRegular(request.id, new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)); // 7 days from now
+  const rejectRequest = (request) =>
+    request.type === "community"
+      ? handleRejectCommunity(request.id)
+      : handleRejectRegular(request.id);
+  const contactFarmer = (request) => {
+    if (request.farmerContact && request.farmerContact !== "Contact not available") {
+      window.open(`tel:${request.farmerContact}`);
+    } else {
+      toast.error("Contact information not available");
+    }
+  };
+
+  const renderActions = (request) => (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      {request.status === "pending" && (
+        <>
+          <button type="button" onClick={() => acceptRequest(request)} className={`${rowBtn} text-green-700 border-green-200 hover:bg-green-50`}>
+            <Check size={14} aria-hidden="true" />
+            Accept
+          </button>
+          <button type="button" onClick={() => rejectRequest(request)} className={`${rowBtn} text-red-700 border-red-200 hover:bg-red-50`}>
+            <X size={14} aria-hidden="true" />
+            Reject
+          </button>
+          {request.type === "regular" && (
+            <button type="button" onClick={() => setTransferModal({ open: true, order: request })} className={rowBtn}>
+              <Truck size={14} aria-hidden="true" />
+              Transfer
+            </button>
+          )}
+        </>
+      )}
+      {(request.status === "approved" || request.status === "accepted") && (
+        <button type="button" onClick={() => handleCompleteOrder(request.id, request.type)} className={`${rowBtn} text-green-700 border-green-200 hover:bg-green-50`}>
+          <CheckCircle size={14} aria-hidden="true" />
+          Mark completed
+        </button>
+      )}
+      <button type="button" onClick={() => setDetail(request)} className={rowBtn}>
+        Details
+      </button>
+    </div>
+  );
+
+  const stat = (fn) => allRequests.filter(fn).length;
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
       {transferModal.open && <TransferModal />}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4">
-          <h1
-            className="text-2xl font-semibold text-gray-900"
+      <PageHeader
+        title="Medicine requests"
+        description="Review, approve and fulfil orders from farmers."
+        actions={
+          <button
+            type="button"
+            onClick={() => storeData && fetchAllRequests(storeData._id)}
+            disabled={loading || !storeData}
+            className={secondaryBtn}
           >
-            Medicine Requests
-          </h1>
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+            Refresh
+          </button>
+        }
+      />
 
-          {/* Filter Tabs */}
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div
-              className="flex gap-1 flex-wrap bg-white rounded-lg p-1 shadow-sm border"
-            >
-              {filterTabs.map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveFilter(tab)}
-                  className={`min-h-[44px] px-4 rounded-md text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    activeFilter === tab
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
+      <section aria-label="Request summary" className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-4">
+        <StatCard icon={ClipboardList} tone="blue" label="Total requests" value={allRequests.length} />
+        <StatCard icon={Clock} tone="amber" label="Pending" value={stat((r) => r.status === "pending")} />
+        <StatCard icon={DollarSign} tone="blue" label="Regular orders" value={stat((r) => r.type === "regular")} />
+        <StatCard icon={Package} tone="green" label="Community orders" value={stat((r) => r.type === "community")} />
+      </section>
+
+      <Panel padded={false}>
+        <div className="flex flex-col gap-3 px-4 py-3 border-b border-gray-200">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="overflow-x-auto">
+              <SegmentedTabs tabs={statusTabs} value={activeFilter} onChange={setActiveFilter} label="Status" />
             </div>
-
-            {/* Request Type Filter */}
-            <div
-              className="flex gap-1 flex-wrap bg-white rounded-lg p-1 shadow-sm border"
-            >
-              {requestTypes.map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setActiveType(type)}
-                  className={`min-h-[44px] px-4 rounded-md text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
-                    activeType === type
-                      ? "bg-purple-600 text-white shadow-sm"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+              <div className="overflow-x-auto">
+                <SegmentedTabs tabs={typeTabs} value={activeType} onChange={setActiveType} label="Order type" />
+              </div>
+              <div className="relative sm:w-64">
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search farmer or medicine"
+                  aria-label="Search requests"
+                  className={`${inputCls} pl-9`}
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Statistics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
-            <div className="text-2xl font-bold text-gray-900">
-              {allRequests.length}
-            </div>
-            <div className="text-sm text-gray-600">Total Requests</div>
+        {loading ? (
+          <div className="p-4"><LoadingState label="Loading requests" /></div>
+        ) : visibleRequests.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={Package}
+              title="No requests found"
+              description={
+                activeFilter !== "All" || activeType !== "All" || q
+                  ? "Try changing your filters to see more requests."
+                  : "No medicine requests available at the moment."
+              }
+            />
           </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
-            <div className="text-2xl font-bold text-yellow-600">
-              {allRequests.filter((r) => r.status === "pending").length}
+        ) : (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <caption className="sr-only">Medicine requests</caption>
+                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th scope="col" className="py-2 px-4 font-medium">Farmer</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Medicine</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Qty</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Price</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Status</th>
+                    <th scope="col" className="py-2 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {visibleRequests.map((request) => (
+                    <tr key={`${request.type}-${request.id}`} className="hover:bg-gray-50 transition-colors duration-150">
+                      <td className="py-2 px-4">
+                        <div className="font-medium text-gray-900">{request.name}</div>
+                        <div className="text-xs text-gray-500">{request.organization} {request.date}</div>
+                      </td>
+                      <td className="py-2 px-4">
+                        <div className="text-gray-900">{request.medicine}</div>
+                        <div className="mt-0.5 flex flex-wrap gap-1">
+                          <StatusBadge tone={request.type === "community" ? "blue" : "gray"}>
+                            {request.type === "community" ? "Community" : "Regular"}
+                          </StatusBadge>
+                          {request.priority && (
+                            <StatusBadge tone={priorityToneOf(request.priority)}>{request.priority} priority</StatusBadge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2 px-4 text-gray-600 tabular-nums">{request.quantity}</td>
+                      <td className={`py-2 px-4 ${request.price === "FREE" ? "text-green-700 font-medium" : "text-gray-900"}`}>{request.price}</td>
+                      <td className="py-2 px-4">
+                        <StatusBadge tone={statusToneOf(request.status)}>{cap(request.status)}</StatusBadge>
+                      </td>
+                      <td className="py-2 px-4">{renderActions(request)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="text-sm text-gray-600">Pending</div>
-          </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
-            <div className="text-2xl font-bold text-blue-600">
-              {allRequests.filter((r) => r.type === "regular").length}
-            </div>
-            <div className="text-sm text-gray-600">Regular Orders</div>
-          </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
-            <div className="text-2xl font-bold text-purple-600">
-              {allRequests.filter((r) => r.type === "community").length}
-            </div>
-            <div className="text-sm text-gray-600">Community Orders</div>
-          </div>
-        </div>
 
-        {/* Loading State */}
-        {loading && (
-          <div role="status" className="flex justify-center items-center gap-3 py-12 text-gray-500">
-            <Loader2 className="animate-spin" size={20} aria-hidden="true" />
-            <span className="text-sm">Loading requests...</span>
-          </div>
-        )}
-
-        {/* Requests Grid */}
-        {!loading && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredRequests.map((request, index) => (
-              <div
-                key={`${request.type}-${request.id}`}
-                className="bg-white rounded-xl shadow-sm border border-gray-200 p-5"
-              >
-                {/* Header with user info and badges */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-                      <User size={20} className="text-gray-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium text-gray-900">
-                        {request.name}
-                      </h3>
-                      <p className="text-sm text-gray-600">
-                        {request.organization}
-                      </p>
+            <ul className="md:hidden divide-y divide-gray-100">
+              {visibleRequests.map((request) => (
+                <li key={`${request.type}-${request.id}`} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900 truncate">{request.medicine}</p>
+                      <p className="text-sm text-gray-600">{request.name} - {request.quantity}</p>
                       <p className="text-xs text-gray-500">{request.date}</p>
                     </div>
+                    <StatusBadge tone={statusToneOf(request.status)}>{cap(request.status)}</StatusBadge>
                   </div>
-                  <div className="flex flex-col gap-2 items-end">
-                    <span
-                      className={`px-2 py-1 text-xs font-medium rounded-full border flex items-center gap-1 ${getTypeColor(
-                        request.type
-                      )}`}
-                    >
-                      {getTypeIcon(request.type)}
-                      {request.type === "community" ? "Community" : "Regular"}
-                    </span>
-                    <span
-                      className={`px-2 py-1 text-xs font-medium rounded-full border ${getPriorityColor(
-                        request.priority
-                      )}`}
-                    >
-                      {request.priority} priority
-                    </span>
-                    <span
-                      className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusColor(
-                        request.status
-                      )}`}
-                    >
-                      {request.status}
-                    </span>
-                  </div>
+                  <div className="mt-3 [&>div]:justify-start">{renderActions(request)}</div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Panel>
+
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-4" role="dialog" aria-modal="true" aria-label="Request details">
+          <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-xl sm:rounded-xl shadow-xl">
+            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-gray-200">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-gray-900">{detail.medicine}</h2>
+                <p className="text-sm text-gray-600">{detail.name}{detail.organization ? ` - ${detail.organization}` : ""}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <StatusBadge tone={statusToneOf(detail.status)}>{cap(detail.status)}</StatusBadge>
+                  <StatusBadge tone={detail.type === "community" ? "blue" : "gray"}>
+                    {detail.type === "community" ? "Community" : "Regular"}
+                  </StatusBadge>
+                  {detail.priority && <StatusBadge tone={priorityToneOf(detail.priority)}>{detail.priority} priority</StatusBadge>}
                 </div>
-
-                {/* Medicine Details */}
-                <div className="mb-4">
-                  <p className="text-sm text-gray-600 mb-2">
-                    Medicine Requested:
-                  </p>
-                  <p className="font-medium text-gray-900 mb-3">
-                    {request.medicine}
-                  </p>
-
-                  <div className="flex justify-between text-sm text-gray-600 mb-3">
-                    <div>
-                      <span className="font-medium">Quantity:</span>
-                      <br />
-                      {request.quantity}
-                    </div>
-                    <div className="text-right">
-                      <span className="font-medium">Price:</span>
-                      <br />
-                      <span
-                        className={
-                          request.price === "FREE"
-                            ? "text-green-600 font-bold"
-                            : "text-gray-900"
-                        }
-                      >
-                        {request.price}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Animal Details for Regular Orders */}
-                  {request.type === "regular" && request.animalDetails && (
-                    <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <p className="text-sm text-blue-600 font-medium mb-1">
-                        Animal Details:
-                      </p>
-                      <div className="text-xs text-blue-700 space-y-1">
-                        <div>
-                          <strong>Type:</strong> {request.animalDetails.type}
-                        </div>
-                        <div>
-                          <strong>Count:</strong> {request.animalDetails.count}{" "}
-                          animals
-                        </div>
-                        {request.animalDetails.weight && (
-                          <div>
-                            <strong>Weight:</strong>{" "}
-                            {request.animalDetails.weight} kg
-                          </div>
-                        )}
-                        {request.animalDetails.age && (
-                          <div>
-                            <strong>Age:</strong> {request.animalDetails.age}
-                          </div>
-                        )}
-                        {request.animalDetails.symptoms && (
-                          <div>
-                            <strong>Symptoms:</strong>{" "}
-                            {request.animalDetails.symptoms}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Delivery Info for Regular Orders */}
-                  {request.type === "regular" && request.deliveryOption && (
-                    <div className="mb-3 p-2 bg-green-50 border border-green-200 rounded-lg">
-                      <p className="text-xs text-green-700">
-                        <strong>Delivery:</strong>{" "}
-                        {request.deliveryOption === "delivery"
-                          ? "Home Delivery"
-                          : "Store Pickup"}
-                        {request.deliveryAddress &&
-                          ` - ${request.deliveryAddress}`}
-                      </p>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-1 text-sm text-gray-600 mb-4">
-                    <MapPin size={14} />
-                    <div>
-                      <span>{request.distance}</span>
-                      {/* Show detailed address for both community and regular orders */}
-                      {request.originalData?.farmerDetails && (
-                        <div className="text-xs text-gray-500 mt-1">
-                          {request.originalData.farmerDetails.village &&
-                            `${request.originalData.farmerDetails.village}, `}
-                          {request.originalData.farmerDetails.city}{" "}
-                          {request.originalData.farmerDetails.state}{" "}
-                          {request.originalData.farmerDetails.pincode}
-                        </div>
-                      )}
-                      {/* Fallback for orders without farmerDetails */}
-                      {!request.originalData?.farmerDetails &&
-                        request.originalData?.farmerLocation && (
-                          <div className="text-xs text-gray-500 mt-1">
-                            {request.originalData.farmerLocation}
-                          </div>
-                        )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Additional Info for Community Requests */}
-                {request.type === "community" && request.originalData && (
-                  <div className="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                    <p className="text-sm text-purple-600 font-medium mb-1">
-                      Community Medicine Details:
-                    </p>
-                    <p className="text-xs text-purple-700">
-                      {request.originalData.isFree
-                        ? "Free Medicine"
-                        : "Paid Service"}{" "}
-                      • Requested on:{" "}
-                      {new Date(
-                        request.originalData.requestDate
-                      ).toLocaleDateString()}
-                    </p>
-                    {request.originalData.farmerNotes && (
-                      <p className="text-xs text-purple-600 mt-1">
-                        <strong>Farmer Notes:</strong>{" "}
-                        {request.originalData.farmerNotes}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Rejection Reason */}
-                {request.status === "rejected" && request.rejectionReason && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                    <p className="text-sm text-red-600 font-medium mb-1">
-                      Rejection Reason:
-                    </p>
-                    <p className="text-sm text-red-700">
-                      {request.rejectionReason}
-                    </p>
-                  </div>
-                )}
-
-                {/* Transfer Details */}
-                {request.status === "transferred" &&
-                  request.originalData?.transferredToStore && (
-                    <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                      <p className="text-sm text-orange-600 font-medium mb-1">
-                        Transferred to:
-                      </p>
-                      <p className="text-sm text-orange-700">
-                        {request.originalData.transferredToStore.storeName}
-                      </p>
-                      {request.originalData.transferredToStore
-                        .transferReason && (
-                        <p className="text-xs text-orange-600 mt-1">
-                          <strong>Reason:</strong>{" "}
-                          {
-                            request.originalData.transferredToStore
-                              .transferReason
-                          }
-                        </p>
-                      )}
-                      {request.originalData.transferredToStore.transferDate && (
-                        <p className="text-xs text-orange-500 mt-1">
-                          <strong>Transferred on:</strong>{" "}
-                          {new Date(
-                            request.originalData.transferredToStore.transferDate
-                          ).toLocaleDateString()}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                {/* Action Buttons or Status */}
-                {request.status === "pending" ? (
-                  <div className="space-y-3">
-                    <div className="flex gap-3">
-                      <button
-                        onClick={
-                          () =>
-                            request.type === "community"
-                              ? handleAcceptCommunity(request.id)
-                              : handleAcceptRegular(
-                                  request.id,
-                                  new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-                                ) // 7 days from now
-                        }
-                        className="flex-1 flex items-center justify-center gap-2 bg-green-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-green-700 transition-colors"
-                      >
-                        <Check size={16} />
-                        Accept
-                      </button>
-                      <button
-                        onClick={() =>
-                          request.type === "community"
-                            ? handleRejectCommunity(request.id)
-                            : handleRejectRegular(request.id)
-                        }
-                        className="flex-1 flex items-center justify-center gap-2 bg-red-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-red-700 transition-colors"
-                      >
-                        <X size={16} />
-                        Reject
-                      </button>
-                    </div>
-                    {request.type === "regular" && (
-                      <button
-                        onClick={() => {
-                          setTransferModal({ open: true, order: request });
-                        }}
-                        className="w-full flex items-center justify-center gap-2 bg-orange-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-orange-700 transition-colors"
-                      >
-                        <Truck size={16} />
-                        Transfer to Another Store
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm">
-                      {request.status === "approved" ||
-                      request.status === "accepted" ? (
-                        <>
-                          <CheckCircle size={16} className="text-green-600" />
-                          <span className="text-green-600 font-medium">
-                            Request{" "}
-                            {request.type === "community"
-                              ? "Approved"
-                              : "Accepted"}
-                          </span>
-                          <span className="text-gray-600 ml-2">
-                            {request.type === "community"
-                              ? "Medicine allocated"
-                              : "Ready for processing"}
-                          </span>
-                        </>
-                      ) : request.status === "completed" ? (
-                        <>
-                          <CheckCircle size={16} className="text-purple-600" />
-                          <span className="text-purple-600 font-medium">
-                            Order Completed
-                          </span>
-                        </>
-                      ) : request.status === "transferred" ? (
-                        <>
-                          <Truck size={16} className="text-orange-600" />
-                          <span className="text-orange-600 font-medium">
-                            Transferred
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <XCircle size={16} className="text-red-600" />
-                          <span className="text-red-600 font-medium">
-                            Request Rejected
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    {(request.status === "approved" ||
-                      request.status === "accepted") && (
-                      <button
-                        onClick={() =>
-                          handleCompleteOrder(request.id, request.type)
-                        }
-                        className="w-full bg-purple-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium"
-                      >
-                        Mark as Completed
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => {
-                        if (
-                          request.farmerContact &&
-                          request.farmerContact !== "Contact not available"
-                        ) {
-                          window.open(`tel:${request.farmerContact}`);
-                        } else {
-                          toast.error("Contact information not available");
-                        }
-                      }}
-                      className="w-full flex items-center justify-center gap-2 border border-blue-600 text-blue-600 min-h-[44px] px-4 rounded-lg hover:bg-blue-50 transition-colors text-sm font-medium"
-                    >
-                      <Phone size={16} />
-                      Contact Farmer
-                    </button>
-                  </div>
-                )}
               </div>
-            ))}
-          </div>
-        )}
+              <button type="button" onClick={() => setDetail(null)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
 
-        {!loading && filteredRequests.length === 0 && (
-          <div
-            className="text-center py-12 text-gray-500"
-          >
-            <Package size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-lg font-medium mb-2">No requests found</p>
-            <p className="text-gray-600">
-              {activeFilter !== "All" || activeType !== "All"
-                ? "Try changing your filters to see more requests"
-                : "No medicine requests available at the moment"}
-            </p>
+            <div className="px-5 py-4 space-y-3 text-sm text-gray-600">
+              <dl className="grid grid-cols-3 gap-3">
+                <div><dt className="text-xs text-gray-500">Quantity</dt><dd className="text-gray-900">{detail.quantity}</dd></div>
+                <div><dt className="text-xs text-gray-500">Price</dt><dd className={detail.price === "FREE" ? "text-green-700 font-medium" : "text-gray-900"}>{detail.price}</dd></div>
+                <div><dt className="text-xs text-gray-500">Date</dt><dd className="text-gray-900">{detail.date}</dd></div>
+              </dl>
+
+              <div className="flex items-start gap-2">
+                <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <div>
+                  <span>{detail.distance}</span>
+                  {detail.originalData?.farmerDetails && (
+                    <div className="text-xs text-gray-500 mt-0.5">
+                      {detail.originalData.farmerDetails.village && `${detail.originalData.farmerDetails.village}, `}
+                      {detail.originalData.farmerDetails.city} {detail.originalData.farmerDetails.state} {detail.originalData.farmerDetails.pincode}
+                    </div>
+                  )}
+                  {!detail.originalData?.farmerDetails && detail.originalData?.farmerLocation && (
+                    <div className="text-xs text-gray-500 mt-0.5">{detail.originalData.farmerLocation}</div>
+                  )}
+                </div>
+              </div>
+
+              {detail.type === "regular" && detail.animalDetails && (
+                <div className="p-3 bg-gray-50 rounded-lg space-y-0.5">
+                  <p className="font-medium text-gray-700">Animal details</p>
+                  <div><strong>Type:</strong> {detail.animalDetails.type}</div>
+                  <div><strong>Count:</strong> {detail.animalDetails.count} animals</div>
+                  {detail.animalDetails.weight && <div><strong>Weight:</strong> {detail.animalDetails.weight} kg</div>}
+                  {detail.animalDetails.age && <div><strong>Age:</strong> {detail.animalDetails.age}</div>}
+                  {detail.animalDetails.symptoms && <div><strong>Symptoms:</strong> {detail.animalDetails.symptoms}</div>}
+                </div>
+              )}
+
+              {detail.type === "regular" && detail.deliveryOption && (
+                <div className="p-3 bg-gray-50 rounded-lg">
+                  <strong>Delivery:</strong>{" "}
+                  {detail.deliveryOption === "delivery" ? "Home Delivery" : "Store Pickup"}
+                  {detail.deliveryAddress && ` - ${detail.deliveryAddress}`}
+                </div>
+              )}
+
+              {detail.type === "community" && detail.originalData && (
+                <div className="p-3 bg-gray-50 rounded-lg space-y-0.5">
+                  <p className="font-medium text-gray-700">Community medicine</p>
+                  <p>
+                    {detail.originalData.isFree ? "Free Medicine" : "Paid Service"} - Requested on{" "}
+                    {new Date(detail.originalData.requestDate).toLocaleDateString()}
+                  </p>
+                  {detail.originalData.farmerNotes && (
+                    <p><strong>Farmer notes:</strong> {detail.originalData.farmerNotes}</p>
+                  )}
+                </div>
+              )}
+
+              {detail.status === "rejected" && detail.rejectionReason && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">
+                  <strong>Rejection reason:</strong> {detail.rejectionReason}
+                </div>
+              )}
+
+              {detail.status === "transferred" && detail.originalData?.transferredToStore && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 space-y-0.5">
+                  <p><strong>Transferred to:</strong> {detail.originalData.transferredToStore.storeName}</p>
+                  {detail.originalData.transferredToStore.transferReason && (
+                    <p><strong>Reason:</strong> {detail.originalData.transferredToStore.transferReason}</p>
+                  )}
+                  {detail.originalData.transferredToStore.transferDate && (
+                    <p><strong>Transferred on:</strong> {new Date(detail.originalData.transferredToStore.transferDate).toLocaleDateString()}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-200">
+              {detail.status !== "pending" && (
+                <button type="button" onClick={() => contactFarmer(detail)} className={secondaryBtn}>
+                  <Phone size={16} aria-hidden="true" />
+                  Contact farmer
+                </button>
+              )}
+              <button type="button" onClick={() => setDetail(null)} className={primaryBtn}>Close</button>
+            </div>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 }

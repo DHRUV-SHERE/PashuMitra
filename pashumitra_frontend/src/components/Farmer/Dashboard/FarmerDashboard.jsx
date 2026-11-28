@@ -17,6 +17,7 @@ import {
   Inbox,
 } from "lucide-react";
 import { API_BASE_URL } from "../../../config/api";
+import { PageHeader, Panel, StatCard } from "../../Dashboard";
 
 const readUser = () => {
   try {
@@ -78,54 +79,32 @@ const fmtDate = (d) => {
   return isNaN(dt) ? "" : dt.toLocaleDateString();
 };
 
-function StatCard({ icon, tint, label, value, loading, onClick }) {
-  const Icon = icon;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-left bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:border-blue-300 transition-colors min-h-[44px]"
-    >
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${tint}`}>
-        <Icon size={20} aria-hidden="true" />
-      </div>
-      <p className="mt-3 text-sm text-gray-500">{label}</p>
-      <p className="text-2xl font-semibold text-gray-900">
-        {loading ? (
-          <span className="inline-block h-7 w-10 rounded bg-gray-100 animate-pulse" aria-label="Loading" />
-        ) : (
-          value
-        )}
-      </p>
-    </button>
-  );
-}
-
 function ActionTile({ icon, title, hint, tint, to, navigate }) {
   const Icon = icon;
   return (
     <button
       type="button"
       onClick={() => navigate(to)}
-      className="flex items-center gap-4 text-left bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:border-blue-300 transition-colors min-h-[72px]"
+      className="flex items-center gap-3 text-left bg-white rounded-lg border border-gray-200 px-3 py-2.5 hover:border-blue-300 hover:bg-gray-50 transition-colors duration-150 min-h-[56px]"
     >
-      <span className={`w-12 h-12 shrink-0 rounded-lg flex items-center justify-center ${tint}`}>
-        <Icon size={24} aria-hidden="true" />
+      <span className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${tint}`}>
+        <Icon size={20} aria-hidden="true" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-base font-semibold text-gray-900">{title}</span>
-        <span className="block text-sm text-gray-500">{hint}</span>
+        <span className="block text-sm font-semibold text-gray-900">{title}</span>
+        <span className="block text-xs text-gray-500">{hint}</span>
       </span>
       <ChevronRight className="w-5 h-5 text-gray-400 shrink-0" aria-hidden="true" />
     </button>
   );
 }
 
-function ListCard({ title, linkLabel, onLink, loading, empty, items }) {
+function ListCard({ title, linkLabel, onLink, loading, empty, items, className = "" }) {
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+    <Panel
+      title={title}
+      className={className}
+      actions={
         <button
           type="button"
           onClick={onLink}
@@ -133,7 +112,8 @@ function ListCard({ title, linkLabel, onLink, loading, empty, items }) {
         >
           {linkLabel}
         </button>
-      </div>
+      }
+    >
       {loading ? (
         <div className="space-y-3" aria-busy="true">
           {[0, 1, 2].map((i) => (
@@ -148,7 +128,7 @@ function ListCard({ title, linkLabel, onLink, loading, empty, items }) {
       ) : (
         <ul className="divide-y divide-gray-100">{items}</ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -262,67 +242,88 @@ export default function FarmerDashboard() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Namaste, {greetingName}</h1>
-        <p className="text-sm text-gray-500 mt-1">Here is what is happening with your animals and orders.</p>
+    <div>
+      <PageHeader
+        title={`Namaste, ${greetingName}`}
+        description="Here is what is happening with your animals and orders."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => navigate("/farmer/doctor-consult")}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              <Stethoscope className="w-4 h-4" aria-hidden="true" />
+              Consult a doctor
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/farmer/medicine-search")}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              <Pill className="w-4 h-4" aria-hidden="true" />
+              Order medicine
+            </button>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+        <StatCard icon={CalendarCheck} tone="blue" label="Open consultations" value={loading.c ? "-" : activeConsults.length} to="/farmer/my-consultations" />
+        <StatCard icon={Package} tone="amber" label="Active orders" value={loading.o ? "-" : activeOrders.length} to="/farmer/my-orders" />
+        <StatCard icon={Bell} tone="red" label="New notifications" value={loading.n ? "-" : unread.length} to="/farmer/notifications" />
+        <StatCard icon={Megaphone} tone="green" label="Registered campaigns" value={loading.r ? "-" : registrations.length} to="/farmer/awareness" />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={CalendarCheck} tint="bg-blue-50 text-blue-600" label="Open consultations" value={activeConsults.length} loading={loading.c} onClick={() => navigate("/farmer/my-consultations")} />
-        <StatCard icon={Package} tint="bg-amber-50 text-amber-600" label="Active orders" value={activeOrders.length} loading={loading.o} onClick={() => navigate("/farmer/my-orders")} />
-        <StatCard icon={Bell} tint="bg-red-50 text-red-600" label="New notifications" value={unread.length} loading={loading.n} onClick={() => navigate("/farmer/notifications")} />
-        <StatCard icon={Megaphone} tint="bg-green-50 text-green-600" label="Registered campaigns" value={registrations.length} loading={loading.r} onClick={() => navigate("/farmer/awareness")} />
-      </div>
-
-      {nextSteps.length > 0 && (
-        <section className="bg-blue-50 rounded-xl border border-blue-200 p-5" aria-label="Next steps">
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Next steps</h2>
-          <ul className="space-y-1">
-            {nextSteps.map((s) => (
-              <li key={s.text}>
-                <button
-                  type="button"
-                  onClick={() => navigate(s.to)}
-                  className="flex items-center justify-between gap-3 w-full text-left text-sm text-blue-900 min-h-[44px] hover:underline"
-                >
-                  <span>{s.text}</span>
-                  <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="space-y-3" aria-label="Quick actions">
-        <h2 className="text-lg font-semibold text-gray-900">What do you need?</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <ActionTile navigate={navigate} to="/farmer/doctor-consult" icon={Stethoscope} tint="bg-blue-50 text-blue-600" title="Consult a doctor" hint="Chat with a vet" />
-          <ActionTile navigate={navigate} to="/farmer/nearbystore" icon={Store} tint="bg-green-50 text-green-600" title="Find nearby store" hint="Medical stores near you" />
-          <ActionTile navigate={navigate} to="/farmer/medicine-search" icon={Pill} tint="bg-amber-50 text-amber-600" title="Order medicine" hint="Search and order" />
-          <ActionTile navigate={navigate} to="/farmer/community-bank" icon={Users} tint="bg-purple-50 text-purple-600" title="Community medicine bank" hint="Share and request medicine" />
-          <ActionTile navigate={navigate} to="/farmer/awareness" icon={Megaphone} tint="bg-red-50 text-red-600" title="Awareness" hint="Campaigns and posts" />
+      <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-12">
+        <div className="lg:col-span-2 xl:col-span-8 grid gap-4 xl:grid-cols-2 content-start">
+          <ListCard
+            title="Recent consultations"
+            linkLabel="View all"
+            onLink={() => navigate("/farmer/my-consultations")}
+            loading={loading.c}
+            empty="No consultations yet. Tap Consult a doctor to start."
+            items={consultItems}
+          />
+          <ListCard
+            title="Recent orders"
+            linkLabel="View all"
+            onLink={() => navigate("/farmer/my-orders")}
+            loading={loading.o}
+            empty="No orders yet. Tap Order medicine to begin."
+            items={orderItems}
+          />
         </div>
-      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ListCard
-          title="Recent consultations"
-          linkLabel="View all"
-          onLink={() => navigate("/farmer/my-consultations")}
-          loading={loading.c}
-          empty="No consultations yet. Tap Consult a doctor to start."
-          items={consultItems}
-        />
-        <ListCard
-          title="Recent orders"
-          linkLabel="View all"
-          onLink={() => navigate("/farmer/my-orders")}
-          loading={loading.o}
-          empty="No orders yet. Tap Order medicine to begin."
-          items={orderItems}
-        />
+        <div className="lg:col-span-1 xl:col-span-4 space-y-4">
+          {nextSteps.length > 0 && (
+            <Panel title="Next steps" className="border-blue-200 bg-blue-50">
+              <ul className="space-y-1" aria-label="Next steps">
+                {nextSteps.map((s) => (
+                  <li key={s.text}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(s.to)}
+                      className="flex items-center justify-between gap-3 w-full text-left text-sm text-blue-900 min-h-[44px] hover:underline"
+                    >
+                      <span>{s.text}</span>
+                      <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+          <Panel title="Quick actions">
+            <div className="grid grid-cols-1 gap-2" aria-label="Quick actions">
+              <ActionTile navigate={navigate} to="/farmer/doctor-consult" icon={Stethoscope} tint="bg-blue-50 text-blue-600" title="Consult a doctor" hint="Chat with a vet" />
+              <ActionTile navigate={navigate} to="/farmer/nearbystore" icon={Store} tint="bg-green-50 text-green-600" title="Find nearby store" hint="Medical stores near you" />
+              <ActionTile navigate={navigate} to="/farmer/medicine-search" icon={Pill} tint="bg-amber-50 text-amber-600" title="Order medicine" hint="Search and order" />
+              <ActionTile navigate={navigate} to="/farmer/community-bank" icon={Users} tint="bg-purple-50 text-purple-600" title="Community medicine bank" hint="Share and request medicine" />
+              <ActionTile navigate={navigate} to="/farmer/awareness" icon={Megaphone} tint="bg-red-50 text-red-600" title="Awareness" hint="Campaigns and posts" />
+            </div>
+          </Panel>
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Heart, MessageCircle, X, ImageIcon } from "lucide-react";
+import { Heart, MessageCircle, X, ImageIcon, Newspaper } from "lucide-react";
+import { EmptyState } from "../../Dashboard";
 import toast from "react-hot-toast";
 import { API_BASE_URL, apiFetch } from "../../../config/api";
 
@@ -79,18 +80,10 @@ export default function FarmerPosts() {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-bold mb-4">Posts</h2>
-
-      {/* Pinterest-style grid */}
-      <div
-        className="
-      columns-1 
-      sm:columns-2 
-      lg:columns-3 
-      gap-4
-      space-y-4
-    "
-      >
+      {posts.length === 0 && (
+        <EmptyState icon={Newspaper} title="No posts yet" description="Posts from doctors will appear here." />
+      )}
+      <div className="columns-1 sm:columns-2 xl:columns-3 2xl:columns-4 gap-4">
         {posts.map((post) => {
           const isLiked = post.likes?.includes(userId);
           const isActive = activePostId === post._id;
@@ -98,20 +91,20 @@ export default function FarmerPosts() {
           return (
             <div
               key={post._id}
-              className="break-inside-avoid relative bg-white rounded-xl shadow-sm border border-gray-200 w-full max-w-md mb-4 overflow-hidden"
+              className="break-inside-avoid relative bg-white rounded-xl shadow-sm border border-gray-200 w-full mb-4 overflow-hidden"
             >
               {/* Header */}
-              <div className="flex items-center space-x-3 p-4">
-                <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
+              <div className="flex items-center space-x-3 px-4 py-3">
+                <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-semibold">
                   Dr
                 </div>
-                <h3 className="font-semibold text-gray-900">
+                <h3 className="text-sm font-semibold text-gray-900">
                   {post.authorName || "Doctor"}
                 </h3>
               </div>
 
               {/* Post Image */}
-              <div className="w-full max-h-[400px] bg-gray-100 overflow-hidden flex justify-center items-center">
+              <div className="w-full max-h-[320px] bg-gray-100 overflow-hidden flex justify-center items-center">
                 {post.images?.[0]?.url ? (
                   <img
                     src={post.images[0].url}
@@ -129,7 +122,7 @@ export default function FarmerPosts() {
 
               {/* Content */}
               <div className="p-4">
-                <h4 className="font-bold text-gray-900 mb-1">{post.title}</h4>
+                <h4 className="text-sm font-semibold text-gray-900 mb-1">{post.title}</h4>
                 <p className="text-gray-600 text-sm mb-2">{post.description}</p>
 
                 {/* Hashtags */}
@@ -148,7 +141,7 @@ export default function FarmerPosts() {
                 <div className="flex justify-evenly text-gray-600 text-sm border-t pt-3">
                   <button
                     onClick={() => handleLike(post._id)}
-                    className={`flex items-center gap-1 ${
+                    className={`flex items-center gap-1 min-h-[44px] px-3 ${
                       isLiked ? "text-pink-500" : "text-gray-600"
                     }`}
                   >
@@ -160,7 +153,7 @@ export default function FarmerPosts() {
                   </button>
 
                   <button
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1 min-h-[44px] px-3"
                     onClick={() => setActivePostId(isActive ? null : post._id)}
                   >
                     <MessageCircle className="w-5 h-5" />
@@ -179,7 +172,7 @@ export default function FarmerPosts() {
                     ></div>
 
                     <div
-                      className="absolute bottom-0 left-0 right-0 bg-white border-t rounded-t-xl shadow-lg h-1/2 p-4 flex flex-col z-10"
+                      className="absolute bottom-0 left-0 right-0 bg-white border-t rounded-t-xl shadow-lg h-2/3 p-4 flex flex-col z-10"
                     >
                       {/* Drawer Header with close button */}
                       <div className="flex justify-between items-center mb-2">
@@ -219,11 +212,11 @@ export default function FarmerPosts() {
                               [post._id]: e.target.value,
                             }))
                           }
-                          className="flex-1 border rounded-l px-2 py-1 text-sm"
+                          className="flex-1 min-h-[44px] border border-gray-300 rounded-l-lg px-3 text-sm"
                         />
                         <button
                           onClick={() => handleAddComment(post._id)}
-                          className="bg-blue-500 text-white px-3 rounded-r text-sm"
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-4 min-h-[44px] rounded-r-lg text-sm font-medium"
                         >
                           Post
                         </button>

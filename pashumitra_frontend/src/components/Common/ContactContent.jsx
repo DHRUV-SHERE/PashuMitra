@@ -7,6 +7,7 @@ import { API_BASE_URL } from "../../config/api";
 import { Field, PrimaryButton } from "./FormKit";
 import FaqList from "./FaqList";
 import { CONTACT_FAQS } from "../../seo/routes";
+import { PageHeader } from "../Dashboard";
 
 const ContactCard = ({ icon, title, children }) => {
   const Icon = icon;
@@ -23,7 +24,7 @@ const ContactCard = ({ icon, title, children }) => {
 
 const phones = ["+91-9316846548", "+91-7043569445", "+91-9023897448"];
 
-const ContactContent = () => {
+const ContactContent = ({ embedded = false }) => {
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -70,7 +71,13 @@ const ContactContent = () => {
   };
 
   return (
-    <div className="bg-gray-50">
+    <div className={embedded ? "" : "bg-gray-50"}>
+      {embedded ? (
+        <PageHeader
+          title="Contact us"
+          description="Reach the PashuMitra team by phone, email or the message form. We reply within 24 hours."
+        />
+      ) : (
       <section className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
           <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">Contact us</h1>
@@ -81,8 +88,9 @@ const ContactContent = () => {
           </p>
         </div>
       </section>
+      )}
 
-      <div className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6">
+      <div className={embedded ? "space-y-6" : "mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6"}>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           <ContactCard icon={Phone} title="Phone support">
             {phones.map((p) => (

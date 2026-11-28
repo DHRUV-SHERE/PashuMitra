@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback, createElement } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import {
@@ -25,9 +25,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, apiFetch } from "../../config/api";
 import {
-  PageContainer,
   PageHeader,
-  Card,
+  Panel,
   StatCard,
   StatusBadge,
   LoadingState,
@@ -49,10 +48,9 @@ const quickActions = [
 ];
 
 const actionBtn =
-  "inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
+  "inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-md text-xs font-medium text-white transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1";
 
 export default function StoreDashboard() {
-  const navigate = useNavigate();
   const [storeData, setStoreData] = useState(null);
   const [medicines, setMedicines] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -238,10 +236,10 @@ export default function StoreDashboard() {
   const storeName = storeData?.storeName || storeData?.fullName || "";
 
   return (
-    <PageContainer>
+    <>
       <PageHeader
         title="Store dashboard"
-        subtitle={
+        description={
           storeName
             ? `${storeName} - orders, stock and transfers at a glance`
             : "Orders, stock and transfers at a glance"
@@ -268,14 +266,14 @@ export default function StoreDashboard() {
       )}
 
       {/* Summary cards */}
-      <section aria-label="Summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-4">
         <StatCard
           icon={ShoppingCart}
           tone="amber"
           label="New orders"
           value={loading ? "-" : pendingOrders.length}
           hint="Awaiting your action"
-          onClick={() => navigate("/medicalstore/Requests")}
+          to="/medicalstore/Requests"
         />
         <StatCard
           icon={Package}
@@ -283,7 +281,7 @@ export default function StoreDashboard() {
           label="Medicines in stock"
           value={loading ? "-" : medicines.filter((m) => m.quantity > 0).length}
           hint={`${medicines.length} listed in total`}
-          onClick={() => navigate("/medicalstore/inventory")}
+          to="/medicalstore/inventory"
         />
         <StatCard
           icon={AlertTriangle}
@@ -291,14 +289,14 @@ export default function StoreDashboard() {
           label="Low / out of stock"
           value={loading ? "-" : lowStock.length + outOfStock.length}
           hint={`${lowStock.length} low, ${outOfStock.length} out`}
-          onClick={() => navigate("/medicalstore/inventory")}
+          to="/medicalstore/inventory"
         />
         <StatCard
           icon={CheckCircle}
           tone="green"
           label="Completed orders"
           value={loading ? "-" : completedCount}
-          onClick={() => navigate("/medicalstore/Requests")}
+          to="/medicalstore/Requests"
         />
         <StatCard
           icon={ArrowLeftRight}
@@ -306,38 +304,40 @@ export default function StoreDashboard() {
           label="Incoming transfers"
           value={loading ? "-" : pendingTransfers}
           hint="Pending requests"
-          onClick={() => navigate("/medicalstore/Transfer")}
+          to="/medicalstore/Transfer"
         />
       </section>
 
       {/* Quick actions */}
-      <section aria-label="Quick actions">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {quickActions.map(({ label, to, icon: Icon }) => (
+      <section aria-label="Quick actions" className="mb-4">
+        <div className="flex flex-wrap gap-2">
+          {quickActions.map(({ label, to, icon }) => (
             <Link
               key={label}
               to={to}
-              className="flex items-center gap-3 min-h-[44px] bg-white rounded-xl border border-gray-200 px-4 py-3 shadow-sm text-sm font-medium text-gray-700 hover:border-blue-300 hover:text-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="inline-flex items-center gap-2 h-9 bg-white rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700 hover:border-blue-300 hover:text-blue-700 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
-              <Icon size={18} className="text-blue-600 shrink-0" aria-hidden="true" />
+              {createElement(icon, { size: 16, className: "text-blue-600 shrink-0", "aria-hidden": "true" })}
               <span>{label}</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
         {/* Orders needing action */}
-        <Card className="xl:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Orders needing action</h2>
+        <Panel
+          className="xl:col-span-2"
+          title="Orders needing action"
+          actions={
             <Link
               to="/medicalstore/Requests"
-              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
             >
               View all <ChevronRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          }
+        >
 
           {loading ? (
             <LoadingState label="Loading orders..." />
@@ -345,14 +345,14 @@ export default function StoreDashboard() {
             <EmptyState
               icon={Inbox}
               title="You're all caught up"
-              text="New and approved orders that need action will appear here."
+              description="New and approved orders that need action will appear here."
             />
           ) : (
             <ul className="divide-y divide-gray-100">
               {actionQueue.map((request) => (
                 <li
                   key={`${request.type}-${request.id}`}
-                  className="py-4 flex flex-col lg:flex-row lg:items-center gap-3"
+                  className="py-3 flex flex-col lg:flex-row lg:items-center gap-3"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -412,26 +412,27 @@ export default function StoreDashboard() {
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
 
         {/* Low-stock alerts */}
-        <Card>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Stock alerts</h2>
+        <Panel
+          title="Stock alerts"
+          actions={
             <Link
               to="/medicalstore/inventory"
-              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
             >
               Inventory <ChevronRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          }
+        >
           {loading ? (
             <LoadingState label="Loading stock..." />
           ) : alerts.length === 0 ? (
             <EmptyState
               icon={CheckCircle}
               title="Stock levels look healthy"
-              text={`No medicine below ${LOW_STOCK_LIMIT} units.`}
+              description={`No medicine below ${LOW_STOCK_LIMIT} units.`}
             />
           ) : (
             <ul className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
@@ -448,25 +449,24 @@ export default function StoreDashboard() {
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
 
       {/* Recent orders */}
-      <Card>
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent orders</h2>
+      <Panel title="Recent orders">
         {loading ? (
           <LoadingState label="Loading orders..." />
         ) : recentOrders.length === 0 ? (
           <EmptyState
             icon={ShoppingCart}
             title="No orders yet"
-            text="Orders from farmers will show up here."
+            description="Orders from farmers will show up here."
           />
         ) : (
-          <div className="overflow-x-auto -mx-5 px-5">
+          <div className="overflow-x-auto -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
-                <tr className="text-left text-gray-500 border-b border-gray-200">
+                <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                   <th scope="col" className="py-2 pr-4 font-medium">Medicine</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Farmer</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Qty</th>
@@ -477,11 +477,11 @@ export default function StoreDashboard() {
               <tbody>
                 {recentOrders.map((o) => (
                   <tr key={`${o.type}-${o.id}`} className="border-b border-gray-100 last:border-0">
-                    <td className="py-3 pr-4 font-medium text-gray-900">{o.medicine}</td>
-                    <td className="py-3 pr-4 text-gray-600">{o.name}</td>
-                    <td className="py-3 pr-4 text-gray-600">{o.quantity}</td>
-                    <td className="py-3 pr-4 text-gray-600">{fmtDate(o.date)}</td>
-                    <td className="py-3">
+                    <td className="py-2 pr-4 font-medium text-gray-900">{o.medicine}</td>
+                    <td className="py-2 pr-4 text-gray-600">{o.name}</td>
+                    <td className="py-2 pr-4 text-gray-600">{o.quantity}</td>
+                    <td className="py-2 pr-4 text-gray-600">{fmtDate(o.date)}</td>
+                    <td className="py-2">
                       <StatusBadge status={o.status} />
                     </td>
                   </tr>
@@ -490,7 +490,7 @@ export default function StoreDashboard() {
             </table>
           </div>
         )}
-      </Card>
-    </PageContainer>
+      </Panel>
+    </>
   );
 }

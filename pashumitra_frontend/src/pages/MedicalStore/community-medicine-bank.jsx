@@ -2,9 +2,13 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { Calendar, MapPin, User, Package, ChevronDown, Building, Mail, Shield, Search, Plus, X, Clock, ShoppingCart, Phone } from "lucide-react"
+import { User, Package, Building, Shield, Search, Plus, X, Clock, ShoppingCart, Phone, RefreshCw, Loader2 } from "lucide-react"
 import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import {
+  PageHeader, Panel, StatusBadge, EmptyState, LoadingState, SegmentedTabs,
+  primaryBtn, secondaryBtn, rowBtn, inputCls,
+} from "../../components/MedicalStore/StoreUI";
 
 export default function CommunityMedicineBank() {
   const [activeTab, setActiveTab] = useState("available")
@@ -34,6 +38,7 @@ export default function CommunityMedicineBank() {
   const [searchResults, setSearchResults] = useState([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [listQuery, setListQuery] = useState("");
 
   useEffect(() => {
     // Check user type from localStorage
@@ -186,7 +191,7 @@ export default function CommunityMedicineBank() {
       
       if (response.data.success) {
         toast.success("Medicine request sent successfully! The store will contact you soon.");
-        fetchAvailableMedicines();
+        fetchMedicines();
       } else {
         toast.error(response.data.message || "Failed to request medicine");
       }
@@ -340,628 +345,421 @@ export default function CommunityMedicineBank() {
 
   const getStatusBadge = (status) => {
     const statusConfig = {
-      "Available": { color: "bg-green-100 text-green-800", label: "Available" },
-      "Distributed": { color: "bg-gray-100 text-gray-800", label: "Distributed" },
-      "Expired": { color: "bg-red-100 text-red-800", label: "Expired" }
+      "Available": { tone: "green", label: "Available" },
+      "Distributed": { tone: "gray", label: "Distributed" },
+      "Expired": { tone: "red", label: "Expired" }
     };
     return statusConfig[status] || statusConfig["Available"];
   };
 
-  const getCategoryColor = (category) => {
-    const colors = {
-      "antibiotic": "bg-blue-50 text-blue-700 border-blue-200",
-      "supplement": "bg-green-50 text-green-700 border-green-200",
-      "antiparasitic": "bg-purple-50 text-purple-700 border-purple-200",
-      "painkiller": "bg-orange-50 text-orange-700 border-orange-200",
-      "vaccine": "bg-red-50 text-red-700 border-red-200",
-      "default": "bg-gray-50 text-gray-700 border-gray-200"
-    };
-    return colors[category?.toLowerCase()] || colors.default;
+  const tabs = [
+    { key: "available", label: "Available medicines", count: medicines.length },
+    { key: "donate", label: storeData ? "Donate medicine" : "Donate (store only)" },
+  ];
+  const handleTabChange = (key) => {
+    if (key === "donate") {
+      if (!storeData) {
+        toast.error("Only Medical Stores can donate medicines. Please login as a store.");
+        return;
+      }
+      setActiveTab("donate");
+    } else {
+      setActiveTab(key);
+    }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div
-        className="bg-white shadow-sm border-b border-gray-200"
+  const lq = listQuery.trim().toLowerCase();
+  const visibleMedicines = medicines.filter(
+    (m) =>
+      !lq ||
+      [m.medicineName, m.manufacturer, m.composition, m.organizationName, m.category]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(lq))
+  );
+
+  const storeLabel = (medicine) =>
+    medicine.storeId
+      ? typeof medicine.storeId === "object"
+        ? medicine.storeId.storeName || "Associated Store"
+        : "Verified Store"
+      : "Store information loading...";
+
+  const renderActions = (medicine) => (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      <button
+        type="button"
+        onClick={() => handleRequestMedicine(medicine)}
+        disabled={orderLoading === medicine._id || !farmerData}
+        className={`${rowBtn} text-blue-700 border-blue-200 hover:bg-blue-50`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center">
-          <div
-            className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4"
-          >
-            <Package className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-3">
-            Community Medicine Bank
-          </h1>
-          <p className="text-gray-600 max-w-3xl mx-auto mb-6">
-            Share unused medicines with fellow farmers and access donated medicines when needed. 
-            <span className="block text-sm text-gray-500 mt-2">Together we can reduce waste and help each other.</span>
-          </p>
+        {orderLoading === medicine._id ? (
+          <>
+            <Clock size={14} className="animate-spin" aria-hidden="true" />
+            Requesting...
+          </>
+        ) : (
+          <>
+            <ShoppingCart size={14} aria-hidden="true" />
+            {!farmerData ? "Farmers only" : "Request"}
+          </>
+        )}
+      </button>
+      <button type="button" onClick={() => handleContactDonor(medicine)} className={rowBtn}>
+        <Phone size={14} aria-hidden="true" />
+        Contact
+      </button>
+    </div>
+  );
 
-          {/* User Status Display */}
-          {storeData && (
-            <div className="max-w-3xl mx-auto mt-4 mb-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <div className="flex items-center justify-center text-sm text-blue-800">
-                  <Building className="w-4 h-4 mr-2" />
-                  <span>Logged in as Medical Store: <strong>{storeData.email}</strong> (ID: {storeData._id})</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {farmerData && (
-            <div className="max-w-3xl mx-auto mt-4 mb-4">
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                <div className="flex items-center justify-center text-sm text-green-800">
-                  <User className="w-4 h-4 mr-2" />
-                  <span>Logged in as Farmer: <strong>{farmerData.name || farmerData.email}</strong></span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Navigation Tabs */}
-          <div className="flex justify-center">
-            <div className="bg-white/80 backdrop-blur-sm p-1 rounded-2xl shadow-inner border">
-              <button
-                onClick={() => setActiveTab("available")}
-                className={`px-8 py-3 rounded-xl transition-all duration-300 font-medium ${
-                  activeTab === "available" 
-                    ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-200" 
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                }`}
-              >
-                Available Medicines
+  return (
+    <>
+      <PageHeader
+        title="Community medicine bank"
+        description="Share unused medicines with the community and browse donated stock."
+        actions={
+          activeTab === "available" ? (
+            <>
+              <button type="button" onClick={fetchMedicines} disabled={loading} className={secondaryBtn}>
+                <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+                Refresh
               </button>
-              <button
-                onClick={() => {
-                  if (!storeData) {
-                    toast.error("Only Medical Stores can donate medicines. Please login as a store.");
-                    return;
-                  }
-                  setActiveTab("donate");
-                }}
-                className={`px-8 py-3 rounded-xl transition-all duration-300 font-medium ${
-                  activeTab === "donate" 
-                    ? "bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg shadow-green-200" 
-                    : storeData 
-                      ? "text-gray-600 hover:text-gray-900 hover:bg-gray-100" 
-                      : "text-gray-400 cursor-not-allowed"
-                }`}
-                disabled={!storeData}
-              >
-                {storeData ? "Donate Medicine" : "Donate (Store Only)"}
+              <button type="button" onClick={() => handleTabChange("donate")} className={primaryBtn}>
+                <Plus size={16} aria-hidden="true" />
+                Donate medicine
               </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setActiveTab("available")} className={secondaryBtn}>
+              Back to available medicines
+            </button>
+          )
+        }
+      />
+
+      {(storeData || farmerData) && (
+        <p className="mb-4 flex items-center gap-2 text-sm text-gray-600">
+          {storeData ? <Building size={16} aria-hidden="true" /> : <User size={16} aria-hidden="true" />}
+          <span>
+            Signed in as {storeData ? "Medical Store" : "Farmer"}:{" "}
+            <strong className="text-gray-900">{storeData ? storeData.email : farmerData.name || farmerData.email}</strong>
+          </span>
+        </p>
+      )}
+
+      {activeTab === "available" ? (
+        <Panel padded={false}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-gray-200">
+            <SegmentedTabs tabs={tabs} value={activeTab} onChange={handleTabChange} label="Community bank view" />
+            <div className="relative sm:w-72">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+              <input
+                type="text"
+                value={listQuery}
+                onChange={(e) => setListQuery(e.target.value)}
+                placeholder="Search medicine, donor, category"
+                aria-label="Search community medicines"
+                className={`${inputCls} pl-9`}
+              />
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        <>
-          {activeTab === "available" ? (
-            <div
-              key="available"
-            >
-              {loading ? (
-                <div className="flex justify-center items-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {medicines.map((medicine, index) => {
-                    const statusBadge = getStatusBadge(medicine.status);
-                    const categoryColor = getCategoryColor(medicine.category);
-                    
-                    return (
-                      <div
-                        key={medicine._id}
-                        className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group"
-                      >
-                        <div className="p-6">
-                          {/* Header */}
-                          <div className="flex justify-between items-start mb-4">
-                            <div className="flex-1">
-                              <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
-                                {medicine.medicineName}
-                              </h3>
-                              <p className="text-sm text-gray-500 mt-1">{medicine.manufacturer}</p>
-                            </div>
-                            <div className="flex flex-col items-end gap-2">
-                              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusBadge.color}`}>
-                                {statusBadge.label}
-                              </span>
-                              {medicine.verifiedByAdmin && (
-                                <div className="flex items-center text-green-600 text-xs">
-                                  <Shield className="w-3 h-3 mr-1" />
-                                  Verified
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Category */}
-                          {medicine.category && (
-                            <div className="mb-4">
-                              <span className={`px-3 py-1 rounded-lg text-xs font-medium border ${categoryColor}`}>
-                                {medicine.category}
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Medicine Details */}
-                          <div className="space-y-3 mb-4">
-                            {medicine.composition && (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <Package className="w-4 h-4 mr-2 text-blue-500" />
-                                <span className="font-medium">Composition:</span>
-                                <span className="ml-1">{medicine.composition}</span>
-                              </div>
-                            )}
-                            
-                            <div className="flex items-center text-sm text-gray-600">
-                              <span className="font-medium text-gray-900">Quantity:</span>
-                              <span className="ml-2 px-2 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-semibold">
-                                {medicine.quantity} units
-                              </span>
-                            </div>
-
-                            {medicine.expiryDate && (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <Calendar className="w-4 h-4 mr-2 text-green-500" />
-                                <span>Expires: {new Date(medicine.expiryDate).toLocaleDateString()}</span>
-                              </div>
-                            )}
-
-                            {medicine.batchNumber && (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <span className="font-medium">Batch:</span>
-                                <span className="ml-2 text-gray-900">{medicine.batchNumber}</span>
-                              </div>
-                            )}
-
-                            {/* Store Information */}
-                            {medicine.storeId ? (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <Building className="w-4 h-4 mr-2 text-purple-500" />
-                                <span>
-                                  Store: {
-                                    typeof medicine.storeId === 'object' 
-                                      ? medicine.storeId.storeName || "Associated Store"
-                                      : "Verified Store"
-                                  }
-                                </span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center text-sm text-yellow-600">
-                                <span>Store information loading...</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Organization & Contact */}
-                          <div className="border-t pt-4 space-y-2">
-                            <div className="flex items-center text-sm text-gray-600">
-                              <Building className="w-4 h-4 mr-2 text-purple-500" />
-                              <span>{medicine.organizationName}</span>
-                            </div>
-                            {medicine.contactPerson && (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <User className="w-4 h-4 mr-2 text-green-500" />
-                                <span>{medicine.contactPerson}</span>
-                              </div>
-                            )}
-                            {medicine.contactNumber && (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <span className="font-medium">Contact:</span>
-                                <span className="ml-2">{medicine.contactNumber}</span>
-                              </div>
-                            )}
-                            {medicine.email && (
-                              <div className="flex items-center text-sm text-gray-600">
-                                <Mail className="w-4 h-4 mr-2 text-red-500" />
-                                <span>{medicine.email}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Description */}
-                          {medicine.description && (
-                            <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-                              <p className="text-sm text-gray-600">{medicine.description}</p>
-                            </div>
-                          )}
-
-                          {/* Action Buttons */}
-                          <div className="flex gap-2 mt-6">
-                            <button
-                              onClick={() => handleRequestMedicine(medicine)}
-                              disabled={orderLoading === medicine._id || !farmerData}
-                              className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white py-2 px-4 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-200 font-medium shadow-lg shadow-blue-200 hover:shadow-blue-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                            >
-                              {orderLoading === medicine._id ? (
-                                <>
-                                  <Clock className="w-4 h-4 animate-spin" />
-                                  Requesting...
-                                </>
-                              ) : (
-                                <>
-                                  <ShoppingCart className="w-4 h-4" />
-                                  {!farmerData ? "Login to Request" : "Request Medicine"}
-                                </>
-                              )}
-                            </button>
-                            <button
-                              onClick={() => handleContactDonor(medicine)}
-                              className="px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-colors duration-200 font-medium flex items-center gap-2"
-                            >
-                              <Phone className="w-4 h-4" />
-                              Contact
-                            </button>
-                          </div>
-
-                          {/* Distribution Info */}
-                          <div className="flex justify-between items-center mt-4 text-xs text-gray-500">
-                            <span>{medicine.isFree ? "Free Medicine" : "Paid Service"}</span>
-                            <span>Max {medicine.distributionLimit} per farmer</span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {!loading && medicines.length === 0 && (
-                <div className="text-center py-12">
-                  <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-gray-600 mb-2">No Medicines Available</h3>
-                  <p className="text-gray-500">Be the first to donate medicines to help the community.</p>
-                </div>
-              )}
+          {loading ? (
+            <div className="p-4"><LoadingState label="Loading medicines" /></div>
+          ) : visibleMedicines.length === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                icon={Package}
+                title={medicines.length === 0 ? "No medicines available" : "No matching medicines"}
+                description={
+                  medicines.length === 0
+                    ? "Donate unused medicines to help the community."
+                    : "Try a different search."
+                }
+                action={
+                  medicines.length === 0 ? (
+                    <button type="button" onClick={() => handleTabChange("donate")} className={primaryBtn}>
+                      <Plus size={16} aria-hidden="true" />
+                      Donate medicine
+                    </button>
+                  ) : null
+                }
+              />
             </div>
           ) : (
-            <div
-              key="donate"
-              className="max-w-4xl mx-auto"
-            >
-              {/* Check if user is a store */}
-              {!storeData ? (
-                <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100 text-center">
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-6">
-                    <h3 className="text-xl font-semibold text-yellow-800 mb-2">Access Required</h3>
-                    <p className="text-yellow-700">
-                      Only verified Medical Stores can donate medicines to the community bank.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab("available")}
-                    className="bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
-                  >
-                    View Available Medicines
-                  </button>
-                </div>
-              ) : (
-                <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
-                  {/* Store Info Banner */}
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold text-green-800">Donating as Medical Store</h3>
-                        <p className="text-green-700 text-sm">Store ID: {storeData._id}</p>
-                      </div>
-                      <Building className="w-6 h-6 text-green-600" />
-                    </div>
-                  </div>
-
-                  <div className="text-center mb-8">
-                    <h2 className="text-3xl font-bold text-gray-900 mb-2">Donate Medicine</h2>
-                    <p className="text-gray-600">Help your farming community by donating unused medicines</p>
-                  </div>
-
-                  <form onSubmit={handleSubmit} className="space-y-8">
-                    {/* Organization & Contact Information */}
-                    <div className="bg-blue-50 p-6 rounded-xl border border-blue-200">
-                      <h3 className="text-lg font-semibold text-blue-900 mb-4 flex items-center">
-                        <Building className="w-5 h-5 mr-2" />
-                        Organization & Contact Information
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Organization Name *</label>
-                          <input
-                            type="text"
-                            name="organizationName"
-                            value={formData.organizationName}
-                            onChange={handleInputChange}
-                            placeholder="Enter organization name"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Contact Person</label>
-                          <input
-                            type="text"
-                            name="contactPerson"
-                            value={formData.contactPerson}
-                            onChange={handleInputChange}
-                            placeholder="Contact person name"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Contact Number *</label>
-                          <input
-                            type="tel"
-                            name="contactNumber"
-                            value={formData.contactNumber}
-                            onChange={handleInputChange}
-                            placeholder="+91 98765 43210"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                          <input
-                            type="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleInputChange}
-                            placeholder="contact@organization.com"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Medicine Details */}
-                    <div className="bg-green-50 p-6 rounded-xl border border-green-200">
-                      <h3 className="text-lg font-semibold text-green-900 mb-4 flex items-center">
-                        <Package className="w-5 h-5 mr-2" />
-                        Medicine Details
-                      </h3>
-                      
-                      {/* Medicine Search */}
-                      <div className="mb-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Search Medicine Database
-                          <span className="text-xs text-gray-500 ml-2">(Optional - for quick filling)</span>
-                        </label>
-                        <div className="relative">
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                            <input
-                              type="text"
-                              value={searchQuery}
-                              onChange={(e) => handleSearch(e.target.value)}
-                              placeholder="Search for medicine name, composition, or manufacturer..."
-                              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                              disabled={searchLoading}
-                            />
-                            {searchLoading && (
-                              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                              </div>
-                            )}
-                            {!searchLoading && searchQuery && (
-                              <button
-                                type="button"
-                                onClick={clearSearch}
-                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                              >
-                                <X className="w-5 h-5" />
-                              </button>
-                            )}
-                          </div>
-                          
-                          {/* Search Results Dropdown */}
-                          <>
-                            {showSearchResults && searchResults.length > 0 && (
-                              <div
-                                className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto"
-                              >
-                                {searchResults.map((medicine, index) => (
-                                  <div
-                                    key={medicine._id || index}
-                                    onClick={() => selectMedicine(medicine)}
-                                    className="p-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0 transition-colors"
-                                  >
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex-1">
-                                        <div className="font-medium text-gray-900">{medicine.name}</div>
-                                        <div className="text-sm text-gray-600">{medicine.composition}</div>
-                                      </div>
-                                      <div className="flex items-center space-x-2 ml-4">
-                                        <span className={`px-2 py-1 rounded text-xs font-medium ${getCategoryColor(medicine.category)}`}>
-                                          {medicine.category}
-                                        </span>
-                                        <Plus className="w-4 h-4 text-green-500" />
-                                      </div>
-                                    </div>
-                                    <div className="text-xs text-gray-500 mt-1 flex justify-between">
-                                      <span>{medicine.manufacturer}</span>
-                                      {medicine.type && (
-                                        <span className="text-gray-400">Type: {medicine.type}</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </>
-                          
-                          {showSearchResults && searchResults.length === 0 && searchQuery.length > 1 && (
-                            <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500">
-                              No medicines found in database. Please add manually.
+            <>
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <caption className="sr-only">Available community medicines</caption>
+                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                    <tr>
+                      <th scope="col" className="py-2 px-4 font-medium">Medicine</th>
+                      <th scope="col" className="py-2 px-4 font-medium">Qty</th>
+                      <th scope="col" className="py-2 px-4 font-medium">Expiry</th>
+                      <th scope="col" className="py-2 px-4 font-medium">Donor</th>
+                      <th scope="col" className="py-2 px-4 font-medium">Terms</th>
+                      <th scope="col" className="py-2 px-4 font-medium text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {visibleMedicines.map((medicine) => {
+                      const statusBadge = getStatusBadge(medicine.status);
+                      return (
+                        <tr key={medicine._id} className="hover:bg-gray-50 transition-colors duration-150 align-top">
+                          <td className="py-2 px-4">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-gray-900">{medicine.medicineName}</span>
+                              <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
+                              {medicine.verifiedByAdmin && (
+                                <span className="inline-flex items-center gap-1 text-xs text-green-700">
+                                  <Shield size={12} aria-hidden="true" />
+                                  Verified
+                                </span>
+                              )}
                             </div>
-                          )}
-                        </div>
-                        {medicineDatabase.length > 0 && (
-                          <p className="text-xs text-gray-500 mt-2">
-                            Database contains {medicineDatabase.length} medicines. Search by name, composition, or manufacturer.
+                            <div className="text-xs text-gray-500">
+                              {[medicine.manufacturer, medicine.category, medicine.composition].filter(Boolean).join(" - ")}
+                            </div>
+                            {medicine.description && <div className="text-xs text-gray-500 mt-0.5 max-w-md">{medicine.description}</div>}
+                          </td>
+                          <td className="py-2 px-4 text-gray-900 tabular-nums">{medicine.quantity} units</td>
+                          <td className="py-2 px-4 text-gray-600">
+                            {medicine.expiryDate ? new Date(medicine.expiryDate).toLocaleDateString() : "-"}
+                            {medicine.batchNumber && <div className="text-xs text-gray-500">Batch {medicine.batchNumber}</div>}
+                          </td>
+                          <td className="py-2 px-4 text-gray-600">
+                            <div className="text-gray-900">{medicine.organizationName}</div>
+                            <div className="text-xs text-gray-500">
+                              {[storeLabel(medicine), medicine.contactPerson, medicine.contactNumber, medicine.email].filter(Boolean).join(" - ")}
+                            </div>
+                          </td>
+                          <td className="py-2 px-4 text-gray-600">
+                            {medicine.isFree ? "Free" : "Paid service"}
+                            <div className="text-xs text-gray-500">Max {medicine.distributionLimit} per farmer</div>
+                          </td>
+                          <td className="py-2 px-4">{renderActions(medicine)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className="lg:hidden divide-y divide-gray-100">
+                {visibleMedicines.map((medicine) => {
+                  const statusBadge = getStatusBadge(medicine.status);
+                  return (
+                    <li key={medicine._id} className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-medium text-gray-900">{medicine.medicineName}</p>
+                          <p className="text-xs text-gray-500">
+                            {[medicine.manufacturer, medicine.category].filter(Boolean).join(" - ")}
                           </p>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Medicine Name *</label>
-                          <input
-                            type="text"
-                            name="medicineName"
-                            value={formData.medicineName}
-                            onChange={handleInputChange}
-                            placeholder="Enter medicine name"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                            required
-                          />
                         </div>
+                        <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
+                      </div>
+                      <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-600">
+                        <div><dt className="text-gray-500">Quantity</dt><dd className="font-medium text-gray-900">{medicine.quantity} units</dd></div>
+                        <div><dt className="text-gray-500">Expiry</dt><dd className="font-medium text-gray-900">{medicine.expiryDate ? new Date(medicine.expiryDate).toLocaleDateString() : "-"}</dd></div>
+                        <div><dt className="text-gray-500">Donor</dt><dd className="font-medium text-gray-900">{medicine.organizationName}</dd></div>
+                        <div><dt className="text-gray-500">Terms</dt><dd className="font-medium text-gray-900">{medicine.isFree ? "Free" : "Paid service"}, max {medicine.distributionLimit}</dd></div>
+                      </dl>
+                      <div className="mt-3 [&>div]:justify-start">{renderActions(medicine)}</div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </Panel>
+      ) : (
+        <>
+          <div className="mb-4">
+            <SegmentedTabs tabs={tabs} value={activeTab} onChange={handleTabChange} label="Community bank view" />
+          </div>
 
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Category *</label>
-                          <div className="relative">
-                            <select
-                              name="category"
-                              value={formData.category}
-                              onChange={handleInputChange}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none"
-                              required
+          {!storeData ? (
+            <Panel>
+              <EmptyState
+                icon={Shield}
+                title="Access required"
+                description="Only verified Medical Stores can donate medicines to the community bank."
+                action={
+                  <button type="button" onClick={() => setActiveTab("available")} className={primaryBtn}>
+                    View available medicines
+                  </button>
+                }
+              />
+            </Panel>
+          ) : (
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+              <div className="xl:col-span-2 space-y-4">
+                <Panel title="Medicine details" description="Search the database to fill details quickly, or enter them manually">
+                  <Field label="Search medicine database" htmlFor="cb-search" hint="Optional">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+                      <input
+                        id="cb-search"
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => handleSearch(e.target.value)}
+                        placeholder="Medicine name, composition or manufacturer"
+                        className={`${inputCls} pl-9 pr-9`}
+                        disabled={searchLoading}
+                      />
+                      {searchLoading && (
+                        <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-600" aria-hidden="true" />
+                      )}
+                      {!searchLoading && searchQuery && (
+                        <button
+                          type="button"
+                          onClick={clearSearch}
+                          aria-label="Clear search"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      )}
+
+                      {showSearchResults && searchResults.length > 0 && (
+                        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                          {searchResults.map((medicine, index) => (
+                            <button
+                              type="button"
+                              key={medicine._id || index}
+                              onClick={() => selectMedicine(medicine)}
+                              className="block w-full text-left px-3 py-2 hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
                             >
-                              <option value="">Select category</option>
-                              <option value="Antibiotic">Antibiotic</option>
-                              <option value="Supplement">Supplement</option>
-                              <option value="Antiparasitic">Antiparasitic</option>
-                              <option value="Painkiller">Painkiller</option>
-                              <option value="Vaccine">Vaccine</option>
-                              <option value="Other">Other</option>
-                            </select>
-                            <ChevronDown className="absolute right-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                          </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium text-gray-900 truncate">{medicine.name}</div>
+                                  <div className="text-xs text-gray-600 truncate">{medicine.composition}</div>
+                                </div>
+                                <span className="text-xs text-gray-500 shrink-0">{medicine.category}</span>
+                              </div>
+                              <div className="text-xs text-gray-500 mt-0.5 flex justify-between">
+                                <span>{medicine.manufacturer}</span>
+                                {medicine.type && <span className="text-gray-400">Type: {medicine.type}</span>}
+                              </div>
+                            </button>
+                          ))}
                         </div>
+                      )}
 
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Composition</label>
-                          <input
-                            type="text"
-                            name="composition"
-                            value={formData.composition}
-                            onChange={handleInputChange}
-                            placeholder="Active ingredients"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          />
+                      {showSearchResults && searchResults.length === 0 && searchQuery.length > 1 && (
+                        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-3 text-center text-sm text-gray-500">
+                          No medicines found in database. Please add manually.
                         </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Manufacturer</label>
-                          <input
-                            type="text"
-                            name="manufacturer"
-                            value={formData.manufacturer}
-                            onChange={handleInputChange}
-                            placeholder="Manufacturer name"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Quantity *</label>
-                          <input
-                            type="number"
-                            name="quantity"
-                            value={formData.quantity}
-                            onChange={handleInputChange}
-                            placeholder="Number of units"
-                            min="1"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Batch Number</label>
-                          <input
-                            type="text"
-                            name="batchNumber"
-                            value={formData.batchNumber}
-                            onChange={handleInputChange}
-                            placeholder="Batch/Lot number"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Expiry Date</label>
-                          <div className="relative">
-                            <input
-                              type="date"
-                              name="expiryDate"
-                              value={formData.expiryDate}
-                              onChange={handleInputChange}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            />
-                            <Calendar className="absolute right-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Distribution Limit</label>
-                          <input
-                            type="number"
-                            name="distributionLimit"
-                            value={formData.distributionLimit}
-                            onChange={handleInputChange}
-                            placeholder="Max units per farmer"
-                            min="1"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="mt-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-                        <textarea
-                          name="description"
-                          value={formData.description}
-                          onChange={handleInputChange}
-                          placeholder="Additional information about the medicine, usage instructions, storage conditions..."
-                          rows={4}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none transition-all"
-                        />
-                      </div>
-
-                      <div className="mt-4 flex items-center">
-                        <input
-                          type="checkbox"
-                          name="isFree"
-                          checked={formData.isFree}
-                          onChange={handleInputChange}
-                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                        />
-                        <label className="ml-2 text-sm text-gray-700">This medicine is free for the community</label>
-                      </div>
+                      )}
                     </div>
+                  </Field>
+                  {medicineDatabase.length > 0 && (
+                    <p className="text-xs text-gray-500 mt-1.5">
+                      Database contains {medicineDatabase.length} medicines.
+                    </p>
+                  )}
 
-                    <button
-                      type="submit"
-                      className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-4 px-6 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 font-semibold text-lg shadow-lg shadow-green-200 hover:shadow-green-300"
-                    >
-                      Donate Medicine to Community
-                    </button>
-                  </form>
-                </div>
-              )}
-            </div>
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Field label="Medicine name *" htmlFor="cb-medicineName">
+                      <input id="cb-medicineName" type="text" name="medicineName" value={formData.medicineName} onChange={handleInputChange} placeholder="Enter medicine name" className={inputCls} required />
+                    </Field>
+                    <Field label="Category *" htmlFor="cb-category">
+                      <select id="cb-category" name="category" value={formData.category} onChange={handleInputChange} className={inputCls} required>
+                        <option value="">Select category</option>
+                        <option value="Antibiotic">Antibiotic</option>
+                        <option value="Supplement">Supplement</option>
+                        <option value="Antiparasitic">Antiparasitic</option>
+                        <option value="Painkiller">Painkiller</option>
+                        <option value="Vaccine">Vaccine</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </Field>
+                    <Field label="Composition" htmlFor="cb-composition">
+                      <input id="cb-composition" type="text" name="composition" value={formData.composition} onChange={handleInputChange} placeholder="Active ingredients" className={inputCls} />
+                    </Field>
+                    <Field label="Manufacturer" htmlFor="cb-manufacturer">
+                      <input id="cb-manufacturer" type="text" name="manufacturer" value={formData.manufacturer} onChange={handleInputChange} placeholder="Manufacturer name" className={inputCls} />
+                    </Field>
+                    <Field label="Quantity *" htmlFor="cb-quantity">
+                      <input id="cb-quantity" type="number" name="quantity" value={formData.quantity} onChange={handleInputChange} placeholder="Number of units" min="1" className={inputCls} required />
+                    </Field>
+                    <Field label="Batch number" htmlFor="cb-batchNumber">
+                      <input id="cb-batchNumber" type="text" name="batchNumber" value={formData.batchNumber} onChange={handleInputChange} placeholder="Batch/Lot number" className={inputCls} />
+                    </Field>
+                    <Field label="Expiry date" htmlFor="cb-expiryDate">
+                      <input id="cb-expiryDate" type="date" name="expiryDate" value={formData.expiryDate} onChange={handleInputChange} className={inputCls} />
+                    </Field>
+                    <Field label="Distribution limit" htmlFor="cb-distributionLimit">
+                      <input id="cb-distributionLimit" type="number" name="distributionLimit" value={formData.distributionLimit} onChange={handleInputChange} placeholder="Max units per farmer" min="1" className={inputCls} />
+                    </Field>
+                  </div>
+
+                  <div className="mt-4">
+                    <Field label="Description" htmlFor="cb-description">
+                      <textarea
+                        id="cb-description"
+                        name="description"
+                        value={formData.description}
+                        onChange={handleInputChange}
+                        placeholder="Additional information, usage instructions, storage conditions"
+                        rows={3}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="mt-4 flex items-center">
+                    <input
+                      id="cb-isFree"
+                      type="checkbox"
+                      name="isFree"
+                      checked={formData.isFree}
+                      onChange={handleInputChange}
+                      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    <label htmlFor="cb-isFree" className="ml-2 text-sm text-gray-700">This medicine is free for the community</label>
+                  </div>
+                </Panel>
+              </div>
+
+              <div className="xl:col-span-1 space-y-4">
+                <Panel title="Organization and contact" description={`Donating as store ${storeData._id}`}>
+                  <div className="space-y-3">
+                    <Field label="Organization name *" htmlFor="cb-organizationName">
+                      <input id="cb-organizationName" type="text" name="organizationName" value={formData.organizationName} onChange={handleInputChange} placeholder="Enter organization name" className={inputCls} required />
+                    </Field>
+                    <Field label="Contact person" htmlFor="cb-contactPerson">
+                      <input id="cb-contactPerson" type="text" name="contactPerson" value={formData.contactPerson} onChange={handleInputChange} placeholder="Contact person name" className={inputCls} />
+                    </Field>
+                    <Field label="Contact number *" htmlFor="cb-contactNumber">
+                      <input id="cb-contactNumber" type="tel" name="contactNumber" value={formData.contactNumber} onChange={handleInputChange} placeholder="+91 98765 43210" className={inputCls} required />
+                    </Field>
+                    <Field label="Email" htmlFor="cb-email">
+                      <input id="cb-email" type="email" name="email" value={formData.email} onChange={handleInputChange} placeholder="contact@organization.com" className={inputCls} />
+                    </Field>
+                  </div>
+                </Panel>
+                <button type="submit" className={`${primaryBtn} w-full`}>
+                  Donate medicine to community
+                </button>
+                <p className="text-xs text-gray-500">Donations become available after admin verification.</p>
+              </div>
+            </form>
           )}
         </>
-      </div>
+      )}
+    </>
+  )
+}
+
+function Field({ label, htmlFor, hint, children }) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700 mb-1">
+        {label}
+        {hint && <span className="text-xs text-gray-500 ml-2 font-normal">({hint})</span>}
+      </label>
+      {children}
     </div>
   )
 }

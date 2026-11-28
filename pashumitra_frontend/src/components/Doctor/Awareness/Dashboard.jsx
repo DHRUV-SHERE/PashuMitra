@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 import axios from "axios"
+import { Target, FileText, Upload } from "lucide-react"
 import { API_BASE_URL } from "../../../config/api";
+import { Panel, StatCard, StatusBadge } from "../../Dashboard"
 
 export default function DashboardTab() {
   const [doctorId, setDoctorId] = useState(null)
@@ -79,43 +81,32 @@ export default function DashboardTab() {
   }, [doctorId])
 
   return (
-    <div
-      className="space-y-6"
-    >
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-sm font-medium text-gray-500">Total Campaigns</h3>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{stats.campaigns}</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-sm font-medium text-gray-500">Posts Created</h3>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{stats.posts}</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-sm font-medium text-gray-500">Documents Uploaded</h3>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{stats.documents}</p>
-        </div>
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard icon={Target} label="Total campaigns" value={stats.campaigns} tone="blue" />
+        <StatCard icon={FileText} label="Posts created" value={stats.posts} tone="green" />
+        <StatCard icon={Upload} label="Documents uploaded" value={stats.documents} tone="amber" />
       </div>
 
-      {/* Recent Activity */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
-        <ul className="divide-y divide-gray-100">
-          {activities.length > 0 ? (
-            activities.map((act, idx) => (
-              <li key={idx} className="py-3 flex justify-between text-sm text-gray-700">
-                <span>{act.action} "{act.title}"</span>
-                <span className="text-gray-500">
+      <Panel title="Recent activity" description="Latest campaigns, posts and documents">
+        {activities.length > 0 ? (
+          <ul className="divide-y divide-gray-100">
+            {activities.map((act, idx) => (
+              <li key={idx} className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm text-gray-700">
+                <span className="flex items-center gap-2 min-w-0">
+                  <StatusBadge tone="gray">{act.type}</StatusBadge>
+                  <span className="truncate">{act.action} "{act.title}"</span>
+                </span>
+                <span className="text-xs text-gray-500 shrink-0">
                   {new Date(act.createdAt).toLocaleString()}
                 </span>
               </li>
-            ))
-          ) : (
-            <p className="text-gray-500 text-sm">No recent activity yet.</p>
-          )}
-        </ul>
-      </div>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-gray-500">No recent activity yet.</p>
+        )}
+      </Panel>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { BarChart3, Plus, Upload, Target } from "lucide-react"
+import { PageHeader } from "../../components/Dashboard"
 
 import DashboardTab from "../../components/Doctor/Awareness/Dashboard"
 import CreatePostTab from "../../components/Doctor/Awareness/CreatePost"
@@ -12,51 +13,44 @@ export default function AwarenessPage() {
   const [activeTab, setActiveTab] = useState("dashboard")
 
   const tabs = [
-    { id: "dashboard", label: "Dashboard", icon: BarChart3, component: <DashboardTab /> },
-    { id: "create-post", label: "Create Post", icon: Plus, component: <CreatePostTab /> },
-    { id: "upload-docs", label: "Upload Docs", icon: Upload, component: <UploadDocsTab /> },
+    { id: "dashboard", label: "Overview", icon: BarChart3, component: <DashboardTab /> },
+    { id: "create-post", label: "Create post", icon: Plus, component: <CreatePostTab /> },
+    { id: "upload-docs", label: "Upload docs", icon: Upload, component: <UploadDocsTab /> },
     { id: "campaigns", label: "Campaigns", icon: Target, component: <CampaignsTab /> },
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-[80vw] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <>
+      <PageHeader
+        title="Awareness"
+        description="Manage livestock awareness posts, documents, blogs and campaigns."
+      />
 
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Veterinary Awarness Dashboard</h1>
-          <p className="text-gray-600">Manage your livestock awareness content and campaigns</p>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="bg-white rounded-xl p-2 shadow-sm border border-gray-100 mb-8">
-          <div className="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center justify-center px-4 py-3 rounded-lg font-medium transition-all ${
-                  activeTab === tab.id
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                }`}
-              >
-                <tab.icon className="w-4 h-4 mr-2" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Tab Content */}
-        <>
-          <div
-            key={activeTab}
+      <div
+        role="tablist"
+        aria-label="Awareness sections"
+        className="mb-4 inline-flex max-w-full overflow-x-auto gap-1 rounded-lg bg-gray-100 p-1"
+      >
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              activeTab === tab.id
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
           >
-            {tabs.find((t) => t.id === activeTab)?.component}
-          </div>
-        </>
+            <tab.icon className="w-4 h-4" aria-hidden="true" />
+            <span>{tab.label}</span>
+          </button>
+        ))}
       </div>
-    </div>
+
+      <div key={activeTab}>{tabs.find((t) => t.id === activeTab)?.component}</div>
+    </>
   )
 }

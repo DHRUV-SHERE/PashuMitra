@@ -1,57 +1,59 @@
-import { User } from "lucide-react";
-import { Mail, Phone, MapPin, LogOut } from "lucide-react";
+import { User, Mail, Phone, MapPin, LogOut } from "lucide-react";
+import { Panel } from "../../Dashboard";
 
 const ProfileCard = ({ userData }) => {
   return (
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      {/* Profile header with gradient background */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 flex flex-col items-center">
-        <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-4">
-          <User className="text-blue-600" size={48} />
+    <Panel>
+      <div className="flex items-center gap-3 pb-4 mb-4 border-b border-gray-200">
+        <span className="h-12 w-12 shrink-0 rounded-full bg-blue-50 text-blue-700 inline-flex items-center justify-center">
+          <User size={24} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-gray-900 truncate">
+            {userData.fullName || userData.farmerProfile?.fullName}
+          </h2>
+          <p className="text-sm text-gray-600 capitalize">{userData.role}</p>
         </div>
-        <h2 className="text-white text-xl font-bold">
-          {userData.fullName || userData.farmerProfile?.fullName}
-        </h2>
-        <p className="text-white text-sm opacity-90">{userData.role}</p>
       </div>
 
-      {/* Contact information */}
-      <div className="p-6">
-        <div className="space-y-4">
-          <div className="flex items-center">
-            <Mail className="text-gray-400 mr-3" size={18} />
-            <span className="text-gray-700">{userData.email}</span>
-          </div>
-          <div className="flex items-center">
-            <Phone className="text-gray-400 mr-3" size={18} />
-            <span className="text-gray-700">{userData.phone}</span>
-          </div>
-          <div className="flex">
-            <MapPin
-              className="text-gray-400 mr-3 mt-1 flex-shrink-0"
-              size={18}
-            />
-            <div>
-              <p className="text-gray-700">{userData.farmerProfile?.address}</p>
-              <p className="text-gray-700">
-                {userData.farmerProfile?.village},{" "}
-                {userData.farmerProfile?.city}
-              </p>
-              <p className="text-gray-700">
-                {userData.farmerProfile?.state} -{" "}
-                {userData.farmerProfile?.pincode}
-              </p>
-            </div>
+      <div className="space-y-3 text-sm">
+        <div className="flex items-center">
+          <Mail className="text-gray-400 mr-3 shrink-0" size={18} aria-hidden="true" />
+          <span className="text-gray-700 break-all">{userData.email}</span>
+        </div>
+        <div className="flex items-center">
+          <Phone className="text-gray-400 mr-3 shrink-0" size={18} aria-hidden="true" />
+          <span className="text-gray-700">{userData.phone}</span>
+        </div>
+        <div className="flex">
+          <MapPin className="text-gray-400 mr-3 mt-0.5 flex-shrink-0" size={18} aria-hidden="true" />
+          <div>
+            <p className="text-gray-700">{userData.farmerProfile?.address}</p>
+            <p className="text-gray-700">
+              {userData.farmerProfile?.village}, {userData.farmerProfile?.city}
+            </p>
+            <p className="text-gray-700">
+              {userData.farmerProfile?.state} - {userData.farmerProfile?.pincode}
+            </p>
           </div>
         </div>
-
-        {/* Logout button */}
-        <button className="w-full mt-6 bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-md flex items-center justify-center transition-colors">
-          <LogOut className="mr-2" size={18} />
-          <a href="/">Logout</a>
-        </button>
       </div>
-    </div>
+
+      {/* Logout button */}
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            ["token", "user", "userId"].forEach((k) => localStorage.removeItem(k));
+          } catch { /* storage unavailable */ }
+          window.location.assign("/");
+        }}
+        className="w-full mt-5 min-h-[44px] border border-red-200 text-red-700 hover:bg-red-50 rounded-lg flex items-center justify-center transition-colors duration-150 text-sm font-medium"
+      >
+        <LogOut className="mr-2" size={18} aria-hidden="true" />
+        Logout
+      </button>
+    </Panel>
   );
 };
 

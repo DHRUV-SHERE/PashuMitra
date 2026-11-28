@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast"; // Make sure it's installed
-import { motion } from "framer-motion";
-import { Clock, User, Calendar, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import resources from "../../resource";
 import { API_BASE_URL } from "../../config/api";
+import { PageHeader, Panel, StatusBadge, Skeleton } from "../../components/Dashboard";
 
 export default function ProfileSchedule() {
   const [profile, setProfile] = useState(null);
@@ -228,96 +228,101 @@ export default function ProfileSchedule() {
   };
 
   if (loading || !profile || !schedule) {
-    return <div className="p-10 text-center">Loading profile...</div>;
+    return (
+      <>
+        <PageHeader
+          title="Profile & schedule"
+          description="Manage your personal information, availability and verification."
+        />
+        <div className="grid gap-4 xl:grid-cols-12" aria-busy="true">
+          <Skeleton className="h-96 w-full xl:col-span-4 animate-pulse" />
+          <Skeleton className="h-96 w-full xl:col-span-5 animate-pulse" />
+          <Skeleton className="h-96 w-full xl:col-span-3 animate-pulse" />
+        </div>
+      </>
+    );
   }
 
-  const containerVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        staggerChildren: 0.1,
-      },
-    },
-  };
+  const inputCls =
+    "w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
+  const labelCls = "block text-sm font-medium text-gray-700 mb-1";
+  const primaryBtn =
+    "inline-flex items-center justify-center min-h-[36px] px-3 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 transition-colors duration-150";
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 },
-  };
+  const verificationTone =
+    profile.verificationStatus === "approved"
+      ? "green"
+      : profile.verificationStatus === "pending"
+      ? "amber"
+      : profile.verificationStatus === "rejected"
+      ? "red"
+      : "gray";
+  const verificationLabel =
+    profile.verificationStatus === "approved"
+      ? "Verified"
+      : profile.verificationStatus === "pending"
+      ? "Verification pending"
+      : profile.verificationStatus === "rejected"
+      ? "Verification rejected"
+      : "Not verified";
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={containerVariants}
-        className="max-w-7xl mx-auto"
-      >
-        {/* Header */}
-        <motion.div
-          variants={itemVariants}
-          className="mb-8 text-center sm:text-left"
+    <>
+      <PageHeader
+        title="Profile & schedule"
+        description="Manage your personal information, availability and verification."
+        actions={
+          <span className="inline-flex items-center gap-2">
+            {profile.verificationStatus === "approved" && (
+              <img
+                src={resources.customVerificationMark.src}
+                alt=""
+                className="w-6 h-6"
+              />
+            )}
+            <StatusBadge tone={verificationTone}>{verificationLabel}</StatusBadge>
+          </span>
+        }
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        {/* Personal Info */}
+        <Panel
+          title="Personal information"
+          className="xl:col-span-4"
+          actions={
+            <button type="button" onClick={handleUpdateProfile} className={primaryBtn}>
+              Update profile
+            </button>
+          }
         >
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-            Profile & Schedule
-          </h1>
-          <p className="text-gray-600">
-            Manage your personal information and availability
-          </p>
-        </motion.div>
+          <div className="space-y-3">
+            {["fullName", "email", "phone", "experience"].map((field) => (
+              <div key={field}>
+                <label htmlFor={`profile-${field}`} className={`${labelCls} capitalize`}>
+                  {field.replace(/([A-Z])/g, " $1")}
+                </label>
+                <input
+                  id={`profile-${field}`}
+                  type="text"
+                  value={profile[field]}
+                  onChange={(e) => handleProfileChange(field, e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+            ))}
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8">
-          {/* Personal Info */}
-          <motion.div
-            variants={itemVariants}
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6"
-          >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-              <h2 className="text-xl font-semibold flex items-center gap-2">
-                <User className="text-gray-700" />
-                Personal Information
-              </h2>
-              {profile.verificationStatus === "approved" && (
-                <div className="flex items-center gap-1 mt-2 sm:mt-0">
-                  <img
-                    src={resources.customVerificationMark.src}
-                    alt="Verified"
-                    className="w-8 h-8"
-                  />
-                  <span className="text-green-600 font-medium">Verified</span>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-4">
-              {["fullName", "email", "phone", "experience"].map((field) => (
-                <div key={field}>
-                  <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2 capitalize">
-                    {field.replace(/([A-Z])/g, " $1")}
-                  </label>
-                  <input
-                    type="text"
-                    value={profile[field]}
-                    onChange={(e) => handleProfileChange(field, e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+            <div>
+              <label htmlFor="profile-specialization" className={labelCls}>
                 Specialization
               </label>
               <select
+                id="profile-specialization"
                 value={profile.specialization}
                 onChange={(e) =>
                   handleProfileChange("specialization", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                className={inputCls}
               >
                 <option value="">Select Specialization</option>
                 {vetSpecializations.map((specialization) => (
@@ -329,169 +334,129 @@ export default function ProfileSchedule() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
-                Consultation Fee (₹)
+              <label htmlFor="profile-fee" className={labelCls}>
+                Consultation fee (₹)
               </label>
               <input
+                id="profile-fee"
                 type="number"
                 value={profile.fee}
                 onChange={(e) => handleProfileChange("fee", e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                className={inputCls}
                 min="0"
               />
             </div>
+          </div>
+        </Panel>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleUpdateProfile}
-              className="w-full mt-6 bg-blue-600 text-white py-3 px-4 rounded-md font-medium hover:bg-blue-700 transition-colors duration-200 text-sm sm:text-base"
-            >
-              Update Profile
-            </motion.button>
-          </motion.div>
+        {/* Weekly Schedule */}
+        <Panel
+          title="Weekly schedule"
+          description="Set the days and hours farmers can book you."
+          className="xl:col-span-5"
+          padded={false}
+          actions={
+            <button type="button" onClick={handleUpdateSchedule} className={primaryBtn}>
+              Update schedule
+            </button>
+          }
+        >
+          <ul className="divide-y divide-gray-100">
+            {Object.entries(schedule)
+              .filter(([day]) =>
+                [
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday",
+                  "Friday",
+                  "Saturday",
+                  "Sunday",
+                ].includes(day)
+              )
+              .map(([day, daySchedule]) => (
+                <li
+                  key={day}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3"
+                >
+                  <div className="flex items-center justify-between sm:justify-start gap-4 sm:gap-6">
+                    <span className="font-medium text-sm text-gray-900 w-24">
+                      {day}
+                    </span>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={daySchedule.available}
+                        onChange={(e) =>
+                          handleScheduleChange(day, "available", e.target.checked)
+                        }
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="text-sm text-gray-700">Available</span>
+                    </label>
+                  </div>
 
-          {/* Weekly Schedule */}
-          <motion.div
-            variants={itemVariants}
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6"
-          >
-            <div className="flex items-center gap-2 mb-6">
-              <Calendar className="w-5 h-5 text-gray-700" />
-              <h2 className="text-xl font-semibold text-gray-900">
-                Weekly Schedule
-              </h2>
-            </div>
-
-            <div className="space-y-3">
-              {Object.entries(schedule)
-                .filter(([day]) =>
-                  [
-                    "Monday",
-                    "Tuesday",
-                    "Wednesday",
-                    "Thursday",
-                    "Friday",
-                    "Saturday",
-                    "Sunday",
-                  ].includes(day)
-                )
-                .map(([day, daySchedule]) => (
-                  <motion.div
-                    key={day}
-                    variants={itemVariants}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 border border-gray-200 rounded-md"
-                  >
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 flex-1">
-                      <span className="font-medium text-gray-900 w-full sm:w-28">
-                        {day}
-                      </span>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={daySchedule.available}
-                          onChange={(e) =>
-                            handleScheduleChange(
-                              day,
-                              "available",
-                              e.target.checked
-                            )
-                          }
-                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-blue-600 font-medium">
-                          Available
-                        </span>
-                      </label>
+                  {daySchedule.available ? (
+                    <div className="flex items-center gap-2 text-sm">
+                      <input
+                        type="time"
+                        aria-label={`${day} start time`}
+                        value={daySchedule.startTime}
+                        onChange={(e) =>
+                          handleScheduleChange(day, "startTime", e.target.value)
+                        }
+                        className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      <span className="text-gray-500">to</span>
+                      <input
+                        type="time"
+                        aria-label={`${day} end time`}
+                        value={daySchedule.endTime}
+                        onChange={(e) =>
+                          handleScheduleChange(day, "endTime", e.target.value)
+                        }
+                        className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
                     </div>
-
-                    {daySchedule.available && (
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 text-sm sm:gap-4 mt-2 sm:mt-0">
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4 text-gray-500" />
-                          <input
-                            type="time"
-                            value={daySchedule.startTime}
-                            onChange={(e) =>
-                              handleScheduleChange(
-                                day,
-                                "startTime",
-                                e.target.value
-                              )
-                            }
-                            className="border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          />
-                        </div>
-                        <span className="text-gray-500">to</span>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4 text-gray-500" />
-                          <input
-                            type="time"
-                            value={daySchedule.endTime}
-                            onChange={(e) =>
-                              handleScheduleChange(
-                                day,
-                                "endTime",
-                                e.target.value
-                              )
-                            }
-                            className="border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                ))}
-            </div>
-
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleUpdateSchedule}
-              className="w-full mt-6 bg-green-600 text-white py-3 px-4 rounded-md font-medium hover:bg-green-700 transition-colors duration-200 text-sm sm:text-base"
-            >
-              Update Schedule
-            </motion.button>
-          </motion.div>
-        </div>
+                  ) : (
+                    <span className="text-sm text-gray-500">Unavailable</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+        </Panel>
 
         {/* Doctor Verification */}
-        <motion.div
-          variants={itemVariants}
-          className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 sm:p-8 mt-8 max-w-lg mx-auto"
-        >
-          <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
-            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-            Doctor Verification
-          </h3>
-
+        <Panel title="Doctor verification" className="xl:col-span-3 h-fit">
           {["not_submitted", "rejected", ""].includes(
             profile.verificationStatus
           ) ? (
-            <form onSubmit={handleVerificationUpload} className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-gray-800 text-sm font-medium block">
-                  License Number
+            <form onSubmit={handleVerificationUpload} className="space-y-4">
+              <div>
+                <label htmlFor="license-number" className={labelCls}>
+                  License number
                 </label>
                 <input
+                  id="license-number"
                   type="text"
                   placeholder="Enter your medical license number"
                   value={license}
                   onChange={(e) => setLicense(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm sm:text-base bg-white"
+                  className={inputCls}
                   required
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-gray-800 text-sm font-medium block">
-                  Upload License Document
+              <div>
+                <label htmlFor="license-file" className={labelCls}>
+                  Upload license document
                 </label>
-                <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 hover:border-blue-400 hover:bg-blue-50 transition-all duration-200 bg-gray-50">
+                <div className="border-2 border-dashed border-gray-200 rounded-lg p-3 bg-gray-50">
                   <input
+                    id="license-file"
                     type="file"
                     accept="image/*,.pdf"
-                    className="w-full text-sm sm:text-base file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    className="w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                     onChange={(e) => setFile(e.target.files[0])}
                     required
                   />
@@ -503,7 +468,7 @@ export default function ProfileSchedule() {
 
               <button
                 type="submit"
-                className="w-full flex justify-center items-center gap-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-3.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 disabled:opacity-50 font-semibold text-sm sm:text-base shadow-sm hover:shadow-md"
+                className={`${primaryBtn} w-full gap-2 disabled:opacity-60`}
                 disabled={isUploading}
               >
                 {isUploading ? (
@@ -512,18 +477,18 @@ export default function ProfileSchedule() {
                     Uploading...
                   </>
                 ) : (
-                  "Submit for Verification"
+                  "Submit for verification"
                 )}
               </button>
             </form>
           ) : (
             <div className="space-y-3">
               {profile.verificationStatus === "pending" && (
-                <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                   <span className="w-2.5 h-2.5 mt-1.5 rounded-full bg-amber-500 flex-shrink-0" aria-hidden="true"></span>
                   <div>
-                    <p className="text-amber-800 font-medium">
-                      Verification Under Review
+                    <p className="text-amber-800 text-sm font-medium">
+                      Verification under review
                     </p>
                     <p className="text-amber-700 text-sm mt-1">
                       Your license document has been submitted and is currently
@@ -534,13 +499,13 @@ export default function ProfileSchedule() {
                 </div>
               )}
               {profile.verificationStatus === "approved" && (
-                <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center flex-shrink-0">
                     <Check size={14} className="text-white" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-green-800 font-semibold">
-                      Verification Successful
+                    <p className="text-green-800 text-sm font-semibold">
+                      Verification successful
                     </p>
                     <p className="text-green-700 text-sm">
                       Your medical license has been verified.
@@ -550,8 +515,8 @@ export default function ProfileSchedule() {
               )}
             </div>
           )}
-        </motion.div>
-      </motion.div>
-    </div>
+        </Panel>
+      </div>
+    </>
   );
 }

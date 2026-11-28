@@ -11,10 +11,17 @@ import {
   Phone,
   User,
   Truck,
+  Search,
+  RefreshCw,
+  X,
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import {
+  PageHeader, Panel, StatCard, StatusBadge, EmptyState, LoadingState, SegmentedTabs,
+  primaryBtn, secondaryBtn, rowBtn, inputCls,
+} from "../../components/MedicalStore/StoreUI";
 
 const filterTabs = [
   "All Transfers",
@@ -27,6 +34,8 @@ const filterTabs = [
 
 export default function TransferManagement() {
   const [activeFilter, setActiveFilter] = useState("All Transfers");
+  const [query, setQuery] = useState("");
+  const [detail, setDetail] = useState(null);
   const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [storeData, setStoreData] = useState(null);
@@ -226,21 +235,6 @@ const fetchTransfers = async (storeId) => {
     },
   ];
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "pending":
-        return "text-yellow-600 bg-yellow-50 border-yellow-200";
-      case "in-transit":
-        return "text-blue-600 bg-blue-50 border-blue-200";
-      case "completed":
-        return "text-green-600 bg-green-50 border-green-200";
-      case "rejected":
-        return "text-red-600 bg-red-50 border-red-200";
-      default:
-        return "text-gray-600 bg-gray-50 border-gray-200";
-    }
-  };
-
   const handleApprove = async (transferId) => {
     try {
       console.log("✅ Approving transfer:", transferId);
@@ -373,336 +367,231 @@ const fetchTransfers = async (storeId) => {
     }
   };
 
+  const statusToneOf = (status) =>
+    ({ pending: "amber", "in-transit": "blue", completed: "green", rejected: "red" }[status] || "gray");
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
+  const q = query.trim().toLowerCase();
+  const visibleTransfers = filteredTransfers.filter(
+    (t) =>
+      !q ||
+      [t.medicine, t.from, t.to, t.farmerDetails?.name]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+  );
+
+  const tabs = filterTabs.map((label) => ({ key: label, label }));
+
+  const renderActions = (transfer) => (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      {transfer.status === "pending" && transfer.type === "incoming" && (
+        <>
+          <button type="button" onClick={() => handleApprove(transfer.id)} className={`${rowBtn} text-green-700 border-green-200 hover:bg-green-50`}>
+            <CheckCircle size={14} aria-hidden="true" />
+            Accept
+          </button>
+          <button type="button" onClick={() => handleReject(transfer.id)} className={`${rowBtn} text-red-700 border-red-200 hover:bg-red-50`}>
+            Reject
+          </button>
+        </>
+      )}
+      {transfer.status === "in-transit" && transfer.type === "incoming" && (
+        <button type="button" onClick={() => handleComplete(transfer.id)} className={`${rowBtn} text-green-700 border-green-200 hover:bg-green-50`}>
+          <CheckCircle size={14} aria-hidden="true" />
+          Mark complete
+        </button>
+      )}
+      <button type="button" onClick={() => setDetail(transfer)} className={rowBtn}>
+        Details
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-          <h1
-            className="text-2xl font-semibold text-gray-900 mb-4 sm:mb-0"
-          >
-            Transfer Management
-          </h1>
+    <>
+      <PageHeader
+        title="Transfers"
+        description="Medicine transfer requests between stores, with their status."
+        actions={
+          <button type="button" onClick={() => storeData && fetchTransfers(storeData._id)} disabled={loading || !storeData} className={secondaryBtn}>
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+            Refresh
+          </button>
+        }
+      />
 
-          {/* Filter Tabs */}
-          <div
-            className="flex gap-1 bg-white rounded-lg p-1 shadow-sm border flex-wrap"
-          >
-            {filterTabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveFilter(tab)}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                  activeFilter === tab
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
+      <section aria-label="Transfer summary" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-4">
+        <StatCard icon={Truck} tone="blue" label="Total transfers" value={transfers.length} />
+        <StatCard icon={ArrowLeft} tone="green" label="Incoming" value={incomingCount} />
+        <StatCard icon={ArrowRight} tone="blue" label="Outgoing" value={outgoingCount} />
+        <StatCard icon={Clock} tone="amber" label="Pending" value={pendingCount} />
+        <StatCard icon={CheckCircle} tone="green" label="Completed" value={completedCount} hint={`${inTransitCount} in transit`} />
+      </section>
+
+      <Panel padded={false}>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between px-4 py-3 border-b border-gray-200">
+          <SegmentedTabs tabs={tabs} value={activeFilter} onChange={setActiveFilter} label="Transfer filter" />
+          <div className="relative lg:w-72">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search medicine, store, farmer"
+              aria-label="Search transfers"
+              className={`${inputCls} pl-9`}
+            />
           </div>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-          <div
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Total Transfers</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {transfers.length}
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <Truck className="text-blue-600" size={20} />
-              </div>
-            </div>
+        {loading ? (
+          <div className="p-4"><LoadingState label="Loading transfers" /></div>
+        ) : visibleTransfers.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={Truck}
+              title="No transfers found"
+              description={
+                activeFilter !== "All Transfers" || q
+                  ? "Try changing your filters to see more transfers."
+                  : "No transfer requests available at the moment."
+              }
+            />
           </div>
-
-          <div
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Incoming</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {incomingCount}
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                <ArrowLeft className="text-green-600" size={20} />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Outgoing</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {outgoingCount}
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <ArrowRight className="text-blue-600" size={20} />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Pending</p>
-                <p className="text-2xl font-bold text-yellow-600">
-                  {pendingCount}
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
-                <Clock className="text-yellow-600" size={20} />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Completed</p>
-                <p className="text-2xl font-bold text-green-600">
-                  {completedCount}
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                <CheckCircle className="text-green-600" size={20} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Transfer Requests */}
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">
-            Transfer Requests ({filteredTransfers.length})
-          </h2>
-        </div>
-
-        {/* Loading State */}
-        {loading && (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            <span className="ml-3 text-gray-600">Loading transfers...</span>
-          </div>
-        )}
-
-        {/* Transfers List */}
-        {!loading && (
-          <div className="space-y-4">
-            {filteredTransfers.map((transfer, index) => (
-              <div
-                key={transfer.id}
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                  <div className="flex items-start gap-4 flex-1">
-                    {/* Direction Arrow */}
-                    <div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                        transfer.type === "incoming"
-                          ? "bg-green-100"
-                          : "bg-blue-100"
-                      }`}
-                    >
-                      {transfer.type === "incoming" ? (
-                        <ArrowLeft className="text-green-600" size={24} />
-                      ) : (
-                        <ArrowRight className="text-blue-600" size={24} />
-                      )}
-                    </div>
-
-                    {/* Transfer Details */}
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3 flex-wrap">
-                        <h3 className="font-medium text-gray-900">
-                          {transfer.type === "incoming"
-                            ? `From ${transfer.from}`
-                            : `To ${transfer.to}`}
-                        </h3>
-                        <span
-                          className={`px-3 py-1 text-sm font-medium rounded-full border ${getStatusColor(
-                            transfer.status
-                          )}`}
-                        >
-                          {transfer.status.charAt(0).toUpperCase() +
-                            transfer.status.slice(1)}
-                        </span>
-                        <span
-                          className={`px-2 py-1 text-xs rounded-full ${
-                            transfer.orderType === "community"
-                              ? "bg-purple-100 text-purple-800"
-                              : "bg-blue-100 text-blue-800"
-                          }`}
-                        >
-                          {transfer.orderType === "community"
-                            ? "Community"
-                            : "Regular"}
-                        </span>
-                      </div>
-
-                      {/* Medicine and Quantity */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-3">
+        ) : (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <caption className="sr-only">Transfer requests</caption>
+                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th scope="col" className="py-2 px-4 font-medium">Direction</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Medicine</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Qty</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Requested</th>
+                    <th scope="col" className="py-2 px-4 font-medium">Status</th>
+                    <th scope="col" className="py-2 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {visibleTransfers.map((transfer) => (
+                    <tr key={transfer.id} className="hover:bg-gray-50 transition-colors duration-150">
+                      <td className="py-2 px-4">
                         <div className="flex items-center gap-2">
-                          <Package size={16} className="text-gray-400" />
-                          <span className="text-sm text-gray-600">
-                            <strong>Medicine:</strong> {transfer.medicine}
+                          {transfer.type === "incoming" ? (
+                            <ArrowLeft size={14} className="text-green-600 shrink-0" aria-label="Incoming" />
+                          ) : (
+                            <ArrowRight size={14} className="text-blue-600 shrink-0" aria-label="Outgoing" />
+                          )}
+                          <span className="font-medium text-gray-900">
+                            {transfer.type === "incoming" ? `From ${transfer.from}` : `To ${transfer.to}`}
                           </span>
                         </div>
-                        <div className="text-sm text-gray-600">
-                          <strong>Quantity:</strong> {transfer.quantity}
-                        </div>
-                        <div className="text-sm text-gray-600">
-                          <strong>Request Date:</strong> {transfer.requestDate}
-                        </div>
-                        {transfer.estimatedDelivery && (
-                          <div className="text-sm text-gray-600">
-                            <strong>Est. Delivery:</strong>{" "}
-                            {transfer.estimatedDelivery}
-                          </div>
-                        )}
-                      </div>
+                      </td>
+                      <td className="py-2 px-4">
+                        <span className="text-gray-900">{transfer.medicine}</span>{" "}
+                        <StatusBadge tone={transfer.orderType === "community" ? "blue" : "gray"}>
+                          {transfer.orderType === "community" ? "Community" : "Regular"}
+                        </StatusBadge>
+                      </td>
+                      <td className="py-2 px-4 text-gray-600 tabular-nums">{transfer.quantity}</td>
+                      <td className="py-2 px-4 text-gray-600">{transfer.requestDate}</td>
+                      <td className="py-2 px-4">
+                        <StatusBadge tone={statusToneOf(transfer.status)}>{cap(transfer.status)}</StatusBadge>
+                      </td>
+                      <td className="py-2 px-4">{renderActions(transfer)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                      {/* Farmer Details */}
-                      {transfer.farmerDetails && (
-                        <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                          <div className="flex items-center gap-2 mb-2">
-                            <User size={16} className="text-gray-600" />
-                            <span className="text-sm font-medium text-gray-700">
-                              Farmer Details
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-gray-600">
-                            <div>
-                              <strong>Name:</strong>{" "}
-                              {transfer.farmerDetails.name || "Not specified"}
-                            </div>
-                            <div>
-                              <strong>Contact:</strong>{" "}
-                              {transfer.farmerContact || "Not available"}
-                            </div>
-                            {transfer.farmerDetails.address && (
-                              <div className="md:col-span-2 flex items-start gap-2">
-                                <MapPin
-                                  size={16}
-                                  className="text-gray-400 mt-0.5"
-                                />
-                                <span>{transfer.farmerDetails.address}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Transfer Reason */}
-                      {transfer.transferReason && (
-                        <div className="bg-blue-50 rounded-lg p-3">
-                          <p className="text-sm text-blue-700">
-                            <strong>Transfer Reason:</strong>{" "}
-                            {transfer.transferReason}
-                          </p>
-                        </div>
-                      )}
+            <ul className="md:hidden divide-y divide-gray-100">
+              {visibleTransfers.map((transfer) => (
+                <li key={transfer.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900 truncate">
+                        {transfer.type === "incoming" ? `From ${transfer.from}` : `To ${transfer.to}`}
+                      </p>
+                      <p className="text-sm text-gray-600">{transfer.medicine} - {transfer.quantity}</p>
+                      <p className="text-xs text-gray-500">{transfer.requestDate}</p>
                     </div>
+                    <StatusBadge tone={statusToneOf(transfer.status)}>{cap(transfer.status)}</StatusBadge>
                   </div>
+                  <div className="mt-3"><div className="[&>div]:justify-start">{renderActions(transfer)}</div></div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Panel>
 
-                  {/* Actions */}
-                  <div className="flex flex-col gap-2 lg:items-end">
-                    {transfer.status === "pending" &&
-                    transfer.type === "incoming" ? (
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleApprove(transfer.id)}
-                          className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors"
-                        >
-                          <CheckCircle size={16} />
-                          Accept
-                        </button>
-                        <button
-                          onClick={() => handleReject(transfer.id)}
-                          className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    ) : transfer.status === "in-transit" &&
-                      transfer.type === "incoming" ? (
-                      <button
-                        onClick={() => handleComplete(transfer.id)}
-                        className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-700 transition-colors"
-                      >
-                        <CheckCircle size={16} />
-                        Mark Complete
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        {transfer.status === "completed" ? (
-                          <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                            <CheckCircle className="text-green-600" size={20} />
-                          </div>
-                        ) : transfer.status === "in-transit" ? (
-                          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                            <Package className="text-blue-600" size={20} />
-                          </div>
-                        ) : (
-                          <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
-                            <Clock className="text-yellow-600" size={20} />
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Contact Farmer Button */}
-                    {transfer.farmerContact && (
-                      <button
-                        onClick={() =>
-                          handleContactFarmer(
-                            transfer.farmerContact,
-                            transfer.farmerDetails?.name
-                          )
-                        }
-                        className="flex items-center gap-2 border border-blue-600 text-blue-600 px-4 py-2 rounded-lg text-sm hover:bg-blue-50 transition-colors"
-                      >
-                        <Phone size={16} />
-                        Contact Farmer
-                      </button>
-                    )}
-                  </div>
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-4" role="dialog" aria-modal="true" aria-label="Transfer details">
+          <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-xl sm:rounded-xl shadow-xl">
+            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-gray-200">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-gray-900">
+                  {detail.type === "incoming" ? `From ${detail.from}` : `To ${detail.to}`}
+                </h2>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <StatusBadge tone={statusToneOf(detail.status)}>{cap(detail.status)}</StatusBadge>
+                  <StatusBadge tone={detail.orderType === "community" ? "blue" : "gray"}>
+                    {detail.orderType === "community" ? "Community" : "Regular"}
+                  </StatusBadge>
                 </div>
               </div>
-            ))}
+              <button type="button" onClick={() => setDetail(null)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="px-5 py-4 space-y-4 text-sm text-gray-600">
+              <dl className="grid grid-cols-2 gap-3">
+                <div><dt className="text-xs text-gray-500">Medicine</dt><dd className="text-gray-900">{detail.medicine}</dd></div>
+                <div><dt className="text-xs text-gray-500">Quantity</dt><dd className="text-gray-900">{detail.quantity}</dd></div>
+                <div><dt className="text-xs text-gray-500">Request date</dt><dd className="text-gray-900">{detail.requestDate}</dd></div>
+                {detail.estimatedDelivery && (
+                  <div><dt className="text-xs text-gray-500">Est. delivery</dt><dd className="text-gray-900">{detail.estimatedDelivery}</dd></div>
+                )}
+              </dl>
+              {detail.farmerDetails && (
+                <div className="rounded-lg bg-gray-50 p-3 space-y-1">
+                  <p className="flex items-center gap-2 font-medium text-gray-700">
+                    <User size={16} aria-hidden="true" /> Farmer details
+                  </p>
+                  <p><strong>Name:</strong> {detail.farmerDetails.name || "Not specified"}</p>
+                  <p><strong>Contact:</strong> {detail.farmerContact || "Not available"}</p>
+                  {detail.farmerDetails.address && (
+                    <p className="flex items-start gap-2">
+                      <MapPin size={16} className="text-gray-400 mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>{detail.farmerDetails.address}</span>
+                    </p>
+                  )}
+                </div>
+              )}
+              {detail.transferReason && (
+                <div className="rounded-lg bg-blue-50 p-3 text-blue-700">
+                  <strong>Transfer reason:</strong> {detail.transferReason}
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-200">
+              {detail.farmerContact && (
+                <button
+                  type="button"
+                  onClick={() => handleContactFarmer(detail.farmerContact, detail.farmerDetails?.name)}
+                  className={secondaryBtn}
+                >
+                  <Phone size={16} aria-hidden="true" />
+                  Contact farmer
+                </button>
+              )}
+              <button type="button" onClick={() => setDetail(null)} className={primaryBtn}>Close</button>
+            </div>
           </div>
-        )}
-
-        {!loading && filteredTransfers.length === 0 && (
-          <div
-            className="text-center py-12 text-gray-500"
-          >
-            <Truck size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-lg font-medium mb-2">No transfers found</p>
-            <p className="text-gray-600">
-              {activeFilter !== "All Transfers"
-                ? "Try changing your filters to see more transfers"
-                : "No transfer requests available at the moment"}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 }

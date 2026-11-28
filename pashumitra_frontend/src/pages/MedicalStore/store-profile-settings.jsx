@@ -3,10 +3,13 @@
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { motion } from "framer-motion";
-import { Clock, Store, Calendar, Check } from "lucide-react";
+import { Clock, Check, RefreshCw, Loader2, AlertTriangle } from "lucide-react";
 import resources from "../../resource";
 import { API_BASE_URL } from "../../config/api";
+import {
+  PageHeader, Panel, StatusBadge, LoadingState,
+  primaryBtn, secondaryBtn, inputCls,
+} from "../../components/MedicalStore/StoreUI";
 
 export default function StoreProfileSchedule() {
   const [profile, setProfile] = useState(null);
@@ -256,346 +259,263 @@ export default function StoreProfileSchedule() {
         verificationStatus: newStatus,
       }));
       toast.success("Status refreshed!");
-    } catch (error) {
+    } catch {
       toast.error("Failed to refresh status");
     }
   };
 
   if (loading || !profile || !schedule) {
-    return <div className="p-10 text-center">Loading store profile...</div>;
+    return (
+      <>
+        <PageHeader title="Profile and schedule" description="Manage your store information and business hours." />
+        <Panel>
+          <LoadingState label="Loading store profile" />
+        </Panel>
+      </>
+    );
   }
 
-  const containerVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, staggerChildren: 0.1 },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 },
-  };
+  const labelCls = "block text-sm font-medium text-gray-700 mb-1";
+  const readOnlyCls = "bg-gray-100 text-gray-600 cursor-not-allowed";
+  const verifyTone = { approved: "green", pending: "amber", rejected: "red" }[profile.verificationStatus] || "gray";
+  const verifyLabel =
+    { approved: "Verified", pending: "In review", rejected: "Rejected" }[profile.verificationStatus] || "Not submitted";
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 sm:px-6 py-6">
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={containerVariants}
-        className="max-w-7xl mx-auto"
-      >
-        {/* Header */}
-        <motion.div
-          variants={itemVariants}
-          className="mb-8 text-center sm:text-left"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-semibold text-gray-900 mb-2">
-                Store Profile & Schedule
-              </h1>
-              <p className="text-gray-600">
-                Manage your store information and business hours
-              </p>
-            </div>
-            {/* Optional: Manual refresh button */}
-            <button
-              onClick={handleManualRefresh}
-              className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition-colors"
-            >
-              Refresh Status
+    <>
+      <PageHeader
+        title="Profile and schedule"
+        description="Manage your store information, license verification and business hours."
+        actions={
+          <>
+            <StatusBadge tone={verifyTone}>{verifyLabel}</StatusBadge>
+            <button type="button" onClick={handleManualRefresh} className={secondaryBtn}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Refresh status
             </button>
-          </div>
-          {/* Polling indicator */}
-          {isPolling && (
-            <div className="mt-2 flex items-center gap-2 text-sm text-blue-600">
-              <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
-              Auto-checking verification status...
-            </div>
-          )}
-        </motion.div>
+          </>
+        }
+      />
 
-        {/* License Upload Section */}
-        <motion.div
-          variants={itemVariants}
-          className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 sm:p-8 mb-8"
+      {isPolling && (
+        <div role="status" className="mb-4 flex items-center gap-2 text-sm text-blue-700">
+          <span className="w-2 h-2 bg-blue-600 rounded-full animate-pulse" aria-hidden="true"></span>
+          Auto-checking verification status...
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        {/* Store info */}
+        <Panel
+          className="xl:col-span-1"
+          title="Store information"
+          actions={
+            profile.verificationStatus === "approved" ? (
+              <span className="flex items-center gap-1">
+                <img src={resources.customVerificationMark.src} alt="" className="w-6 h-6" />
+                <span className="text-sm font-medium text-green-700">Verified</span>
+              </span>
+            ) : null
+          }
         >
-          <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
-            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-            Store License Upload
-          </h3>
+          <div className="space-y-3">
+            {["storeName", "ownerName", "email", "phone"].map((field) => (
+              <div key={field}>
+                <label htmlFor={`store-${field}`} className={`${labelCls} capitalize`}>
+                  {field.replace(/([A-Z])/g, " $1")}
+                </label>
+                <input
+                  id={`store-${field}`}
+                  type="text"
+                  value={profile[field]}
+                  onChange={(e) => handleProfileChange(field, e.target.value)}
+                  readOnly={["email", "phone"].includes(field)}
+                  className={`${inputCls} ${["email", "phone"].includes(field) ? readOnlyCls : ""}`}
+                />
+              </div>
+            ))}
 
-          {profile.verificationStatus === "approved" ? (
-            <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
-                <Check size={12} className="text-white" aria-hidden="true" />
+            <div>
+              <label htmlFor="store-address" className={labelCls}>Address</label>
+              <textarea
+                id="store-address"
+                rows={3}
+                value={profile.address}
+                onChange={(e) => handleProfileChange("address", e.target.value)}
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              ></textarea>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="store-city" className={labelCls}>City</label>
+                <input
+                  id="store-city"
+                  type="text"
+                  value={profile.city}
+                  onChange={(e) => handleProfileChange("city", e.target.value)}
+                  className={inputCls}
+                />
               </div>
               <div>
-                <p className="text-green-800 font-semibold">
-                  Verification Successful
-                </p>
-                <p className="text-green-700 text-sm">
-                  Your store license has been verified by the admin.
-                </p>
+                <label htmlFor="store-state" className={labelCls}>State</label>
+                <input
+                  id="store-state"
+                  type="text"
+                  value={profile.state}
+                  onChange={(e) => handleProfileChange("state", e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <button type="button" onClick={handleUpdateProfile} className={primaryBtn}>
+              Update store info
+            </button>
+          </div>
+        </Panel>
+
+        {/* Weekly schedule */}
+        <Panel
+          className="xl:col-span-1"
+          title="Weekly schedule"
+          description="Days and hours your store is open"
+          padded={false}
+        >
+          <ul className="divide-y divide-gray-100">
+            {Object.entries(schedule)
+              .filter(([day]) => !["_id", "userId", "__v"].includes(day) && days.includes(day))
+              .map(([day, data]) => (
+                <li
+                  key={day}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-2.5"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-medium text-sm text-gray-900 w-24">{day}</span>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={data.available}
+                        onChange={(e) => handleScheduleChange(day, "available", e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="text-sm text-gray-700">Open</span>
+                    </label>
+                  </div>
+
+                  {data.available ? (
+                    <div className="flex items-center gap-2 text-sm">
+                      <input
+                        type="time"
+                        aria-label={`${day} opening time`}
+                        value={data.startTime}
+                        onChange={(e) => handleScheduleChange(day, "startTime", e.target.value)}
+                        className="h-8 rounded-md border border-gray-300 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-gray-500">to</span>
+                      <input
+                        type="time"
+                        aria-label={`${day} closing time`}
+                        value={data.endTime}
+                        onChange={(e) => handleScheduleChange(day, "endTime", e.target.value)}
+                        className="h-8 rounded-md border border-gray-300 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  ) : (
+                    <span className="text-sm text-gray-500">Closed</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+          <div className="px-4 sm:px-5 py-3 border-t border-gray-200 flex justify-end">
+            <button type="button" onClick={handleUpdateSchedule} className={primaryBtn}>
+              Update business hours
+            </button>
+          </div>
+        </Panel>
+
+        {/* License verification */}
+        <Panel
+          className="xl:col-span-1 self-start"
+          title="Store license"
+          actions={<StatusBadge tone={verifyTone}>{verifyLabel}</StatusBadge>}
+        >
+          {profile.verificationStatus === "approved" ? (
+            <div className="flex items-start gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <Check size={16} className="text-green-700 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-green-800 font-medium text-sm">Verification successful</p>
+                <p className="text-green-700 text-sm">Your store license has been verified by the admin.</p>
               </div>
             </div>
           ) : profile.verificationStatus === "pending" ? (
-            <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-              <div className="text-amber-600 mt-1">⏳</div>
+            <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <Clock size={16} className="text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-amber-800 font-medium">
-                  Verification In Process
-                </p>
+                <p className="text-amber-800 font-medium text-sm">Verification in process</p>
                 <p className="text-amber-700 text-sm mt-1">
-                  Your store license has been submitted. Please wait for admin
-                  approval. {isPolling && "(Auto-checking for updates...)"}
+                  Your store license has been submitted. Please wait for admin approval.{" "}
+                  {isPolling && "(Auto-checking for updates...)"}
                 </p>
               </div>
             </div>
           ) : profile.verificationStatus === "rejected" ? (
-            <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <div className="text-red-600 mt-1" aria-hidden="true">!</div>
+            <div className="flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <AlertTriangle size={16} className="text-red-700 mt-0.5 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-red-800 font-medium">
-                  Verification Rejected
-                </p>
+                <p className="text-red-800 font-medium text-sm">Verification rejected</p>
                 <p className="text-red-700 text-sm mt-1">
                   Your store license was rejected. Please upload correct documents and try again.
                 </p>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleLicenseUpload} className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-gray-800 text-sm font-medium block">
-                  License Number
-                </label>
+            <form onSubmit={handleLicenseUpload} className="space-y-3">
+              <div>
+                <label htmlFor="store-license" className={labelCls}>License number</label>
                 <input
+                  id="store-license"
                   type="text"
                   placeholder="Enter your store license number"
                   value={license}
                   onChange={(e) => setLicense(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm bg-white"
+                  className={inputCls}
                   required
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-gray-800 text-sm font-medium block">
-                  Upload License Document
-                </label>
-                <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 hover:border-blue-400 hover:bg-blue-50 transition-all duration-200 bg-gray-50">
+              <div>
+                <label htmlFor="store-license-file" className={labelCls}>License document</label>
+                <div className="border border-dashed border-gray-300 rounded-lg p-3 bg-gray-50">
                   <input
+                    id="store-license-file"
                     type="file"
                     accept="image/*,.pdf"
-                    className="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    className="w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                     onChange={(e) => setFile(e.target.files[0])}
                     required
                   />
-                  <p className="text-gray-500 text-xs mt-2">
-                    Supported formats: JPG, PNG, PDF (Max 5MB)
-                  </p>
+                  <p className="text-gray-500 text-xs mt-2">Supported formats: JPG, PNG, PDF (Max 5MB)</p>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={isUploading}
-                className="w-full flex justify-center items-center gap-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-3.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 disabled:opacity-50 font-semibold text-sm sm:text-base shadow-sm hover:shadow-md"
-              >
+              <button type="submit" disabled={isUploading} className={`${primaryBtn} w-full`}>
                 {isUploading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                     Uploading...
                   </>
                 ) : (
-                  "Upload for Verification"
+                  "Upload for verification"
                 )}
               </button>
             </form>
           )}
-        </motion.div>
-
-        {/* Store Info + Schedule Sections */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8">
-          {/* Store Info */}
-          <motion.div
-            variants={itemVariants}
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6"
-          >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-              <h2 className="text-xl font-semibold flex items-center gap-2">
-                <Store className="text-gray-700" />
-                Store Information
-              </h2>
-              {profile.verificationStatus === "approved" && (
-                <div className="flex items-center gap-1 mt-2 sm:mt-0">
-                  <img
-                    src={resources.customVerificationMark.src}
-                    alt="Verified"
-                    className="w-8 h-8"
-                  />
-                  <span className="text-green-600 font-medium">Verified</span>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-4">
-              {["storeName", "ownerName", "email", "phone"].map((field) => (
-                <div key={field}>
-                  <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2 capitalize">
-                    {field.replace(/([A-Z])/g, " $1")}
-                  </label>
-                  <input
-                    type="text"
-                    value={profile[field]}
-                    onChange={(e) => handleProfileChange(field, e.target.value)}
-                    readOnly={["email", "phone"].includes(field)}
-                    className={`w-full px-3 py-2 border rounded-md text-sm sm:text-base ${
-                      ["email", "phone"].includes(field)
-                        ? "bg-gray-100 border-gray-200 text-gray-600 cursor-not-allowed"
-                        : "border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    }`}
-                  />
-                </div>
-              ))}
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
-                  Address
-                </label>
-                <textarea
-                  rows={3}
-                  value={profile.address}
-                  onChange={(e) => handleProfileChange("address", e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
-                ></textarea>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
-                    City
-                  </label>
-                  <input
-                    type="text"
-                    value={profile.city}
-                    onChange={(e) => handleProfileChange("city", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
-                    State
-                  </label>
-                  <input
-                    type="text"
-                    value={profile.state}
-                    onChange={(e) => handleProfileChange("state", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleUpdateProfile}
-              className="w-full mt-6 bg-blue-600 text-white py-3 px-4 rounded-md font-medium hover:bg-blue-700 transition-colors duration-200 text-sm sm:text-base"
-            >
-              Update Store Info
-            </motion.button>
-          </motion.div>
-
-          {/* Weekly Schedule */}
-          <motion.div
-            variants={itemVariants}
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6"
-          >
-            <div className="flex items-center gap-2 mb-6">
-              <Calendar className="w-5 h-5 text-gray-700" />
-              <h2 className="text-xl font-semibold text-gray-900">Weekly Schedule</h2>
-            </div>
-
-            <div className="space-y-3">
-              {Object.entries(schedule)
-                .filter(
-                  ([day]) =>
-                    !["_id", "userId", "__v"].includes(day) &&
-                    [
-                      "Monday",
-                      "Tuesday",
-                      "Wednesday",
-                      "Thursday",
-                      "Friday",
-                      "Saturday",
-                      "Sunday",
-                    ].includes(day)
-                )
-                .map(([day, data]) => (
-                  <motion.div
-                    key={day}
-                    variants={itemVariants}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 border border-gray-200 rounded-md"
-                  >
-                    <div className="flex items-center gap-3 flex-1">
-                      <span className="font-medium text-gray-900 w-24">{day}</span>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={data.available}
-                          onChange={(e) =>
-                            handleScheduleChange(day, "available", e.target.checked)
-                          }
-                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-blue-600 font-medium">Open</span>
-                      </label>
-                    </div>
-
-                    {data.available && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <input
-                          type="time"
-                          value={data.startTime}
-                          onChange={(e) =>
-                            handleScheduleChange(day, "startTime", e.target.value)
-                          }
-                          className="border border-gray-300 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500"
-                        />
-                        <span className="text-gray-500">to</span>
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <input
-                          type="time"
-                          value={data.endTime}
-                          onChange={(e) =>
-                            handleScheduleChange(day, "endTime", e.target.value)
-                          }
-                          className="border border-gray-300 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                    )}
-                  </motion.div>
-                ))}
-            </div>
-
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleUpdateSchedule}
-              className="w-full mt-6 bg-green-600 text-white py-3 px-4 rounded-md font-medium hover:bg-green-700 transition-colors duration-200 text-sm sm:text-base"
-            >
-              Update Business Hours
-            </motion.button>
-          </motion.div>
-        </div>
-      </motion.div>
-    </div>
+        </Panel>
+      </div>
+    </>
   );
 }

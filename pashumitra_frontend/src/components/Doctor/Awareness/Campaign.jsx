@@ -5,6 +5,7 @@ import { Target, Calendar, Users, ArrowRight, Plus } from "lucide-react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import { API_BASE_URL } from "../../../config/api";
+import { Panel, EmptyState } from "../../Dashboard";
 
 const CampaignsTab = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -194,28 +195,26 @@ const CampaignsTab = () => {
   };
 
   return (
-    <div
-      className="space-y-6"
-    >
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-gray-900 flex items-center">
-          <Target className="w-6 h-6 text-blue-600 mr-2" /> Ongoing Campaigns
-        </h2>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-gray-900">Ongoing campaigns</h2>
+          <p className="text-sm text-gray-600">{campaigns.length} active</p>
+        </div>
         <button
+          type="button"
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg shadow-sm"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
-          <Plus className="w-4 h-4 mr-2" /> Create Campaign
+          <Plus className="w-4 h-4" aria-hidden="true" /> {showForm ? "Close form" : "Create campaign"}
         </button>
       </div>
 
       {/* Create Campaign Form */}
       <>
         {showForm && (
-          <div
-            className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Panel title="New campaign">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               <input
                 type="text"
                 placeholder="Campaign Title"
@@ -223,7 +222,7 @@ const CampaignsTab = () => {
                 onChange={(e) =>
                   setNewCampaign({ ...newCampaign, title: e.target.value })
                 }
-                className="border rounded-lg px-4 py-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
               <input
                 type="text"
@@ -235,7 +234,7 @@ const CampaignsTab = () => {
                     organizerOrg: e.target.value,
                   })
                 }
-                className="border rounded-lg px-4 py-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
 
               <input
@@ -245,7 +244,7 @@ const CampaignsTab = () => {
                 onChange={(e) =>
                   setNewCampaign({ ...newCampaign, location: e.target.value })
                 }
-                className="border rounded-lg px-4 py-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
               <input
                 type="text"
@@ -254,7 +253,7 @@ const CampaignsTab = () => {
                 onChange={(e) =>
                   setNewCampaign({ ...newCampaign, benefits: e.target.value })
                 }
-                className="border rounded-lg px-4 py-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
 
               {/* Dates with labels */}
@@ -271,7 +270,7 @@ const CampaignsTab = () => {
                       startDate: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2 w-full"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -284,7 +283,7 @@ const CampaignsTab = () => {
                   onChange={(e) =>
                     setNewCampaign({ ...newCampaign, endDate: e.target.value })
                   }
-                  className="border rounded-lg px-4 py-2 w-full"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
 
@@ -302,7 +301,7 @@ const CampaignsTab = () => {
                       startTime: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2 w-full"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -315,7 +314,7 @@ const CampaignsTab = () => {
                   onChange={(e) =>
                     setNewCampaign({ ...newCampaign, endTime: e.target.value })
                   }
-                  className="border rounded-lg px-4 py-2 w-full"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
 
@@ -326,7 +325,7 @@ const CampaignsTab = () => {
                 onChange={(e) =>
                   setNewCampaign({ ...newCampaign, contact: e.target.value })
                 }
-                className="border rounded-lg px-4 py-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
 
               {/* Campaign Type */}
@@ -342,7 +341,7 @@ const CampaignsTab = () => {
                       campaignType: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2 w-full"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="awareness">Awareness</option>
                   <option value="with_animals">With Animals</option>
@@ -355,7 +354,7 @@ const CampaignsTab = () => {
                   <label className="block text-sm text-gray-600 mb-2">
                     Select Animal Type
                   </label>
-                  <div className="flex gap-4 flex-wrap">
+                  <div className="flex gap-4 flex-wrap text-sm">
                     {["Cow", "Buffalo", "Goat", "Sheep"].map((animal) => (
                       <label
                         key={animal}
@@ -380,7 +379,7 @@ const CampaignsTab = () => {
                         animalType: e.target.value,
                       })
                     }
-                    className="border rounded-lg px-4 py-2 mt-2 w-full"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mt-2"
                   />
                 </div>
               )}
@@ -395,7 +394,7 @@ const CampaignsTab = () => {
                     maxParticipants: e.target.value,
                   })
                 }
-                className="border rounded-lg px-4 py-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
 
               <textarea
@@ -407,33 +406,40 @@ const CampaignsTab = () => {
                     description: e.target.value,
                   })
                 }
-                className="border rounded-lg px-4 py-2 md:col-span-2"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent md:col-span-2"
               />
             </div>
 
             <button
               onClick={handleCreateCampaign}
-              className="mt-4 px-6 py-2 bg-green-600 text-white rounded-lg"
+              className="mt-4 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
             >
               Save Campaign
             </button>
-          </div>
+          </Panel>
         )}
       </>
 
       {/* Campaign List */}
-      <div className="space-y-4">
+      {campaigns.length === 0 && (
+        <EmptyState
+          icon={Target}
+          title="No active campaigns"
+          description="Create a campaign to invite farmers to a vaccination drive or awareness camp."
+        />
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
         {campaigns.map((campaign) => (
           <div
             key={campaign._id}
-            className="p-4 rounded-lg border border-gray-100 shadow-sm hover:shadow-md bg-white transition-all"
+            className="p-4 rounded-xl border border-gray-200 shadow-sm bg-white"
           >
-            <h3 className="text-lg font-medium text-gray-900">
+            <h3 className="text-base font-semibold text-gray-900">
               {campaign.title}
             </h3>
             <p className="text-gray-600 text-sm mt-1">{campaign.description}</p>
 
-            <div className="flex flex-wrap gap-4 text-sm text-gray-500 mt-3">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500 mt-3">
               <span>
                 <Calendar className="w-4 h-4 inline mr-1" />{" "}
                 {new Date(campaign.startDate).toLocaleDateString()}{" "}
@@ -465,7 +471,8 @@ const CampaignsTab = () => {
             </div>
 
             <button
-              className="mt-4 flex items-center text-blue-600 hover:underline"
+              type="button"
+              className="mt-3 inline-flex items-center min-h-[36px] text-sm font-medium text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
               onClick={async () => {
                 setSelectedCampaign(campaign);
                 setLoadingRegs(true);
@@ -516,12 +523,15 @@ const CampaignsTab = () => {
       <>
         {selectedCampaign && (
           <div
-            className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
+            className="fixed inset-0 flex items-center justify-center bg-black/50 z-50 p-4"
           >
             <div
-              className="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl overflow-y-auto max-h-[90vh]"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Edit campaign"
+              className="bg-white rounded-xl shadow-lg p-5 w-full max-w-2xl overflow-y-auto max-h-[90vh]"
             >
-              <h3 className="text-lg font-semibold mb-4">Edit Campaign</h3>
+              <h3 className="text-base font-semibold text-gray-900 mb-4">Edit campaign</h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Title */}
@@ -534,7 +544,7 @@ const CampaignsTab = () => {
                       title: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Campaign Title"
                 />
 
@@ -548,7 +558,7 @@ const CampaignsTab = () => {
                       organizerOrg: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Organization"
                 />
 
@@ -562,7 +572,7 @@ const CampaignsTab = () => {
                       location: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Location"
                 />
 
@@ -576,7 +586,7 @@ const CampaignsTab = () => {
                       benefits: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Benefits"
                 />
 
@@ -590,7 +600,7 @@ const CampaignsTab = () => {
                       contact: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Contact"
                 />
 
@@ -608,7 +618,7 @@ const CampaignsTab = () => {
                         startDate: e.target.value,
                       })
                     }
-                    className="border rounded-lg px-4 py-2 w-full"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -624,7 +634,7 @@ const CampaignsTab = () => {
                         endDate: e.target.value,
                       })
                     }
-                    className="border rounded-lg px-4 py-2 w-full"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
 
@@ -642,7 +652,7 @@ const CampaignsTab = () => {
                         startTime: e.target.value,
                       })
                     }
-                    className="border rounded-lg px-4 py-2 w-full"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -658,7 +668,7 @@ const CampaignsTab = () => {
                         endTime: e.target.value,
                       })
                     }
-                    className="border rounded-lg px-4 py-2 w-full"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
 
@@ -675,7 +685,7 @@ const CampaignsTab = () => {
                         campaignType: e.target.value,
                       })
                     }
-                    className="border rounded-lg px-4 py-2 w-full"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="awareness">Awareness</option>
                     <option value="with_animals">With Animals</option>
@@ -688,7 +698,7 @@ const CampaignsTab = () => {
                     <label className="block text-sm text-gray-600 mb-2">
                       Animals
                     </label>
-                    <div className="flex gap-4 flex-wrap">
+                    <div className="flex gap-4 flex-wrap text-sm">
                       {["Cow", "Buffalo", "Goat", "Sheep"].map((animal) => (
                         <label
                           key={animal}
@@ -728,7 +738,7 @@ const CampaignsTab = () => {
                           animalType: e.target.value,
                         })
                       }
-                      className="border rounded-lg px-4 py-2 mt-2 w-full"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mt-2"
                     />
                   </div>
                 )}
@@ -743,7 +753,7 @@ const CampaignsTab = () => {
                       maxParticipants: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Max Participants"
                 />
 
@@ -756,7 +766,7 @@ const CampaignsTab = () => {
                       description: e.target.value,
                     })
                   }
-                  className="border rounded-lg px-4 py-2 md:col-span-2"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent md:col-span-2"
                   placeholder="Campaign Details"
                 />
               </div>
@@ -764,7 +774,7 @@ const CampaignsTab = () => {
               {/* Buttons */}
               <div className="flex justify-between mt-4">
                 <button
-                  className="px-4 py-2 bg-gray-500 text-white rounded-lg"
+                  className="px-4 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50"
                   onClick={() => setSelectedCampaign(null)}
                 >
                   Cancel
@@ -772,7 +782,7 @@ const CampaignsTab = () => {
                 <div className="flex gap-2">
                   {/* Save */}
                   <button
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg"
+                    className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
                     onClick={async () => {
                       try {
                         const res = await axios.put(
@@ -813,7 +823,7 @@ const CampaignsTab = () => {
                   </button>
                   {/* Delete */}
                   <button
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg"
+                    className="px-4 py-2 border border-red-200 bg-white text-red-700 text-sm font-medium rounded-lg hover:bg-red-50"
                     onClick={async () => {
                       try {
                         await axios.delete(

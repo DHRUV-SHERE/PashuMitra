@@ -14,10 +14,13 @@ import {
   Truck,
   Phone,
   Mail,
+  X,
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import { PageHeader, Panel, StatCard, EmptyState, Skeleton } from "../../components/Dashboard";
+import { Link } from "react-router-dom";
 
 const statusConfig = {
   pending: {
@@ -67,6 +70,7 @@ export default function FarmerOrders() {
   const [loading, setLoading] = useState(true);
   const [farmerData, setFarmerData] = useState(null);
   const [activeFilter, setActiveFilter] = useState("All");
+  const [detailOrder, setDetailOrder] = useState(null);
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user"));
@@ -79,7 +83,7 @@ export default function FarmerOrders() {
   const fetchOrders = async (farmerId) => {
     try {
       setLoading(true);
-      // console.log("🔍 Fetching orders for farmer:", farmerId);
+      // console.log("Fetching orders for farmer:", farmerId);
 
       // Fetch community medicine orders
       const communityResponse = await axios.get(
@@ -92,15 +96,15 @@ export default function FarmerOrders() {
       );
 
       // console.log(
-      //   "📦 RAW Community Orders API Response:",
+      //   "RAW Community Orders API Response:",
       //   communityResponse.data
       // );
-      // console.log("📦 RAW Regular Orders API Response:", regularResponse.data);
+      // console.log("RAW Regular Orders API Response:", regularResponse.data);
 
       // Process community orders
       const communityOrders = (communityResponse.data.data || []).map(
         (order) => {
-          // console.log(`📍 RAW Community Order ${order._id}:`, {
+          // console.log(`RAW Community Order ${order._id}:`, {
           //   farmerLocation: order.farmerLocation,
           //   farmerDetails: order.farmerDetails,
           //   deliveryAddress: order.deliveryAddress,
@@ -116,7 +120,7 @@ export default function FarmerOrders() {
 
       // Process regular orders
       const regularOrders = (regularResponse.data.data || []).map((order) => {
-        // console.log(`📍 RAW Regular Order ${order._id}:`, {
+        // console.log(`RAW Regular Order ${order._id}:`, {
         //   farmerLocation: order.farmerLocation,
         //   farmerDetails: order.farmerDetails,
         //   deliveryAddress: order.deliveryAddress,
@@ -132,7 +136,7 @@ export default function FarmerOrders() {
       const allOrders = [...communityOrders, ...regularOrders];
 
       // console.log(
-      //   "🎯 FINAL Combined Orders Data:",
+      //   "FINAL Combined Orders Data:",
       //   allOrders.map((order) => ({
       //     id: order._id,
       //     type: order.orderType,
@@ -217,452 +221,402 @@ export default function FarmerOrders() {
 
   if (!farmerData) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">
-            Access Denied
-          </h2>
-          <p className="text-gray-600">
-            Please login as a farmer to view your orders.
-          </p>
-        </div>
+      <div>
+        <PageHeader title="My Orders" description="Track and manage your medicine requests." />
+        <EmptyState
+          icon={AlertCircle}
+          title="Access denied"
+          description="Please login as a farmer to view your orders."
+        />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div
-          className="bg-white rounded-lg shadow-sm p-6 mb-8"
+  const countStatus = (st) => orders.filter((o) => o.status === st).length;
+
+  const Row = ({ label, children }) => (
+    <div className="flex justify-between gap-4">
+      <span className="text-gray-600 shrink-0">{label}</span>
+      <span className="font-medium text-right break-words min-w-0">{children}</span>
+    </div>
+  );
+
+  const TypeBadge = ({ order }) => (
+    <span
+      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+        order.orderType === "community" ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-blue-800"
+      }`}
+    >
+      {order.orderType === "community" ? "Community" : "Regular"}
+    </span>
+  );
+
+  const StatusPill = ({ order }) => {
+    const statusInfo = getStatusConfig(order.status);
+    const StatusIcon = statusInfo.icon;
+    return (
+      <span
+        className={`px-2.5 py-0.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap ${statusInfo.color}`}
+      >
+        <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
+        {statusInfo.label}
+      </span>
+    );
+  };
+
+  const orderActions = (order) => (
+    <div className="flex flex-wrap gap-2">
+      <button
+        onClick={() => setDetailOrder(order)}
+        className="min-h-[44px] px-3 border border-gray-300 bg-white text-gray-800 rounded-lg hover:bg-gray-50 transition-colors duration-150 text-sm font-medium"
+      >
+        Details
+      </button>
+      {order.status === "pending" && (
+        <button
+          onClick={() => handleCancelOrder(order._id, order.orderType)}
+          className="min-h-[44px] px-3 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 transition-colors duration-150 text-sm font-medium"
         >
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-                My Medicine Orders
-              </h1>
-              <p className="text-gray-600">
-                Track and manage your medicine requests
-              </p>
+          Cancel Order
+        </button>
+      )}
+    </div>
+  );
+
+  const detailModal = detailOrder && (
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Order details"
+    >
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-3xl max-h-[90dvh] overflow-y-auto">
+        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-gray-200">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-gray-900">{detailOrder.medicineName}</h2>
+            <p className="text-sm text-gray-600 mt-0.5 flex flex-wrap items-center gap-2">
+              Order # {detailOrder._id.slice(-8).toUpperCase()}
+              <TypeBadge order={detailOrder} />
+              <StatusPill order={detailOrder} />
+              {detailOrder.isFree && (
+                <span className="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium border border-green-200">
+                  Free Medicine
+                </span>
+              )}
+            </p>
+          </div>
+          <button
+            onClick={() => setDetailOrder(null)}
+            aria-label="Close"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-500 hover:text-gray-800"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Medicine Details */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                <Package className="w-4 h-4" aria-hidden="true" />
+                Medicine Details
+              </h4>
+              <div className="space-y-2 text-sm">
+                <Row label="Quantity:">{detailOrder.quantityRequested} units</Row>
+                {detailOrder.medicineId?.manufacturer && (
+                  <Row label="Manufacturer:">{detailOrder.medicineId.manufacturer}</Row>
+                )}
+                {detailOrder.medicineId?.composition && (
+                  <Row label="Composition:">{detailOrder.medicineId.composition}</Row>
+                )}
+                {detailOrder.medicineId?.expiryDate && (
+                  <Row label="Expiry Date:">
+                    {new Date(detailOrder.medicineId.expiryDate).toLocaleDateString()}
+                  </Row>
+                )}
+                {/* Show price for regular orders */}
+                {detailOrder.orderType === "regular" && detailOrder.totalPrice && (
+                  <Row label="Total Price:">
+                    <span className="text-green-700">₹{detailOrder.totalPrice}</span>
+                  </Row>
+                )}
+              </div>
             </div>
-            <div className="mt-4 md:mt-0">
-              <div className="flex items-center gap-3 text-sm text-gray-600">
-                <User className="w-4 h-4" />
-                <span>Welcome, {farmerData.name || farmerData.email}</span>
+
+            {/* Store & Timing */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                <Building className="w-4 h-4" aria-hidden="true" />
+                Store Information
+              </h4>
+              <div className="space-y-2 text-sm">
+                <Row label="Store:">{detailOrder.storeId?.email || "Medical Store"}</Row>
+                <Row label="Organization:">{detailOrder.organizationName || "Community Bank"}</Row>
+                <Row label="Your Location:">
+                  {detailOrder.farmerLocation &&
+                  detailOrder.farmerLocation !== "Location not specified" &&
+                  detailOrder.farmerLocation !== "Not specified" ? (
+                    <span>{detailOrder.farmerLocation}</span>
+                  ) : detailOrder.farmerDetails?.completeAddress ? (
+                    <span className="inline-flex items-start gap-1">
+                      <MapPin className="w-4 h-4 text-green-600 shrink-0" aria-hidden="true" />
+                      <span>{detailOrder.farmerDetails.completeAddress}</span>
+                    </span>
+                  ) : detailOrder.deliveryAddress ? (
+                    <span className="inline-flex items-start gap-1">
+                      <MapPin className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+                      <span>Delivery: {detailOrder.deliveryAddress}</span>
+                    </span>
+                  ) : (
+                    <span className="text-yellow-700 inline-flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                      Location not specified
+                    </span>
+                  )}
+                </Row>
+              </div>
+            </div>
+
+            {/* Order Timeline */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                <Clock className="w-4 h-4" aria-hidden="true" />
+                Order Timeline
+              </h4>
+              <div className="space-y-2 text-sm">
+                <Row label="Order Date:">{formatDate(detailOrder.requestDate)}</Row>
+                {detailOrder.responseDate && (
+                  <Row label="Response Date:">{formatDate(detailOrder.responseDate)}</Row>
+                )}
+                {detailOrder.completionDate && (
+                  <Row label="Completed Date:">{formatDate(detailOrder.completionDate)}</Row>
+                )}
               </div>
             </div>
           </div>
+
+          {/* Animal Details for Regular Orders */}
+          {detailOrder.orderType === "regular" && detailOrder.animalType && (
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <h4 className="text-sm font-semibold text-gray-900 mb-3">Animal Details</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <span className="text-gray-600">Animal Type:</span>
+                  <p className="font-medium">{detailOrder.animalType}</p>
+                </div>
+                <div>
+                  <span className="text-gray-600">Count:</span>
+                  <p className="font-medium">{detailOrder.animalCount} animals</p>
+                </div>
+                {detailOrder.animalWeight && (
+                  <div>
+                    <span className="text-gray-600">Weight:</span>
+                    <p className="font-medium">{detailOrder.animalWeight} kg</p>
+                  </div>
+                )}
+                {detailOrder.animalAge && (
+                  <div>
+                    <span className="text-gray-600">Age:</span>
+                    <p className="font-medium">{detailOrder.animalAge}</p>
+                  </div>
+                )}
+              </div>
+              {detailOrder.symptoms && (
+                <div className="mt-3 text-sm">
+                  <span className="text-gray-600">Symptoms:</span>
+                  <p className="font-medium mt-1">{detailOrder.symptoms}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Notes Section */}
+          {(detailOrder.farmerNotes || detailOrder.storeNotes) && (
+            <div className="border-t border-gray-200 pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {detailOrder.farmerNotes && (
+                <div>
+                  <h5 className="text-sm font-medium text-gray-900 mb-1">Your Notes:</h5>
+                  <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">{detailOrder.farmerNotes}</p>
+                </div>
+              )}
+              {detailOrder.storeNotes && (
+                <div>
+                  <h5 className="text-sm font-medium text-gray-900 mb-1">Store Response:</h5>
+                  <p className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">{detailOrder.storeNotes}</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Filter Tabs */}
-        <div
-          className="flex gap-2 mb-6 overflow-x-auto pb-2"
-        >
-          {filterTabs.map((tab) => (
+        {/* Action Buttons */}
+        <div className="flex flex-wrap gap-2 p-4 sm:p-5 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+          {detailOrder.status === "pending" && (
             <button
-              key={tab}
-              onClick={() => setActiveFilter(tab)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
-                activeFilter === tab
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
-              }`}
+              onClick={() => {
+                const o = detailOrder;
+                setDetailOrder(null);
+                handleCancelOrder(o._id, o.orderType);
+              }}
+              className="min-h-[44px] px-4 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 transition-colors duration-150 text-sm font-medium"
             >
-              {tab}
+              Cancel Order
             </button>
-          ))}
+          )}
+          <button
+            onClick={() => handleContactStore(detailOrder)}
+            className="min-h-[44px] px-4 border border-gray-300 bg-white text-gray-800 rounded-lg hover:bg-gray-50 transition-colors duration-150 text-sm font-medium flex items-center gap-2"
+          >
+            <Phone className="w-4 h-4" aria-hidden="true" />
+            Contact Store
+          </button>
+          {detailOrder.status === "approved" && (
+            <button
+              onClick={() => handleContactStore(detailOrder)}
+              className="min-h-[44px] px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-150 text-sm font-medium flex items-center gap-2"
+            >
+              <Truck className="w-4 h-4" aria-hidden="true" />
+              Arrange Pickup
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      {detailModal}
+      <PageHeader
+        title="My Medicine Orders"
+        description={`Track and manage your medicine requests. Signed in as ${farmerData.name || farmerData.email}.`}
+        actions={
+          <Link
+            to="/farmer/medicine-search"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          >
+            <Package className="w-4 h-4" aria-hidden="true" />
+            Order medicine
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+        <StatCard icon={Package} tone="blue" label="Total orders" value={loading ? "-" : orders.length} />
+        <StatCard icon={Clock} tone="amber" label="Pending" value={loading ? "-" : countStatus("pending")} />
+        <StatCard icon={CheckCircle} tone="blue" label="Approved" value={loading ? "-" : countStatus("approved")} />
+        <StatCard icon={CheckCircle} tone="green" label="Completed" value={loading ? "-" : countStatus("completed")} />
+      </div>
+
+      <Panel padded={false}>
+        {/* Filter Tabs */}
+        <div className="p-3 sm:px-5 border-b border-gray-200">
+          <div role="tablist" aria-label="Filter orders" className="flex gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1 w-fit max-w-full">
+            {filterTabs.map((tab) => (
+              <button
+                key={tab}
+                role="tab"
+                aria-selected={activeFilter === tab}
+                onClick={() => setActiveFilter(tab)}
+                className={`shrink-0 min-h-[44px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  activeFilter === tab ? "bg-white text-blue-700 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Loading State */}
-        {loading && (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        {loading ? (
+          <div className="p-4 space-y-3" aria-busy="true" aria-label="Loading orders">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
           </div>
-        )}
-
-        {/* Orders List */}
-        {!loading && (
-          <div className="space-y-6">
-            {filteredOrders.length === 0 ? (
-              <div
-                className="text-center py-12 bg-white rounded-lg shadow-sm"
-              >
-                <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-gray-600 mb-2">
-                  No Orders Found
-                </h3>
-                <p className="text-gray-500 mb-4">
-                  {activeFilter === "All"
-                    ? "You haven't placed any orders yet."
-                    : `No ${activeFilter.toLowerCase()} orders found.`}
-                </p>
-                {activeFilter !== "All" && (
+        ) : filteredOrders.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={Package}
+              title="No orders found"
+              description={
+                activeFilter === "All"
+                  ? "You haven't placed any orders yet."
+                  : `No ${activeFilter.toLowerCase()} orders found.`
+              }
+              action={
+                activeFilter !== "All" ? (
                   <button
                     onClick={() => setActiveFilter("All")}
-                    className="text-blue-600 hover:text-blue-700 font-medium"
+                    className="min-h-[44px] px-4 text-blue-700 hover:underline font-medium text-sm"
                   >
                     View all orders
                   </button>
-                )}
-              </div>
-            ) : (
-              filteredOrders.map((order, index) => {
-                const statusInfo = getStatusConfig(order.status);
-                const StatusIcon = statusInfo.icon;
+                ) : null
+              }
+            />
+          </div>
+        ) : (
+          <>
+            {/* Desktop table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <caption className="sr-only">Medicine orders</caption>
+                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-medium">Medicine</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Type</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Qty</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Ordered</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Status</th>
+                    <th scope="col" className="px-5 py-3 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredOrders.map((order) => (
+                    <tr key={order._id} className="hover:bg-gray-50">
+                      <td className="px-5 py-3">
+                        <p className="font-medium text-gray-900">{order.medicineName}</p>
+                        <p className="text-xs text-gray-500">#{order._id.slice(-8).toUpperCase()}</p>
+                      </td>
+                      <td className="px-3 py-3"><TypeBadge order={order} /></td>
+                      <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{order.quantityRequested} units</td>
+                      <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{formatDate(order.requestDate)}</td>
+                      <td className="px-3 py-3"><StatusPill order={order} /></td>
+                      <td className="px-5 py-3"><div className="flex justify-end">{orderActions(order)}</div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                return (
-                  <div
-                    key={order._id}
-                    className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
-                  >
-                    {/* Order Header */}
-                    <div className="p-6 border-b border-gray-200">
-                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <Package className="w-6 h-6 text-blue-600" />
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-semibold text-gray-900">
-                              {order.medicineName}
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                              Order # {order._id.slice(-8).toUpperCase()}
-                              <span
-                                className={`ml-2 px-2 py-1 rounded-full text-xs font-medium ${
-                                  order.orderType === "community"
-                                    ? "bg-purple-100 text-purple-800"
-                                    : "bg-blue-100 text-blue-800"
-                                }`}
-                              >
-                                {order.orderType === "community"
-                                  ? "Community"
-                                  : "Regular"}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-3">
-                          <span
-                            className={`px-3 py-1 rounded-full text-sm font-medium border flex items-center gap-2 ${statusInfo.color}`}
-                          >
-                            <StatusIcon className="w-4 h-4" />
-                            {statusInfo.label}
-                          </span>
-                          {order.isFree && (
-                            <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
-                              Free Medicine
-                            </span>
-                          )}
-                        </div>
-                      </div>
+            {/* Mobile stacked rows */}
+            <ul className="md:hidden divide-y divide-gray-100">
+              {filteredOrders.map((order) => (
+                <li key={order._id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900">{order.medicineName}</p>
+                      <p className="text-xs text-gray-500">#{order._id.slice(-8).toUpperCase()}</p>
                     </div>
-
-                    {/* Order Details */}
-                    <div className="p-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
-                        {/* Medicine Details */}
-                        <div className="space-y-3">
-                          <h4 className="font-semibold text-gray-900 flex items-center gap-2">
-                            <Package className="w-4 h-4" />
-                            Medicine Details
-                          </h4>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                              <span className="text-gray-600">Quantity:</span>
-                              <span className="font-medium">
-                                {order.quantityRequested} units
-                              </span>
-                            </div>
-                            {order.medicineId?.manufacturer && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">
-                                  Manufacturer:
-                                </span>
-                                <span className="font-medium">
-                                  {order.medicineId.manufacturer}
-                                </span>
-                              </div>
-                            )}
-                            {order.medicineId?.composition && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">
-                                  Composition:
-                                </span>
-                                <span className="font-medium">
-                                  {order.medicineId.composition}
-                                </span>
-                              </div>
-                            )}
-                            {order.medicineId?.expiryDate && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">
-                                  Expiry Date:
-                                </span>
-                                <span className="font-medium">
-                                  {new Date(
-                                    order.medicineId.expiryDate
-                                  ).toLocaleDateString()}
-                                </span>
-                              </div>
-                            )}
-                            {/* Show price for regular orders */}
-                            {order.orderType === "regular" &&
-                              order.totalPrice && (
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">
-                                    Total Price:
-                                  </span>
-                                  <span className="font-medium text-green-600">
-                                    ₹{order.totalPrice}
-                                  </span>
-                                </div>
-                              )}
-                          </div>
-                        </div>
-                        {/* Store & Timing */}
-                        <div className="space-y-3">
-                          <h4 className="font-semibold text-gray-900 flex items-center gap-2">
-                            <Building className="w-4 h-4" />
-                            Store Information
-                          </h4>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                              <span className="text-gray-600">Store:</span>
-                              <span className="font-medium">
-                                {order.storeId?.email || "Medical Store"}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-gray-600">
-                                Organization:
-                              </span>
-                              <span className="font-medium">
-                                {order.organizationName || "Community Bank"}
-                              </span>
-                            </div>
-
-                            {/* Enhanced Location Display */}
-                            <div className="flex justify-between items-start">
-                              <span className="text-gray-600">
-                                Your Location:
-                              </span>
-                              <div className="font-medium text-right max-w-xs">
-                                {order.farmerLocation &&
-                                order.farmerLocation !==
-                                  "Location not specified" &&
-                                order.farmerLocation !== "Not specified" ? (
-                                  <div className="flex items-center gap-1">
-                                    <span>{order.farmerLocation}</span>
-                                  </div>
-                                ) : order.farmerDetails?.completeAddress ? (
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="w-4 h-4 text-green-600" />
-                                    <span>
-                                      {order.farmerDetails.completeAddress}
-                                    </span>
-                                  </div>
-                                ) : order.deliveryAddress ? (
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="w-4 h-4 text-blue-600" />
-                                    <span>
-                                      Delivery: {order.deliveryAddress}
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <span className="text-yellow-600 flex items-center gap-1">
-                                    <AlertCircle className="w-4 h-4" />
-                                    Location not specified
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Order Timeline */}
-                        <div className="space-y-3">
-                          <h4 className="font-semibold text-gray-900 flex items-center gap-2">
-                            <Clock className="w-4 h-4" />
-                            Order Timeline
-                          </h4>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                              <span className="text-gray-600">Order Date:</span>
-                              <span className="font-medium">
-                                {formatDate(order.requestDate)}
-                              </span>
-                            </div>
-                            {order.responseDate && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">
-                                  Response Date:
-                                </span>
-                                <span className="font-medium">
-                                  {formatDate(order.responseDate)}
-                                </span>
-                              </div>
-                            )}
-                            {order.completionDate && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">
-                                  Completed Date:
-                                </span>
-                                <span className="font-medium">
-                                  {formatDate(order.completionDate)}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Animal Details for Regular Orders */}
-                      {order.orderType === "regular" && order.animalType && (
-                        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                          <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                            Animal Details
-                          </h4>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                            <div>
-                              <span className="text-gray-600">
-                                Animal Type:
-                              </span>
-                              <p className="font-medium">{order.animalType}</p>
-                            </div>
-                            <div>
-                              <span className="text-gray-600">Count:</span>
-                              <p className="font-medium">
-                                {order.animalCount} animals
-                              </p>
-                            </div>
-                            {order.animalWeight && (
-                              <div>
-                                <span className="text-gray-600">Weight:</span>
-                                <p className="font-medium">
-                                  {order.animalWeight} kg
-                                </p>
-                              </div>
-                            )}
-                            {order.animalAge && (
-                              <div>
-                                <span className="text-gray-600">Age:</span>
-                                <p className="font-medium">{order.animalAge}</p>
-                              </div>
-                            )}
-                          </div>
-                          {order.symptoms && (
-                            <div className="mt-3">
-                              <span className="text-gray-600">Symptoms:</span>
-                              <p className="font-medium mt-1">
-                                {order.symptoms}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Notes Section */}
-                      {(order.farmerNotes || order.storeNotes) && (
-                        <div className="border-t pt-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {order.farmerNotes && (
-                              <div>
-                                <h5 className="font-medium text-gray-900 mb-2">
-                                  Your Notes:
-                                </h5>
-                                <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">
-                                  {order.farmerNotes}
-                                </p>
-                              </div>
-                            )}
-                            {order.storeNotes && (
-                              <div>
-                                <h5 className="font-medium text-gray-900 mb-2">
-                                  Store Response:
-                                </h5>
-                                <p className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
-                                  {order.storeNotes}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Action Buttons */}
-                      <div className="flex flex-wrap gap-3 mt-6 pt-4 border-t border-gray-200">
-                        {order.status === "pending" && (
-                          <button
-                            onClick={() =>
-                              handleCancelOrder(order._id, order.orderType)
-                            }
-                            className="px-4 py-2 border border-red-600 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
-                          >
-                            Cancel Order
-                          </button>
-                        )}
-
-                        <button
-                          onClick={() => handleContactStore(order)}
-                          className="px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-colors text-sm font-medium flex items-center gap-2"
-                        >
-                          <Phone className="w-4 h-4" />
-                          Contact Store
-                        </button>
-
-                        {order.status === "approved" && (
-                          <button
-                            onClick={() => handleContactStore(order)}
-                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Truck className="w-4 h-4" />
-                            Arrange Pickup
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                    <StatusPill order={order} />
                   </div>
-                );
-              })
-            )}
-          </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
+                    <TypeBadge order={order} />
+                    <span>{order.quantityRequested} units</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" aria-hidden="true" />
+                      {formatDate(order.requestDate)}
+                    </span>
+                  </div>
+                  {orderActions(order)}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-
-        {/* Statistics */}
-        {!loading && orders.length > 0 && (
-          <div
-            className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4"
-          >
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 text-center">
-              <div className="text-2xl font-bold text-gray-900">
-                {orders.length}
-              </div>
-              <div className="text-sm text-gray-600">Total Orders</div>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 text-center">
-              <div className="text-2xl font-bold text-yellow-600">
-                {orders.filter((o) => o.status === "pending").length}
-              </div>
-              <div className="text-sm text-gray-600">Pending</div>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {orders.filter((o) => o.status === "approved").length}
-              </div>
-              <div className="text-sm text-gray-600">Approved</div>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 text-center">
-              <div className="text-2xl font-bold text-green-600">
-                {orders.filter((o) => o.status === "completed").length}
-              </div>
-              <div className="text-sm text-gray-600">Completed</div>
-            </div>
-          </div>
-        )}
-      </div>
+      </Panel>
     </div>
   );
 }

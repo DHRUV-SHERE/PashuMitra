@@ -507,10 +507,10 @@ export default function DoctorChat() {
   );
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="h-screen flex flex-col bg-white">
       {/* Mobile header */}
       {activeChat && (
-        <div className="md:hidden flex items-center justify-between p-3 bg-green-50 border-b border-gray-200">
+        <div className="md:hidden shrink-0 flex items-center justify-between p-2 bg-white border-b border-gray-200">
           <button
             onClick={() => setActiveChat(null)}
             className="p-2 text-gray-600"
@@ -518,7 +518,7 @@ export default function DoctorChat() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600">
               <User2 className="h-4 w-4 text-white" />
             </div>
             <div className="text-left">
@@ -543,25 +543,24 @@ export default function DoctorChat() {
         </div>
       )}
 
-      <div className="flex h-screen">
+      <div className="relative flex flex-1 min-h-0">
         {/* Sidebar */}
         <div
-          className={`bg-white h-full w-full md:w-96 flex-shrink-0 border-r border-gray-200 transform transition-transform duration-300 ease-in-out ${
-            activeChat ? "-translate-x-full md:translate-x-0" : "translate-x-0"
-          } ${
-            showSidebar ? "translate-x-0" : "-translate-x-full"
-          } md:relative absolute inset-0 z-10`}
+          data-sidebar-open={showSidebar}
+          className={`bg-white h-full w-full md:w-80 xl:w-96 flex-col flex-shrink-0 border-r border-gray-200 ${
+            activeChat ? "hidden md:flex" : "flex"
+          }`}
         >
           {/* Sidebar Header */}
-          <div className="p-4 border-b border-gray-200 bg-green-50">
-            <div className="flex items-center justify-between mb-4">
+          <div className="shrink-0 p-3 border-b border-gray-200 bg-white space-y-2">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {user && (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500">
-                    <User2 className="h-5 w-5 text-white" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600">
+                    <User2 className="h-4 w-4 text-white" />
                   </div>
                 )}
-                <h1 className="text-xl font-bold text-gray-900">
+                <h1 className="text-base font-semibold text-gray-900">
                   Your Farmers
                 </h1>
               </div>
@@ -573,14 +572,15 @@ export default function DoctorChat() {
               </button>
             </div>
             {/* // In your sidebar header, add this after the search input: */}
-            <div className="mt-3">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Filter by Status:
+            <div>
+              <label htmlFor="consult-status-filter" className="sr-only">
+                Filter by status
               </label>
               <select
+                id="consult-status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white"
               >
                 <option value="active">Active (Pending & Approved)</option>
                 <option value="pending">Pending Only</option>
@@ -596,19 +596,21 @@ export default function DoctorChat() {
                 placeholder="Search farmers..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-white text-gray-900 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent placeholder-gray-500"
+                className="w-full pl-10 pr-4 py-2 bg-white text-gray-900 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-500"
               />
             </div>
           </div>
 
           {/* Farmers list */}
-          <div className="overflow-y-auto h-full pb-20 bg-white">
+          <div className="flex-1 min-h-0 overflow-y-auto bg-white">
             {loading ? (
-              <div className="p-4 text-center text-gray-500">
-                Loading farmers...
+              <div className="p-3 space-y-2" aria-busy="true">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-20 rounded-lg bg-gray-100 animate-pulse" />
+                ))}
               </div>
             ) : filteredFarmers.length === 0 ? (
-              <div className="p-4 text-center text-gray-500">
+              <div className="p-6 text-center text-sm text-gray-500">
                 {searchTerm
                   ? "No farmers found"
                   : "No consultation requests yet"}
@@ -623,7 +625,7 @@ export default function DoctorChat() {
                   return (
                     <div
                       key={uniqueKey}
-                      className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors border-l-2 ${
+                      className={`p-3 hover:bg-gray-50 cursor-pointer transition-colors duration-150 border-l-2 ${
                         selectedFarmer?._id === farmer._id
                           ? "bg-blue-50 border-l-blue-500"
                           : "border-l-transparent"
@@ -631,12 +633,12 @@ export default function DoctorChat() {
                       onClick={() => openChat(farmer)}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 flex-shrink-0">
-                          <User2 className="h-6 w-6 text-green-600" />
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 flex-shrink-0">
+                          <User2 className="h-4 w-4 text-gray-600" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between">
-                            <h3 className="truncate text-base font-semibold text-gray-900">
+                            <h3 className="truncate text-sm font-semibold text-gray-900">
                               {farmer.fullName}
                             </h3>
                             <span className="text-xs text-gray-500">
@@ -656,14 +658,14 @@ export default function DoctorChat() {
 
                           {/* SIMPLIFIED: Always show animal details if available */}
                           <div className="mt-2">
-                            <div className="flex flex-wrap gap-2 mb-2">
-                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            <div className="flex flex-wrap gap-1.5 mb-2">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
                                 Animal: {farmer.animalType}
                               </span>
-                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
                                 Breed: {farmer.animalBreed}
                               </span>
-                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
                                 Age: {farmer.animalAge}
                               </span>
                             </div>
@@ -696,7 +698,7 @@ export default function DoctorChat() {
                               >
                                 {farmer.status === "approved" && "Approved"}
                                 {farmer.status === "pending" &&
-                                  "⏳ Pending Approval"}
+                                  "Pending Approval"}
                                 {farmer.status === "completed" &&
                                   "Completed"}
                                 {farmer.status === "rejected" && "Rejected"}
@@ -739,7 +741,7 @@ export default function DoctorChat() {
                                   });
                                 }
                               }}
-                              className="px-3 py-1.5 bg-green-500 text-white text-xs rounded-lg hover:bg-green-600 transition-colors font-medium"
+                              className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition-colors font-medium"
                             >
                               Approve Latest
                             </button>
@@ -758,7 +760,7 @@ export default function DoctorChat() {
                                   });
                                 }
                               }}
-                              className="px-3 py-1.5 bg-red-500 text-white text-xs rounded-lg hover:bg-red-600 transition-colors font-medium"
+                              className="px-3 py-1.5 border border-red-200 bg-white text-red-700 text-xs rounded-lg hover:bg-red-50 transition-colors font-medium"
                             >
                               Reject
                             </button>
@@ -774,17 +776,17 @@ export default function DoctorChat() {
 
         {/* Chat panel */}
         <div
-          className={`flex-1 flex flex-col h-full ${
-            activeChat ? "block" : "hidden md:block"
+          className={`flex-1 min-w-0 flex flex-col h-full ${
+            activeChat ? "flex" : "hidden md:flex"
           }`}
         >
           {activeChat ? (
             <>
               {/* Desktop header */}
-              <div className="hidden md:flex items-center justify-between border-b border-gray-200 px-6 py-4 bg-green-50">
+              <div className="hidden md:flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3 bg-white">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500">
-                    <User2 className="h-6 w-6 text-white" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600">
+                    <User2 className="h-5 w-5 text-white" />
                   </div>
                   <div className="flex-1">
                     <h2 className="font-semibold text-gray-900">
@@ -796,21 +798,21 @@ export default function DoctorChat() {
 
                     {/* ALWAYS show animal details in chat header */}
                     <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                      <div className="bg-blue-50 p-1 rounded text-center">
-                        <div className="font-medium text-blue-700">Animal</div>
-                        <div className="text-blue-600">
+                      <div className="bg-gray-50 p-1 rounded text-center border border-gray-200">
+                        <div className="font-medium text-gray-700">Animal</div>
+                        <div className="text-gray-600">
                           {activeChat.animalType}
                         </div>
                       </div>
-                      <div className="bg-green-50 p-1 rounded text-center">
-                        <div className="font-medium text-green-700">Breed</div>
-                        <div className="text-green-600">
+                      <div className="bg-gray-50 p-1 rounded text-center border border-gray-200">
+                        <div className="font-medium text-gray-700">Breed</div>
+                        <div className="text-gray-600">
                           {activeChat.animalBreed}
                         </div>
                       </div>
-                      <div className="bg-purple-50 p-1 rounded text-center">
-                        <div className="font-medium text-purple-700">Age</div>
-                        <div className="text-purple-600">
+                      <div className="bg-gray-50 p-1 rounded text-center border border-gray-200">
+                        <div className="font-medium text-gray-700">Age</div>
+                        <div className="text-gray-600">
                           {activeChat.animalAge}
                         </div>
                       </div>
@@ -847,11 +849,7 @@ export default function DoctorChat() {
 
               {/* Messages Area */}
               <div
-                className="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50"
-                style={{
-                  maxHeight: "calc(100vh - 140px)",
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e5e7eb' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-                }}
+                className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-gray-50"
               >
                 {selectedFarmer &&
                 messages[selectedFarmer.farmerUserId]?.length > 0 ? (
@@ -866,16 +864,16 @@ export default function DoctorChat() {
                         }`}
                       >
                         <div
-                          className={`flex flex-col max-w-[70%] ${
+                          className={`flex flex-col max-w-[85%] md:max-w-[70%] ${
                             msg.sender === "doctor"
                               ? "items-end"
                               : "items-start"
                           }`}
                         >
                           <div
-                            className={`px-4 py-3 rounded-2xl shadow-sm ${
+                            className={`px-3 py-2 rounded-2xl ${
                               msg.sender === "doctor"
-                                ? "bg-green-500 text-white rounded-br-md"
+                                ? "bg-blue-600 text-white rounded-br-md"
                                 : "bg-white text-gray-900 rounded-bl-md border border-gray-200"
                             }`}
                           >
@@ -898,10 +896,10 @@ export default function DoctorChat() {
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-gray-500">
                     <div className="text-center max-w-md">
-                      <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <User2 className="w-10 h-10 text-green-600" />
+                      <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <User2 className="w-7 h-7 text-gray-500" />
                       </div>
-                      <p className="text-lg font-medium text-gray-900 mb-2">
+                      <p className="text-base font-semibold text-gray-900 mb-2">
                         {activeChat?.fullName}
                       </p>
 
@@ -952,7 +950,7 @@ export default function DoctorChat() {
                               onClick={() =>
                                 handleConfirmConsultation(activeChat)
                               }
-                              className="flex-1 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm font-medium"
+                              className="flex-1 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                             >
                               Approve Consultation
                             </button>
@@ -960,7 +958,7 @@ export default function DoctorChat() {
                               onClick={() =>
                                 handleRejectConsultation(activeChat)
                               }
-                              className="flex-1 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm font-medium"
+                              className="flex-1 py-2 border border-red-200 bg-white text-red-700 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
                             >
                               Reject
                             </button>
@@ -983,7 +981,7 @@ export default function DoctorChat() {
               </div>
 
               {/* Input Area */}
-              <div className="p-4 bg-white border-t border-gray-200">
+              <div className="shrink-0 p-3 bg-white border-t border-gray-200">
                 <div className="flex items-center gap-2">
                   <button
                     className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
@@ -1009,7 +1007,7 @@ export default function DoctorChat() {
                   {message.trim() && isChatAvailable(activeChat) ? (
                     <button
                       onClick={handleSendMessage}
-                      className="p-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors shadow-sm"
+                      className="p-3 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
                     >
                       <Send className="w-5 h-5" />
                     </button>
@@ -1034,10 +1032,10 @@ export default function DoctorChat() {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 text-gray-500">
-              <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-6">
-                <User2 className="w-12 h-12 text-green-600" />
+              <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                <User2 className="w-7 h-7 text-gray-500" />
               </div>
-              <h3 className="text-xl font-medium text-gray-900 mb-2">
+              <h3 className="text-base font-semibold text-gray-900 mb-1">
                 Select a farmer to start chatting
               </h3>
               <p className="text-sm text-center max-w-md">

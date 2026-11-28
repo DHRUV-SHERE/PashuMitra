@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { PageHeader, Panel, StatCard, EmptyState, Skeleton } from "../../components/Dashboard";
 import {
   Calendar,
   Clock,
@@ -11,10 +12,9 @@ import {
   CheckCircle,
   AlertCircle,
   Search,
-  Filter,
   Download,
   Eye,
-  ChevronRight,
+  X,
   FileDown,
 } from "lucide-react";
 import axios from "axios";
@@ -194,21 +194,22 @@ const downloadPrescription = async (consultation) => {
   // Consultation Details Modal - UPDATED to handle missing doctor data
   const ConsultationDetailsModal = () => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b flex justify-between items-center">
-          <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <FileText className="w-6 h-6" />
+      <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90dvh] overflow-y-auto">
+        <div className="p-4 sm:p-5 border-b flex justify-between items-center">
+          <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+            <FileText className="w-5 h-5" />
             Consultation Details
           </h2>
           <button
             onClick={() => setShowDetailsModal(false)}
-            className="text-gray-500 hover:text-gray-700"
+            aria-label="Close"
+            className="text-gray-500 hover:text-gray-700 min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
-            <ChevronRight className="w-6 h-6" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-5 space-y-5">
           {selectedConsultation ? (
             <>
               {/* Doctor Information */}
@@ -430,17 +431,17 @@ const downloadPrescription = async (consultation) => {
           )}
         </div>
 
-        <div className="p-6 border-t bg-gray-50 flex justify-between items-center">
+        <div className="p-4 sm:p-5 border-t bg-gray-50 flex flex-wrap gap-2 justify-between items-center">
           <button
             onClick={() => downloadPrescription(selectedConsultation)}
-            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+            className="px-5 min-h-[44px] bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-150 flex items-center gap-2"
           >
             <FileDown className="w-4 h-4" />
             Download Prescription
           </button>
           <button
             onClick={() => setShowDetailsModal(false)}
-            className="px-6 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="px-5 min-h-[44px] text-gray-700 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-150"
           >
             Close
           </button>
@@ -449,195 +450,212 @@ const downloadPrescription = async (consultation) => {
     </div>
   );
 
+  const countBy = (st) => consultations.filter((c) => c.status === st).length;
+  const statusTabs = [
+    { key: "all", label: "All", count: consultations.length },
+    { key: "completed", label: "Completed", count: countBy("completed") },
+    { key: "approved", label: "Active", count: countBy("approved") },
+    { key: "pending", label: "Pending", count: countBy("pending") },
+    { key: "follow_up", label: "Follow-up", count: countBy("follow_up") },
+  ];
+
+  const StatusPill = ({ status }) => {
+    const d = getStatusDisplay(status);
+    return (
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full whitespace-nowrap ${d.bgColor} ${d.color}`}>
+        {d.icon}
+        {d.text}
+      </span>
+    );
+  };
+
+  const rowActions = (consultation) => (
+    <div className="flex items-center gap-2">
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          fetchConsultationDetails(consultation._id);
+        }}
+        className="min-h-[44px] px-3 border border-gray-300 bg-white text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors duration-150 flex items-center gap-2"
+      >
+        <Eye className="w-4 h-4" aria-hidden="true" />
+        Details
+      </button>
+      {consultation.status === "completed" && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            downloadPrescription(consultation);
+          }}
+          className="min-h-[44px] px-3 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-150 flex items-center gap-2"
+        >
+          <Download className="w-4 h-4" aria-hidden="true" />
+          Prescription
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <div>
       {/* Modal */}
       {showDetailsModal && <ConsultationDetailsModal />}
 
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="max-w-6xl mx-auto"
-      >
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            My Consultations
-          </h1>
-          <p className="text-gray-600 text-sm md:text-base">
-            View your consultation history and prescriptions
-          </p>
+      <PageHeader
+        title="My Consultations"
+        description="View your consultation history and prescriptions."
+        actions={
+          <Link
+            to="/farmer/doctor-consult"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          >
+            <Stethoscope className="w-4 h-4" aria-hidden="true" />
+            New consultation
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+        <StatCard icon={FileText} tone="blue" label="Total" value={loading ? "-" : consultations.length} />
+        <StatCard icon={CheckCircle} tone="green" label="Completed" value={loading ? "-" : countBy("completed")} />
+        <StatCard icon={Clock} tone="amber" label="Active or pending" value={loading ? "-" : countBy("approved") + countBy("pending")} />
+        <StatCard icon={AlertCircle} tone="red" label="Follow-up required" value={loading ? "-" : countBy("follow_up")} />
+      </div>
+
+      <Panel padded={false}>
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 p-3 sm:px-5 border-b border-gray-200 xl:flex-row xl:items-center xl:justify-between">
+          <div role="tablist" aria-label="Filter by status" className="flex gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1 self-start max-w-full">
+            {statusTabs.map((t) => (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={statusFilter === t.key}
+                onClick={() => setStatusFilter(t.key)}
+                className={`shrink-0 min-h-[44px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  statusFilter === t.key ? "bg-white text-blue-700 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {t.label} <span className="text-xs text-gray-500">{t.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="relative xl:w-80">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" aria-hidden="true" />
+            <input
+              type="text"
+              placeholder="Search doctor or diagnosis"
+              aria-label="Search consultations"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full min-h-[44px] pl-9 pr-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+            />
+          </div>
         </div>
 
-        {/* Search and Filter Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6 mb-6"
-        >
-          <div className="flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
-            {/* Search Bar */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="Search by doctor name or diagnosis..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all duration-200"
-              />
-            </div>
-
-            {/* Status Filter */}
-            <div className="relative">
-              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="pl-10 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none appearance-none bg-white min-w-[150px]"
-              >
-                <option value="all">All Consultations</option>
-                <option value="completed">Completed</option>
-                <option value="approved">Active</option>
-                <option value="pending">Pending</option>
-                <option value="follow_up">Follow-up Required</option>
-              </select>
-            </div>
+        {loading ? (
+          <div className="p-4 space-y-3" aria-busy="true" aria-label="Loading consultations">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
           </div>
-        </motion.div>
-
-        {/* Consultations List */}
-        <motion.div
-          variants={{
-            hidden: { opacity: 0 },
-            visible: {
-              opacity: 1,
-              transition: {
-                staggerChildren: 0.1,
-              },
-            },
-          }}
-          initial="hidden"
-          animate="visible"
-          className="space-y-4"
-        >
-          {loading ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Loading your consultations...</p>
-            </div>
-          ) : filteredConsultations.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-lg shadow-sm border border-gray-200">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <FileText className="w-8 h-8 text-gray-400" />
-              </div>
-              <p className="text-gray-500">
-                {searchTerm || statusFilter !== "all"
+        ) : filteredConsultations.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={FileText}
+              title={searchTerm || statusFilter !== "all" ? "No matching consultations" : "No consultations yet"}
+              description={
+                searchTerm || statusFilter !== "all"
                   ? "No consultations found matching your criteria."
-                  : "You haven't had any consultations yet."}
-              </p>
-            </div>
-          ) : (
-            filteredConsultations.map((consultation) => {
-              const statusDisplay = getStatusDisplay(consultation.status);
-              const doctorInfo = getDoctorInfo(consultation);
-
-              return (
-                <motion.div
-                  key={consultation._id}
-                  variants={{
-                    hidden: { opacity: 0, y: 20 },
-                    visible: {
-                      opacity: 1,
-                      y: 0,
-                      transition: {
-                        duration: 0.5,
-                      },
-                    },
-                  }}
-                  whileHover={{ scale: 1.01 }}
-                  className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 cursor-pointer"
-                  onClick={() => fetchConsultationDetails(consultation._id)}
-                >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-4 mb-3">
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            Dr. {doctorInfo.name}
-                          </h3>
-                          <p className="text-gray-600 text-sm">
-                            {doctorInfo.specialization}
-                          </p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1 px-3 py-1 text-sm font-semibold rounded-full ${statusDisplay.bgColor} ${statusDisplay.color}`}
-                        >
-                          {statusDisplay.icon}
-                          {statusDisplay.text}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div className="flex items-center gap-2 text-gray-600">
-                          <Calendar className="w-4 h-4" />
-                          <span>
-                            {new Date(consultation.date).toLocaleDateString()}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-gray-600">
-                          <Clock className="w-4 h-4" />
-                          <span>{consultation.startTime}</span>
-                        </div>
-                        {consultation.diagnosis && (
-                          <div className="flex items-center gap-2 text-gray-600">
-                            <Stethoscope className="w-4 h-4" />
-                            <span className="truncate">
-                              {consultation.diagnosis}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {consultation.consultationNotes && (
-                        <p className="text-gray-600 text-sm mt-3 line-clamp-2">
-                          {consultation.consultationNotes}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          fetchConsultationDetails(consultation._id);
-                        }}
-                        className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                  : "You haven't had any consultations yet."
+              }
+            />
+          </div>
+        ) : (
+          <>
+            {/* Desktop table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <caption className="sr-only">Consultation history</caption>
+                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-medium">Doctor</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Date</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Diagnosis</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Status</th>
+                    <th scope="col" className="px-5 py-3 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredConsultations.map((consultation) => {
+                    const doctorInfo = getDoctorInfo(consultation);
+                    return (
+                      <tr
+                        key={consultation._id}
+                        className="hover:bg-gray-50 cursor-pointer"
+                        onClick={() => fetchConsultationDetails(consultation._id)}
                       >
-                        <Eye className="w-4 h-4" />
-                        View Details
-                      </button>
-                      {consultation.status === "completed" && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            downloadPrescription(consultation);
-                          }}
-                          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
-                        >
-                          <Download className="w-4 h-4" />
-                          Prescription
-                        </button>
+                        <td className="px-5 py-3">
+                          <p className="font-medium text-gray-900">Dr. {doctorInfo.name}</p>
+                          <p className="text-xs text-gray-500">{doctorInfo.specialization}</p>
+                        </td>
+                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">
+                          {new Date(consultation.date).toLocaleDateString()}
+                          {consultation.startTime && <span className="text-gray-500"> {consultation.startTime}</span>}
+                        </td>
+                        <td className="px-3 py-3 text-gray-700 max-w-[260px] truncate">{consultation.diagnosis || "-"}</td>
+                        <td className="px-3 py-3"><StatusPill status={consultation.status} /></td>
+                        <td className="px-5 py-3"><div className="flex justify-end">{rowActions(consultation)}</div></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile stacked rows */}
+            <ul className="md:hidden divide-y divide-gray-100">
+              {filteredConsultations.map((consultation) => {
+                const doctorInfo = getDoctorInfo(consultation);
+                return (
+                  <li
+                    key={consultation._id}
+                    className="p-4 space-y-2"
+                    onClick={() => fetchConsultationDetails(consultation._id)}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-900">Dr. {doctorInfo.name}</p>
+                        <p className="text-xs text-gray-500">{doctorInfo.specialization}</p>
+                      </div>
+                      <StatusPill status={consultation.status} />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4" aria-hidden="true" />
+                        {new Date(consultation.date).toLocaleDateString()}
+                      </span>
+                      {consultation.startTime && (
+                        <span className="flex items-center gap-1.5">
+                          <Clock className="w-4 h-4" aria-hidden="true" />
+                          {consultation.startTime}
+                        </span>
                       )}
                     </div>
-                  </div>
-                </motion.div>
-              );
-            })
-          )}
-        </motion.div>
-      </motion.div>
+                    {consultation.diagnosis && (
+                      <p className="text-sm text-gray-700 flex items-center gap-1.5">
+                        <Stethoscope className="w-4 h-4 shrink-0 text-gray-500" aria-hidden="true" />
+                        <span className="truncate">{consultation.diagnosis}</span>
+                      </p>
+                    )}
+                    {rowActions(consultation)}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </Panel>
     </div>
   );
 }

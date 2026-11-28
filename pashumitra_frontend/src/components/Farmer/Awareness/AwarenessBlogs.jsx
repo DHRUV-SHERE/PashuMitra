@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { FileText, Download, Eye, X } from "lucide-react";
+import { Panel, EmptyState } from "../../Dashboard";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../../config/api";
@@ -72,18 +73,21 @@ export default function AwarenessBlogs() {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:justify-between items-center mb-6 gap-4">
-        <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <FileText className="w-6 h-6 text-green-600" /> Blogs & Documents
+      <Panel className="mb-4" padded={false}>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:px-5">
+        <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+          <FileText className="w-4 h-4 text-gray-500" aria-hidden="true" /> Blogs & documents
+          <span className="text-xs font-normal text-gray-500">{filteredBlogs.length} shown</span>
         </h2>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           {/* Author Filter */}
           <select
             value={filterAuthor}
             onChange={(e) => setFilterAuthor(e.target.value)}
-            className="border border-gray-300 rounded px-2 py-1"
+            aria-label="Filter by author"
+            className="min-h-[44px] border border-gray-300 rounded-lg bg-white px-3 text-sm"
           >
             <option value="all">All Authors</option>
             {authors.map((a, i) => (
@@ -95,7 +99,8 @@ export default function AwarenessBlogs() {
           <select
             value={filterTag}
             onChange={(e) => setFilterTag(e.target.value)}
-            className="border border-gray-300 rounded px-2 py-1"
+            aria-label="Filter by tag"
+            className="min-h-[44px] border border-gray-300 rounded-lg bg-white px-3 text-sm"
           >
             <option value="all">All Tags</option>
             {tags.map((t, i) => (
@@ -104,7 +109,7 @@ export default function AwarenessBlogs() {
           </select>
 
           {/* Recent Filter */}
-          <label className="flex items-center gap-2 text-gray-700">
+          <label className="flex items-center gap-2 min-h-[44px] text-sm text-gray-700">
             <input
               type="checkbox"
               checked={filterRecent}
@@ -114,39 +119,43 @@ export default function AwarenessBlogs() {
           </label>
         </div>
       </div>
+      </Panel>
 
+      {filteredBlogs.length === 0 && (
+        <EmptyState icon={FileText} title="No documents found" description="Try changing the filters." />
+      )}
       {/* Blog Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
         {filteredBlogs.map((blog) => (
           <div
             key={blog._id}
-            className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition"
+            className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm flex flex-col"
           >
             {/* Header with PDF icon */}
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center">
                 <FileText className="w-5 h-5 text-red-500" />
               </div>
               <span className="text-gray-700 font-medium">PDF</span>
             </div>
 
             {/* Title */}
-            <h3 className="text-xl font-semibold text-blue-600 mb-3">
+            <h3 className="text-base font-semibold text-gray-900 mb-2">
               {blog.title}
             </h3>
 
             {/* Caption */}
-            <p className="text-gray-600 text-sm leading-relaxed mb-4">
+            <p className="text-gray-600 text-sm leading-relaxed mb-3">
               {blog.caption}
             </p>
 
             {/* Author */}
-            <p className="text-gray-500 text-sm mb-6">
+            <p className="text-gray-500 text-sm mb-3">
               By {blog.authorName || "Unknown"}
             </p>
 
             {/* Stats */}
-            <div className="flex items-center gap-6 text-sm text-gray-500 mb-6">
+            <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
               <div className="flex items-center gap-1">
                 <Eye className="w-4 h-4" />
                 <span>{blog.views || 0} views</span>
@@ -158,10 +167,10 @@ export default function AwarenessBlogs() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-3">
+            <div className="flex gap-2 mt-auto">
               <button
                 onClick={() => handleView(blog._id, blog)}
-                className="flex-1 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+                className="flex-1 min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-colors"
               >
                 <Eye className="w-4 h-4" />
                 View
@@ -169,7 +178,7 @@ export default function AwarenessBlogs() {
               {blog.file?.url && (
                 <button
                   onClick={() => handleDownload(blog._id)}
-                  className="flex-1 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+                  className="flex-1 min-h-[44px] border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 px-4 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   Download
@@ -183,9 +192,10 @@ export default function AwarenessBlogs() {
       {/* Modal for PDF Preview */}
       {selectedBlog && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-white w-3/4 h-4/5 rounded-lg relative shadow-xl flex flex-col">
+          <div className="bg-white w-[95vw] sm:w-3/4 h-4/5 rounded-lg relative shadow-xl flex flex-col">
             <button
-              className="absolute top-3 right-3 bg-red-500 text-white rounded-full p-2 hover:bg-red-600"
+              aria-label="Close preview"
+              className="absolute top-3 right-3 bg-gray-900 text-white rounded-full min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-gray-700"
               onClick={() => setSelectedBlog(null)}
             >
               <X className="w-5 h-5" />

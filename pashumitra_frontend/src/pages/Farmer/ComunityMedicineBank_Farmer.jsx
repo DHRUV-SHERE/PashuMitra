@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { API_BASE_URL } from "../../config/api";
+import { PageHeader, Panel, StatCard, EmptyState, Skeleton } from "../../components/Dashboard";
 
 export default function CommunityMedicineBank() {
   const [activeTab, setActiveTab] = useState("available");
@@ -33,16 +34,17 @@ export default function CommunityMedicineBank() {
   const [quantityModal, setQuantityModal] = useState(false);
   const [requestQuantity, setRequestQuantity] = useState(1);
   const [farmerNotes, setFarmerNotes] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user"));
     if (user) {
       if (user.role === "MedicalStore") {
         setStoreData(user);
-        console.log("🏪 Store user data loaded:", user);
+        console.log("Store user data loaded:", user);
       } else if (user.role === "Farmer") {
         setFarmerData(user);
-        console.log("👨‍🌾 Farmer user data loaded:", user);
+        console.log("Farmer user data loaded:", user);
       }
     }
 
@@ -114,7 +116,7 @@ export default function CommunityMedicineBank() {
     try {
       setOrderLoading(selectedMedicine._id);
 
-      console.log("🟡 Starting medicine request for:", selectedMedicine._id);
+      console.log("Starting medicine request for:", selectedMedicine._id);
 
       // Extract store ID properly
       let storeId;
@@ -149,7 +151,7 @@ export default function CommunityMedicineBank() {
         organizationName: selectedMedicine.organizationName,
       };
 
-      console.log("📤 Sending order data:", orderData);
+      console.log("Sending order data:", orderData);
 
       const response = await axios.post(
         `${API_BASE_URL}/api/community-medicine-orders`,
@@ -166,7 +168,7 @@ export default function CommunityMedicineBank() {
         toast.error(response.data.message || "Failed to request medicine");
       }
     } catch (err) {
-      console.error("❌ Error requesting medicine:", err);
+      console.error("Error requesting medicine:", err);
       const errorMessage =
         err.response?.data?.message || "Failed to request medicine";
       toast.error(errorMessage);
@@ -204,8 +206,17 @@ export default function CommunityMedicineBank() {
     return `Max ${limit} units per request`;
   };
 
+  const q = search.trim().toLowerCase();
+  const visibleMedicines = q
+    ? medicines.filter((m) =>
+        [m.medicineName || m.name, m.organizationName || m.donor, m.location]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q))
+      )
+    : medicines;
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div>
       {/* Quantity Modal */}
       <>
         {quantityModal && selectedMedicine && (
@@ -213,17 +224,18 @@ export default function CommunityMedicineBank() {
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           >
             <div
-              className="bg-white rounded-lg max-w-md w-full p-6"
+              className="bg-white rounded-xl max-w-md w-full p-5 max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">
+                <h3 className="text-base font-semibold text-gray-900">
                   Request Medicine
                 </h3>
                 <button
                   onClick={closeQuantityModal}
-                  className="text-gray-400 hover:text-gray-600"
+                  aria-label="Close"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-600"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -248,7 +260,7 @@ export default function CommunityMedicineBank() {
                   <button
                     onClick={() => handleQuantityChange(-1)}
                     disabled={requestQuantity <= 1}
-                    className="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -258,7 +270,7 @@ export default function CommunityMedicineBank() {
                   <button
                     onClick={() => handleQuantityChange(1)}
                     disabled={requestQuantity >= Math.min(selectedMedicine.quantity, selectedMedicine.distributionLimit || 5)}
-                    className="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -273,7 +285,7 @@ export default function CommunityMedicineBank() {
                   value={farmerNotes}
                   onChange={(e) => setFarmerNotes(e.target.value)}
                   placeholder="Any special requirements or notes for the store..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   rows="3"
                 />
               </div>
@@ -281,14 +293,14 @@ export default function CommunityMedicineBank() {
               <div className="flex gap-3">
                 <button
                   onClick={closeQuantityModal}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
+                  className="flex-1 min-h-[44px] px-4 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors duration-150"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleRequestMedicine}
                   disabled={orderLoading === selectedMedicine._id}
-                  className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="flex-1 min-h-[44px] bg-blue-600 text-white text-sm font-medium px-4 rounded-lg hover:bg-blue-700 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {orderLoading === selectedMedicine._id ? (
                     <>
@@ -308,254 +320,207 @@ export default function CommunityMedicineBank() {
         )}
       </>
 
-      {/* Header */}
-      <div
-        className="bg-white shadow-sm"
-      >
-        <div className="max-w-6xl mx-auto px-4 py-8 text-center">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-            Community Medicine Bank
-          </h1>
-          <p className="text-gray-600 max-w-2xl mx-auto mb-6">
-            Access donated medicines from verified medical stores. Request
-            medicines you need for free.
-          </p>
+      <PageHeader
+        title="Community Medicine Bank"
+        description="Access donated medicines from verified medical stores. Request medicines you need for free."
+        actions={
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search medicine or organization"
+              aria-label="Search community medicines"
+              className="w-full min-h-[44px] pl-9 pr-3 border border-gray-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+            />
+          </div>
+        }
+      />
 
-        </div>
-      </div>
+      {activeTab === "available" ? (
+        <div key="available">
+          {!loading && (
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-3 gap-4 mb-4">
+              <StatCard icon={Package} tone="blue" label="Medicines available" value={medicines.length} />
+              <StatCard
+                icon={ShoppingCart}
+                tone="green"
+                label="Total units"
+                value={medicines.reduce((sum, m) => sum + (Number(m.quantity) || 0), 0)}
+              />
+              <StatCard icon={Building} tone="amber" label="Showing" value={visibleMedicines.length} />
+            </div>
+          )}
 
-      {/* Content */}
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <>
-          {activeTab === "available" ? (
-            <div
-              key="available"
-            >
+          <div className="grid gap-4 xl:grid-cols-12 items-start">
+            <div className="xl:col-span-9">
               {loading ? (
-                <div className="flex justify-center items-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4" aria-busy="true" aria-label="Loading medicines">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-56 w-full rounded-xl" />
+                  ))}
                 </div>
-              ) : medicines.length === 0 ? (
-                <div className="text-center py-12">
-                  <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-gray-600 mb-2">
-                    No Medicines Available
-                  </h3>
-                  <p className="text-gray-500">
-                    Check back later for available community medicines.
-                  </p>
-                </div>
+              ) : visibleMedicines.length === 0 ? (
+                <EmptyState
+                  icon={Package}
+                  title={search ? "No matching medicines" : "No medicines available"}
+                  description={
+                    search
+                      ? "Try a different search."
+                      : "Check back later for available community medicines."
+                  }
+                />
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {medicines.map((medicine, index) => {
-                    const statusBadge = getStatusBadge(
-                      medicine.status || medicine.condition
-                    );
+                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                  {visibleMedicines.map((medicine) => {
+                    const statusBadge = getStatusBadge(medicine.status || medicine.condition);
 
                     return (
-                      <div
-                        key={medicine._id || medicine.id}
-                        className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300"
-                      >
-                        <div className="flex justify-between items-start mb-4">
-                          <h3 className="text-lg font-semibold text-gray-900">
+                      <Panel key={medicine._id || medicine.id} className="flex flex-col">
+                        <div className="flex justify-between items-start gap-2 mb-3">
+                          <h3 className="text-base font-semibold text-gray-900">
                             {medicine.medicineName || medicine.name}
                           </h3>
                           <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${statusBadge.color}`}
+                            className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${statusBadge.color}`}
                           >
                             {statusBadge.label}
                           </span>
                         </div>
 
-                        <div className="space-y-2 mb-4">
-                          <div className="flex items-center text-sm text-gray-600">
-                            <Package className="w-4 h-4 mr-2" />
-                            <span>
-                              Type: {medicine.medicineType || medicine.type}
-                            </span>
+                        <div className="space-y-1.5 mb-3 text-sm text-gray-600">
+                          <div className="flex items-center">
+                            <Package className="w-4 h-4 mr-2 shrink-0" aria-hidden="true" />
+                            <span>Type: {medicine.medicineType || medicine.type}</span>
                           </div>
-                          <div className="flex items-center text-sm text-gray-600">
-                            <span className="font-medium">
-                              Quantity: {medicine.quantity} units
-                            </span>
+                          <div className="flex items-center">
+                            <span className="font-medium">Quantity: {medicine.quantity} units</span>
                           </div>
                           {medicine.expiryDate && (
-                            <div className="flex items-center text-sm text-gray-600">
-                              <Calendar className="w-4 h-4 mr-2" />
-                              <span>
-                                Expires:{" "}
-                                {new Date(
-                                  medicine.expiryDate
-                                ).toLocaleDateString()}
-                              </span>
+                            <div className="flex items-center">
+                              <Calendar className="w-4 h-4 mr-2 shrink-0" aria-hidden="true" />
+                              <span>Expires: {new Date(medicine.expiryDate).toLocaleDateString()}</span>
                             </div>
                           )}
-                          <div className="flex items-center text-sm text-gray-600">
-                            <User className="w-4 h-4 mr-2" />
-                            <span>
-                              Organization:{" "}
-                              {medicine.organizationName || medicine.donor}
-                            </span>
+                          <div className="flex items-center">
+                            <User className="w-4 h-4 mr-2 shrink-0" aria-hidden="true" />
+                            <span>Organization: {medicine.organizationName || medicine.donor}</span>
                           </div>
-                          <div className="flex items-center text-sm text-gray-600">
-                            <MapPin className="w-4 h-4 mr-2" />
+                          <div className="flex items-center">
+                            <MapPin className="w-4 h-4 mr-2 shrink-0" aria-hidden="true" />
                             <span>Location: {medicine.location}</span>
                           </div>
                           {medicine.storeId ? (
-                            <div className="flex items-center text-sm text-gray-600">
-                              <Building className="w-4 h-4 mr-2 text-purple-500" />
-                              <span>
-                                Store: {medicine.storeId.email}
-                              </span>
+                            <div className="flex items-center">
+                              <Building className="w-4 h-4 mr-2 shrink-0 text-purple-500" aria-hidden="true" />
+                              <span className="break-all">Store: {medicine.storeId.email}</span>
                             </div>
                           ) : (
-                            <div className="flex items-center text-sm text-yellow-600">
+                            <div className="flex items-center text-yellow-700">
                               <span>Store information loading...</span>
                             </div>
                           )}
                           {medicine.distributionLimit && (
-                            <div className="flex items-center text-sm text-blue-600">
+                            <div className="flex items-center text-blue-700">
                               <span>{getDistributionLimitText(medicine)}</span>
                             </div>
                           )}
                         </div>
 
                         {medicine.description && (
-                          <div className="mb-4 p-3 bg-gray-50 rounded-md">
-                            <p className="text-sm text-gray-600">
-                              {medicine.description}
-                            </p>
+                          <div className="mb-3 p-3 bg-gray-50 rounded-lg">
+                            <p className="text-sm text-gray-600">{medicine.description}</p>
                           </div>
                         )}
 
-                        <div className="flex gap-2">
+                        {medicine.isFree && (
+                          <div className="mb-3">
+                            <span className="inline-block px-2 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-full">
+                              Free Medicine
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex gap-2 mt-auto">
                           <button
                             onClick={() => openQuantityModal(medicine)}
                             disabled={
                               orderLoading === (medicine._id || medicine.id) ||
-                              (medicine.status &&
-                                medicine.status !== "Available") ||
+                              (medicine.status && medicine.status !== "Available") ||
                               !farmerData
                             }
-                            className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors duration-200 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            className="flex-1 min-h-[44px] bg-blue-600 text-white px-3 rounded-lg hover:bg-blue-700 transition-colors duration-150 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                           >
                             {orderLoading === (medicine._id || medicine.id) ? (
                               <>
-                                <Clock className="w-4 h-4 animate-spin" />
+                                <Clock className="w-4 h-4 animate-spin" aria-hidden="true" />
                                 Requesting...
                               </>
                             ) : (
                               <>
-                                <ShoppingCart className="w-4 h-4" />
-                                {!farmerData
-                                  ? "Login to Request"
-                                  : "Request Medicine"}
+                                <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+                                {!farmerData ? "Login to Request" : "Request Medicine"}
                               </>
                             )}
                           </button>
                           <button
                             onClick={() => handleContactDonor(medicine)}
-                            className="px-4 py-2 border border-blue-600 text-blue-600 rounded-md hover:bg-blue-50 transition-colors duration-200 text-sm font-medium flex items-center gap-2"
+                            className="min-h-[44px] px-3 border border-gray-300 bg-white text-gray-800 rounded-lg hover:bg-gray-50 transition-colors duration-150 text-sm font-medium flex items-center gap-2"
                           >
-                            <Phone className="w-4 h-4" />
+                            <Phone className="w-4 h-4" aria-hidden="true" />
                             Contact
                           </button>
                         </div>
-
-                        {medicine.isFree && (
-                          <div className="mt-3 text-center">
-                            <span className="inline-block px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">
-                              Free Medicine
-                            </span>
-                          </div>
-                        )}
-                      </div>
+                      </Panel>
                     );
                   })}
                 </div>
               )}
-
-              {/* Information Section */}
-              <div className="mt-12 bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                  How It Works
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="text-center">
-                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Package className="w-6 h-6 text-blue-600" />
-                    </div>
-                    <h4 className="font-medium text-gray-900 mb-2">
-                      Browse Medicines
-                    </h4>
-                    <p className="text-sm text-gray-600">
-                      View available community-donated medicines from verified
-                      stores
-                    </p>
-                  </div>
-                  <div className="text-center">
-                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <ShoppingCart className="w-6 h-6 text-green-600" />
-                    </div>
-                    <h4 className="font-medium text-gray-900 mb-2">
-                      Request Medicine
-                    </h4>
-                    <p className="text-sm text-gray-600">
-                      Choose quantity and send request for the medicine you need
-                    </p>
-                  </div>
-                  <div className="text-center">
-                    <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Phone className="w-6 h-6 text-purple-600" />
-                    </div>
-                    <h4 className="font-medium text-gray-900 mb-2">
-                      Get Medicine
-                    </h4>
-                    <p className="text-sm text-gray-600">
-                      The store will contact you to arrange pickup
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
-          ) : (
-            <div
-              key="donate"
-              className="max-w-2xl mx-auto"
+
+            {/* How it works */}
+            <Panel title="How it works" className="xl:col-span-3">
+              <ol className="space-y-4">
+                {[
+                  { icon: Package, tint: "bg-blue-50 text-blue-600", title: "Browse medicines", text: "View available community-donated medicines from verified stores." },
+                  { icon: ShoppingCart, tint: "bg-green-50 text-green-600", title: "Request medicine", text: "Choose quantity and send request for the medicine you need." },
+                  { icon: Phone, tint: "bg-purple-50 text-purple-600", title: "Get medicine", text: "The store will contact you to arrange pickup." },
+                ].map((step) => {
+                  const StepIcon = step.icon;
+                  return (
+                    <li key={step.title} className="flex gap-3">
+                      <span className={`h-9 w-9 shrink-0 rounded-lg flex items-center justify-center ${step.tint}`}>
+                        <StepIcon className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-900">{step.title}</h4>
+                        <p className="text-sm text-gray-600">{step.text}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </Panel>
+          </div>
+        </div>
+      ) : (
+        <div key="donate">
+          <Panel title="Medicine donation" description="Only verified medical stores can donate medicines to the community bank.">
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+              <p className="text-yellow-800 text-sm">
+                <strong>Medical Store Owners:</strong> Please login with your store account to donate medicines.
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveTab("available")}
+              className="bg-blue-600 text-white min-h-[44px] px-5 rounded-lg hover:bg-blue-700 transition-colors duration-150 text-sm font-medium"
             >
-              <div className="bg-white rounded-lg shadow-md p-8">
-                <div className="text-center mb-6">
-                  <Package className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                    Medicine Donation
-                  </h2>
-                  <p className="text-gray-600">
-                    Only verified medical stores can donate medicines to the
-                    community bank.
-                  </p>
-                </div>
-
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-                  <p className="text-yellow-800 text-sm text-center">
-                    <strong>Medical Store Owners:</strong> Please login with
-                    your store account to donate medicines.
-                  </p>
-                </div>
-
-                <div className="text-center">
-                  <button
-                    onClick={() => setActiveTab("available")}
-                    className="bg-blue-600 text-white py-3 px-6 rounded-md hover:bg-blue-700 transition-colors duration-200 font-medium"
-                  >
-                    Back to Available Medicines
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </>
-      </div>
+              Back to Available Medicines
+            </button>
+          </Panel>
+        </div>
+      )}
     </div>
   );
 }

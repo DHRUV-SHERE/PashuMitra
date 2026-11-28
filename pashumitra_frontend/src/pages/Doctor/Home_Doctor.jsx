@@ -26,14 +26,15 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config/api";
+import { PageHeader, Panel, StatCard, StatusBadge as Badge, EmptyState as EmptyBox, Skeleton } from "../../components/Dashboard";
 
-const STATUS_STYLES = {
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  approved: "bg-green-50 text-green-700 border-green-200",
-  completed: "bg-green-50 text-green-700 border-green-200",
-  rejected: "bg-red-50 text-red-700 border-red-200",
-  cancelled: "bg-red-50 text-red-700 border-red-200",
-  follow_up: "bg-blue-50 text-blue-700 border-blue-200",
+const STATUS_TONES = {
+  pending: "amber",
+  approved: "green",
+  completed: "green",
+  rejected: "red",
+  cancelled: "red",
+  follow_up: "blue",
 };
 
 const STATUS_LABELS = {
@@ -47,66 +48,26 @@ const STATUS_LABELS = {
 
 function StatusBadge({ status }) {
   const key = status || "pending";
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium ${
-        STATUS_STYLES[key] || "bg-blue-50 text-blue-700 border-blue-200"
-      }`}
-    >
-      {STATUS_LABELS[key] || key}
-    </span>
-  );
+  return <Badge tone={STATUS_TONES[key] || "blue"}>{STATUS_LABELS[key] || key}</Badge>;
 }
 
-function StatCard({ icon: Icon, label, value, tint, loading }) {
+function SectionCard({ title, action, children }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm flex items-center gap-4">
-      <div className={`rounded-lg p-3 shrink-0 ${tint}`}>
-        <Icon size={20} aria-hidden="true" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm text-gray-500">{label}</p>
-        {loading ? (
-          <div className="h-8 w-12 mt-1 rounded bg-gray-100 animate-pulse" />
-        ) : (
-          <p className="text-2xl font-semibold text-gray-900">{value}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function SectionCard({ title, icon: Icon, action, children }) {
-  return (
-    <section className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          {Icon && <Icon size={18} className="text-blue-600" aria-hidden="true" />}
-          {title}
-        </h2>
-        {action}
-      </div>
+    <Panel title={title} actions={action}>
       {children}
-    </section>
+    </Panel>
   );
 }
 
-function EmptyState({ icon: Icon, text }) {
-  return (
-    <div className="flex flex-col items-center justify-center text-center py-8 text-gray-500">
-      <div className="rounded-full bg-gray-100 p-3 mb-3">
-        <Icon size={20} aria-hidden="true" />
-      </div>
-      <p className="text-sm">{text}</p>
-    </div>
-  );
+function EmptyState({ icon, text }) {
+  return <EmptyBox icon={icon} title={text} />;
 }
 
 function RowSkeleton({ rows = 3 }) {
   return (
-    <div className="space-y-3" aria-busy="true">
+    <div className="space-y-2" aria-busy="true">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-14 rounded-lg bg-gray-100 animate-pulse" />
+        <Skeleton key={i} className="h-12 w-full animate-pulse" />
       ))}
     </div>
   );
@@ -141,14 +102,6 @@ const isSameDay = (d) => {
   const dt = new Date(d);
   return !isNaN(dt.getTime()) && dt.toDateString() === new Date().toDateString();
 };
-
-const quickActions = [
-  { label: "Manage schedule", icon: CalendarClock, path: "/doctor/Profile" },
-  { label: "Consultations", icon: MessageCircle, path: "/doctor/consultations" },
-  { label: "Awareness posts & blogs", icon: FileText, path: "/doctor/Awareness" },
-  { label: "Campaigns", icon: Target, path: "/doctor/Awareness" },
-  { label: "Patient history", icon: History, path: "/doctor/Patient_History" },
-];
 
 export default function DoctorDashboard() {
   const navigate = useNavigate();
@@ -336,66 +289,60 @@ export default function DoctorDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            {firstName ? `Welcome, Dr. ${firstName}` : "Doctor dashboard"}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">{todayLabel}</p>
-        </div>
-
-        {/* Summary cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <>
+      <PageHeader
+        title={firstName ? `Welcome, Dr. ${firstName}` : "Doctor dashboard"}
+        description={todayLabel}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => navigate("/doctor/Profile")}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <CalendarClock size={16} aria-hidden="true" /> Manage schedule
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/doctor/consultations")}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              <MessageCircle size={16} aria-hidden="true" /> Consultations
+            </button>
+          </>
+        }
+      />
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
             icon={Inbox}
             label="Pending requests"
-            value={pending.length}
-            tint="bg-amber-50 text-amber-600"
-            loading={requestsLoading}
+            value={requestsLoading ? "-" : pending.length}
+            tone="amber"
           />
           <StatCard
             icon={CalendarDays}
             label="Today's appointments"
-            value={todays.length}
-            tint="bg-blue-50 text-blue-600"
-            loading={requestsLoading}
+            value={requestsLoading ? "-" : todays.length}
+            tone="blue"
           />
           <StatCard
             icon={Stethoscope}
             label="Patients treated"
-            value={treatedCount}
-            tint="bg-green-50 text-green-600"
-            loading={historyLoading}
+            value={historyLoading ? "-" : treatedCount}
+            tone="green"
           />
           <StatCard
             icon={Megaphone}
             label="Upcoming campaigns"
-            value={campaigns.length}
-            tint="bg-blue-50 text-blue-600"
-            loading={campaignsLoading}
+            value={campaignsLoading ? "-" : campaigns.length}
+            tone="blue"
           />
         </div>
 
-        {/* Quick actions */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {quickActions.map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              onClick={() => navigate(a.path)}
-              className="flex items-center gap-3 min-h-[44px] bg-white rounded-xl border border-gray-200 px-4 py-3 shadow-sm text-left text-sm font-medium text-gray-700 hover:border-blue-300 hover:text-blue-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              <a.icon size={18} className="text-blue-600 shrink-0" aria-hidden="true" />
-              {a.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           {/* Pending queue */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="xl:col-span-2 space-y-4">
             <SectionCard
               title={`Pending requests${pending.length ? ` (${pending.length})` : ""}`}
               icon={Inbox}
@@ -403,7 +350,7 @@ export default function DoctorDashboard() {
                 <button
                   type="button"
                   onClick={() => navigate("/doctor/consultations")}
-                  className="inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                  className="inline-flex items-center gap-1 min-h-[36px] text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
                 >
                   All consultations <ArrowRight size={14} aria-hidden="true" />
                 </button>
@@ -481,7 +428,7 @@ export default function DoctorDashboard() {
                 <button
                   type="button"
                   onClick={() => navigate("/doctor/Patient_History")}
-                  className="inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                  className="inline-flex items-center gap-1 min-h-[36px] text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
                 >
                   View all <ArrowRight size={14} aria-hidden="true" />
                 </button>
@@ -523,7 +470,7 @@ export default function DoctorDashboard() {
             </SectionCard>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             {/* Today's schedule */}
             <SectionCard title="Today's schedule" icon={CalendarDays}>
               {requestsLoading ? (
@@ -563,7 +510,7 @@ export default function DoctorDashboard() {
                 <button
                   type="button"
                   onClick={() => navigate("/doctor/Awareness")}
-                  className="inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                  className="inline-flex items-center gap-1 min-h-[36px] text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
                 >
                   Manage <ArrowRight size={14} aria-hidden="true" />
                 </button>
@@ -590,6 +537,6 @@ export default function DoctorDashboard() {
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

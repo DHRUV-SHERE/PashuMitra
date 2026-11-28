@@ -12,6 +12,7 @@ import {
   Search,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config/api";
+import { PageHeader, Panel, EmptyState } from "../../components/Dashboard";
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -31,7 +32,7 @@ export default function NotificationsPage() {
         setNotifications(res.data || []);
       } catch (err) {
         console.error(
-          "❌ Error fetching notifications:",
+          "Error fetching notifications:",
           err.response?.data || err.message
         );
       }
@@ -56,7 +57,7 @@ export default function NotificationsPage() {
       );
     } catch (err) {
       console.error(
-        "❌ Error marking notification as read:",
+        "Error marking notification as read:",
         err.response?.data || err.message
       );
     }
@@ -79,7 +80,7 @@ export default function NotificationsPage() {
       );
     } catch (err) {
       console.error(
-        "❌ Error marking all as read:",
+        "Error marking all as read:",
         err.response?.data || err.message
       );
     }
@@ -92,7 +93,7 @@ export default function NotificationsPage() {
       setNotifications((prev) => prev.filter((n) => n._id !== id));
     } catch (err) {
       console.error(
-        "❌ Error deleting notification:",
+        "Error deleting notification:",
         err.response?.data || err.message
       );
     }
@@ -108,197 +109,129 @@ export default function NotificationsPage() {
     )
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+  const unreadCount = notifications.filter((n) => !n.isReadBy?.includes(storedId)).length;
+  const tabs = [
+    { key: "all", label: "All", icon: Inbox },
+    { key: "consultation", label: "Consultations", icon: Clock },
+    { key: "system", label: "System", icon: X },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
-      <div className="mx-auto max-w-5xl">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-blue-600 text-white shadow">
-              <Bell className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-lg md:text-2xl font-semibold text-gray-900">
-                Notifications
-              </h1>
-              <p className="text-sm text-gray-500">
-                All important updates, requests and alerts.
-              </p>
-            </div>
+    <div>
+      <PageHeader
+        title="Notifications"
+        description={`${unreadCount} unread of ${notifications.length} total. Updates, requests and alerts.`}
+        actions={
+          <>
+            <button
+              onClick={markAllRead}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              <CheckCircle className="w-4 h-4" aria-hidden="true" />
+              Mark all read
+            </button>
+            <button
+              onClick={() => setNotifications([])}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <Trash className="w-4 h-4" aria-hidden="true" />
+              Clear all
+            </button>
+          </>
+        }
+      />
+
+      <Panel padded={false}>
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 p-3 sm:px-5 border-b border-gray-200 md:flex-row md:items-center md:justify-between">
+          <div role="tablist" aria-label="Filter notifications" className="inline-flex self-start rounded-lg bg-gray-100 p-1">
+            {tabs.map((t) => {
+              const TabIcon = t.icon;
+              return (
+                <button
+                  key={t.key}
+                  role="tab"
+                  aria-selected={filter === t.key}
+                  onClick={() => setFilter(t.key)}
+                  className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    filter === t.key ? "bg-white text-blue-700 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <TabIcon className="w-4 h-4" aria-hidden="true" />
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
-
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-10 pr-3 py-2 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-                placeholder="Search notifications..."
-                aria-label="Search notifications"
-              />
-            </div>
-
-            <div className="hidden sm:flex items-center gap-2">
-              <button
-                onClick={markAllRead}
-                className="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                Mark all read
-              </button>
-            </div>
-
-            <div className="sm:hidden">
-              <button
-                onClick={markAllRead}
-                className="p-2 rounded-full bg-blue-600 text-white"
-              >
-                <CheckCircle className="w-4 h-4" />
-              </button>
-            </div>
+          <div className="relative md:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Search notifications"
+              aria-label="Search notifications"
+            />
           </div>
         </div>
 
-        {/* Content */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          {/* Filters / Left column */}
-          <aside className="md:col-span-1 bg-white p-4 rounded-lg shadow-sm h-fit">
-            <h3 className="text-sm font-medium text-gray-700 mb-3">Filters</h3>
-            <div className="flex flex-col gap-2">
-              <button
-                onClick={() => setFilter("all")}
-                className={`text-left px-3 py-2 rounded-md w-full ${
-                  filter === "all"
-                    ? "bg-blue-50 border border-blue-200 text-blue-700"
-                    : "text-gray-600"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Inbox className="w-4 h-4" />
-                  <span>All</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => setFilter("consultation")}
-                className={`text-left px-3 py-2 rounded-md w-full ${
-                  filter === "consultation"
-                    ? "bg-blue-50 border border-blue-200 text-blue-700"
-                    : "text-gray-600"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  <span>Consultations</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => setFilter("system")}
-                className={`text-left px-3 py-2 rounded-md w-full ${
-                  filter === "system"
-                    ? "bg-blue-50 border border-blue-200 text-blue-700"
-                    : "text-gray-600"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <X className="w-4 h-4" />
-                  <span>System</span>
-                </div>
-              </button>
-
-              <div className="mt-4 border-t pt-4">
-                <h4 className="text-xs text-gray-500 mb-2">Quick actions</h4>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setNotifications([])}
-                    className="flex-1 px-3 py-2 rounded-md bg-red-50 text-red-700 text-sm border border-red-100"
+        {filtered.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={Bell}
+              title="No notifications"
+              description="You are all caught up."
+            />
+          </div>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {filtered.map((n) => {
+              const hasRead = n.isReadBy?.includes(storedId);
+              return (
+                <li
+                  key={n._id}
+                  className={`flex items-start gap-3 px-3 sm:px-5 py-3 ${hasRead ? "bg-white" : "bg-blue-50"}`}
+                >
+                  <span
+                    className={`mt-0.5 h-9 w-9 shrink-0 rounded-full flex items-center justify-center ${
+                      hasRead ? "bg-gray-100 text-gray-500" : "bg-blue-600 text-white"
+                    }`}
                   >
-                    <Trash className="w-4 h-4 mr-2 inline" /> Clear all
-                  </button>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Notifications list */}
-          <main className="md:col-span-3">
-            <div className="bg-white rounded-lg shadow-sm p-4">
-              <>
-                {filtered.length === 0 ? (
-                  <div
-                    className="text-center py-12 text-gray-500"
-                  >
-                    <p className="mb-2">No notifications</p>
-                    <p className="text-xs">You are all caught up</p>
-                  </div>
-                ) : (
-                  filtered.map((n) => {
-                    const hasRead = n.isReadBy?.includes(storedId);
-                    return (
-                      <article
-                        key={n._id}
-                        layout
-                        className={`flex items-start gap-4 p-4 rounded-lg mb-3 border ${
-                          hasRead
-                            ? "border-gray-100 bg-white"
-                            : "border-blue-100 bg-blue-50"
-                        }`}
+                    <Bell className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-semibold text-gray-900">{n.title}</h4>
+                        <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
+                      </div>
+                      <time className="text-xs text-gray-500 shrink-0">
+                        {new Date(n.createdAt).toLocaleString()}
+                      </time>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      {!hasRead && (
+                        <button
+                          onClick={() => markAsRead(n._id)}
+                          className="text-sm min-h-[44px] px-3 rounded-lg bg-white border border-blue-200 text-blue-700 hover:bg-blue-50"
+                        >
+                          Mark read
+                        </button>
+                      )}
+                      <button
+                        onClick={() => deleteNotification(n._id)}
+                        className="text-sm min-h-[44px] px-3 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
                       >
-                        <div className="shrink-0 mt-1">
-                          <div
-                            className={`h-10 w-10 rounded-full flex items-center justify-center ${
-                              hasRead
-                                ? "bg-white text-blue-600 border border-gray-100"
-                                : "bg-blue-600 text-white"
-                            }`}
-                          >
-                            <Bell className="w-5 h-5" />
-                          </div>
-                        </div>
-
-                        <div className="flex-1">
-                          <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <h4 className="text-sm font-semibold text-gray-900">
-                                {n.title}
-                              </h4>
-                              <p className="text-xs text-gray-600 mt-1">
-                                {n.message}
-                              </p>
-                            </div>
-                            <div className="text-xs text-gray-400 text-right">
-                              <div>
-                                {new Date(n.createdAt).toLocaleString()}
-                              </div>
-                              <div className="mt-2 flex items-center gap-2">
-                                {!hasRead && (
-                                  <button
-                                    onClick={() => markAsRead(n._id)}
-                                    className="text-xs px-2 py-1 rounded bg-white border border-blue-200 text-blue-700"
-                                  >
-                                    Mark read
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => deleteNotification(n._id)}
-                                  className="text-xs px-2 py-1 rounded bg-white border border-gray-200 text-gray-600"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })
-                )}
-              </>
-            </div>
-          </main>
-        </div>
-      </div>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }
