@@ -18,7 +18,7 @@ An old commit in git history contained `pashumitra_backend/.env`. Treat these as
 
 1. **MongoDB Atlas** – Database Access → edit the user → new password (or create a new user, delete the old one).
 2. **Cloudinary** – Settings → API Keys → generate a new key/secret.
-3. **Gmail app password** (`EMAIL_PASS`) – Google Account → Security → App passwords → revoke the old one, create a new one.
+3. **Email credentials** – if you used a Gmail app password (`EMAIL_PASS`), revoke it (Google Account → Security → App passwords). Email now goes through Brevo; create a new Brevo API key (see "Brevo setup" below).
 4. **OpenCage** – dashboard → regenerate the API key.
 
 Put the *new* values in your local `pashumitra_backend/.env` and in Render. Never commit `.env`.
@@ -55,11 +55,27 @@ When you create your personal repo, consider pushing a **fresh history** (see se
 | `SOCKET_AUTH_REQUIRED` | `true` (frontends send the token) |
 | `ADMIN_EMAIL` | email that receives contact-form mail and seeds the first admin |
 | `ADMIN_PASSWORD` | strong password; used once to create the first admin if none exists |
-| `EMAIL_USER` / `EMAIL_PASS` | Gmail address + new app password |
+| `BREVO_API_KEY` | Brevo v3 API key (see "Brevo setup" below) |
+| `BREVO_SENDER_EMAIL` | sender address verified in Brevo (required) |
+| `BREVO_SENDER_NAME` | display name, default `PashuMitra` |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | new Cloudinary credentials |
 | `OPENCAGE_API_KEY` | new key |
 
 4. Deploy. Open `https://<service>.onrender.com/api/health` → should return `{"status":"Server is running"...}`.
+
+### Brevo setup (email)
+
+Render's free tier blocks outbound SMTP ports, so the backend sends mail through Brevo's HTTPS API instead.
+
+1. Create a free account at brevo.com.
+2. **Senders & IP → Senders → Add a sender** – enter the email address you want mail to come from and verify it via the confirmation email.
+3. **SMTP & API → API Keys → Generate a new API key** (v3) and copy it.
+4. In Render → Environment, set `BREVO_API_KEY` (the key), `BREVO_SENDER_EMAIL` (the verified sender) and optionally `BREVO_SENDER_NAME`.
+
+Notes:
+- The free plan allows about 300 emails/day, plenty for password resets and contact-form mail.
+- Until you authenticate a domain (SPF/DKIM) mail may land in spam; a verified single sender works fine for a demo.
+- If `BREVO_API_KEY` is unset the backend falls back to SMTP (`EMAIL_USER`/`EMAIL_PASS`), which only works locally.
 
 Notes:
 - Free tier sleeps after ~15 min idle; first request takes ~30–60 s. For a demo, open the health URL a minute before presenting (or use a free uptime pinger).

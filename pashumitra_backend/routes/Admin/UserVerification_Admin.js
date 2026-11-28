@@ -56,7 +56,9 @@ router.get("/", async (req, res) => {
         $project: {
           verificationDocument: 1,
           verificationStatus: 1,
+          licenseNumber: 1,
           createdAt: 1,
+          updatedAt: 1,
           "user.email": 1,
           "user.phone": 1,
           "user.role": 1,
@@ -129,7 +131,9 @@ router.get("/:id", async (req, res) => {
         $project: {
           verificationDocument: 1,
           verificationStatus: 1,
+          licenseNumber: 1,
           createdAt: 1,
+          updatedAt: 1,
           "user.email": 1,
           "user.phone": 1,
           "user.role": 1,
@@ -161,6 +165,7 @@ router.put("/:id/approve", async (req, res) => {
       { verificationStatus: "approved", isVerified: true },
       { new: true }
     );
+    if (!verification) return res.status(404).json({ error: "Verification not found" });
     res.json({ success: true, verification });
   } catch (err) {
     res.status(500).json({ error: "Failed to approve" });
@@ -170,12 +175,13 @@ router.put("/:id/approve", async (req, res) => {
 // ✅ Reject verification
 router.put("/:id/reject", async (req, res) => {
   try {
-    const { reason } = req.body;
+    const { reason } = req.body || {};
     const verification = await UserVerification.findByIdAndUpdate(
       req.params.id,
       { verificationStatus: "rejected", isVerified: false },
       { new: true }
     );
+    if (!verification) return res.status(404).json({ error: "Verification not found" });
     res.json({ success: true, verification, reason });
   } catch (err) {
     res.status(500).json({ error: "Failed to reject" });

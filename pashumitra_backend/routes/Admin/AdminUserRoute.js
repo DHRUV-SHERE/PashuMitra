@@ -11,7 +11,7 @@ router.get("/stats", async (req, res) => {
     const totalFarmers = await User.countDocuments({ role: "Farmer" });
     const totalDoctors = await User.countDocuments({ role: "Doctor" });
     const totalStores = await User.countDocuments({ role: "MedicalStore" });
-    const pendingVerifications = await UserVerification.countDocuments({ verificationStatus: "Pending" });
+    const pendingVerifications = await UserVerification.countDocuments({ verificationStatus: "pending" });
 
     res.json({
       totalFarmers,
@@ -29,6 +29,9 @@ router.get("/stats", async (req, res) => {
 router.get('/users/:role', async (req, res) => {
   try {
     const role = req.params.role; // Farmer, Doctor, MedicalStore
+    if (!["Farmer", "Doctor", "MedicalStore"].includes(role)) {
+      return res.status(400).json({ message: "Invalid role" });
+    }
     const users = await User.find({ role }).select("-password");
 
     const usersWithProfiles = await Promise.all(

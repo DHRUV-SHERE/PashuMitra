@@ -75,6 +75,12 @@ router.put("/user/:userId/readall", requireSelfOrAdmin("userId"), async (req, re
 // ✅ Delete a notification
 router.delete("/:id", async (req, res) => {
   try {
+    const note = await Notification.findById(req.params.id).select("userIds");
+    if (!note) return res.status(404).json({ error: "Notification not found" });
+    const isOwner = (note.userIds || []).some((u) => String(u) === req.user.id);
+    if (req.user.role !== "Admin" && !isOwner) {
+      return res.status(403).json({ error: "You can only delete your own notifications" });
+    }
     await Notification.findByIdAndDelete(req.params.id);
     res.json({ message: "Notification deleted" });
   } catch (err) {

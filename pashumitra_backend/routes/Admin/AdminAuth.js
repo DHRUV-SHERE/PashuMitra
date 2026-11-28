@@ -6,6 +6,9 @@ const Admin = require("../../models/Common/Admin");
 const { protect, requireRole, signToken } = require("../../middleware/auth");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 128; // bcrypt only uses the first 72 bytes; cap to avoid silly payloads
+const ci = { locale: "en", strength: 2 }; // case-insensitive email matching (same as login)
 
 // Public: admin login
 router.post("/login", async (req, res) => {
@@ -43,6 +46,52 @@ router.post("/login", async (req, res) => {
 // Everything below requires an authenticated Admin
 router.use(protect, requireRole("Admin"));
 
+// Who am I (shows the signed-in email on the Settings page)
+router.get("/me", async (req, res) => {
+  try {
+    const admin = await Admin.findById(req.user.id, "email");
+    if (!admin) return res.status(404).json({ success: false, message: "Admin account not found" });
+    res.json({ success: true, admin: { id: admin._id, email: admin.email } });
+  } catch (err) {
+    console.error("Admin me error:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+// Change own password: { currentPassword, newPassword }
+router.put("/change-password", async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: "Current and new password are required" });
+    }
+    if (newPassword.length < MIN_PASSWORD) {
+      return res.status(400).json({ success: false, message: `New password must be at least ${MIN_PASSWORD} characters long` });
+    }
+    if (newPassword.length > MAX_PASSWORD) {
+      return res.status(400).json({ success: false, message: `New password must be at most ${MAX_PASSWORD} characters long` });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ success: false, message: "New password must be different from the current password" });
+    }
+
+    const admin = await Admin.findById(req.user.id);
+    if (!admin) return res.status(404).json({ success: false, message: "Admin account not found" });
+
+    const ok = Admin.isHashed(admin.password)
+      ? await bcrypt.compare(currentPassword, admin.password)
+      : admin.password === currentPassword; // legacy plaintext
+    if (!ok) return res.status(400).json({ success: false, message: "Current password is incorrect" }); // 400 (not 401) so the client does not treat it as an expired session
+
+    admin.password = newPassword; // pre-save hook hashes it
+    await admin.save();
+    res.json({ success: true, message: "Password updated successfully" });
+  } catch (err) {
+    console.error("Admin change-password error:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
 // ✅ Create admin
 router.post("/create", async (req, res) => {
   try {
@@ -51,9 +100,10 @@ router.post("/create", async (req, res) => {
       return res.status(400).json({ success: false, message: "Email and password required" });
     }
     if (!EMAIL_RE.test(email.trim())) return res.status(400).json({ success: false, message: "A valid email is required" });
-    if (password.length < 8) return res.status(400).json({ success: false, message: "Password must be at least 8 characters long" });
+    if (password.length < MIN_PASSWORD) return res.status(400).json({ success: false, message: "Password must be at least 8 characters long" });
+    if (password.length > MAX_PASSWORD) return res.status(400).json({ success: false, message: `Password must be at most ${MAX_PASSWORD} characters long` });
 
-    const exists = await Admin.findOne({ email: email.trim() });
+    const exists = await Admin.findOne({ email: email.trim() }).collation(ci);
     if (exists) return res.status(409).json({ success: false, message: "Admin already exists" });
 
     const newAdmin = new Admin({ email: email.trim(), password });
@@ -81,8 +131,15 @@ router.delete("/remove", async (req, res) => {
   try {
     const { email } = req.body || {};
     if (typeof email !== "string" || !email) return res.status(400).json({ success: false, message: "Email required" });
-    const deleted = await Admin.findOneAndDelete({ email });
-    if (!deleted) return res.status(404).json({ success: false, message: "Admin not found" });
+    const target = await Admin.findOne({ email: email.trim() }).collation(ci);
+    if (!target) return res.status(404).json({ success: false, message: "Admin not found" });
+    if (String(target._id) === String(req.user.id)) {
+      return res.status(400).json({ success: false, message: "You cannot remove your own account" });
+    }
+    if ((await Admin.countDocuments()) <= 1) {
+      return res.status(400).json({ success: false, message: "Cannot remove the last remaining admin" });
+    }
+    await Admin.deleteOne({ _id: target._id });
 
     res.json({ success: true, message: "Admin removed successfully" });
   } catch (err) {

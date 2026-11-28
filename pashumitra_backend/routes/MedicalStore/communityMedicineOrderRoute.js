@@ -712,6 +712,13 @@ router.get("/:orderId", async (req, res) => {
       });
     }
 
+    // Farmer who owns the order, any medical store (fulfilment/transfers), or Admin
+    const ownerId = String(order.farmerId?._id || order.farmerId);
+    if (!["Farmer", "MedicalStore", "Admin"].includes(req.user.role) ||
+        (req.user.role === "Farmer" && ownerId !== req.user.id)) {
+      return res.status(403).json({ success: false, message: "You do not have access to this order" });
+    }
+
     res.status(200).json({
       success: true,
       data: order
@@ -728,7 +735,7 @@ router.get("/:orderId", async (req, res) => {
 });
 
 // Get all orders (for admin purposes)
-router.get("/", async (req, res) => {
+router.get("/", requireRole("Admin"), async (req, res) => {
   try {
     const { status, storeId, farmerId } = req.query;
 
@@ -765,22 +772,27 @@ router.patch("/:orderId/cancel", async (req, res) => {
     const { orderId } = req.params;
     const { farmerNotes } = req.body;
 
-    const order = await CommunityMedicineOrder.findByIdAndUpdate(
-      orderId,
-      {
-        status: "cancelled",
-        responseDate: new Date(),
-        farmerNotes: farmerNotes || order.farmerNotes
-      },
-      { new: true }
-    );
-
-    if (!order) {
+    const existingOrder = await CommunityMedicineOrder.findById(orderId);
+    if (!existingOrder) {
       return res.status(404).json({
         success: false,
         message: "Order not found"
       });
     }
+    // Only the farmer who placed the order (or an Admin) may cancel it
+    if (req.user.role !== "Admin" && String(existingOrder.farmerId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only cancel your own orders" });
+    }
+
+    const order = await CommunityMedicineOrder.findByIdAndUpdate(
+      orderId,
+      {
+        status: "cancelled",
+        responseDate: new Date(),
+        farmerNotes: farmerNotes || existingOrder.farmerNotes
+      },
+      { new: true }
+    );
 
     // 🔔 CREATE NOTIFICATION FOR STORE (Order Cancelled)
     try {
@@ -825,7 +837,7 @@ router.patch("/:orderId/cancel", async (req, res) => {
 });
 
 // Get order statistics for dashboard
-router.get("/stats/:userId", async (req, res) => {
+router.get("/stats/:userId", requireSelfOrAdmin("userId"), async (req, res) => {
   try {
     const { userId } = req.params;
     const { role } = req.query;

@@ -5,6 +5,9 @@ const optional = [
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
+  "BREVO_API_KEY",
+  "BREVO_SENDER_EMAIL",
+  "BREVO_SENDER_NAME",
   "EMAIL_USER",
   "EMAIL_PASS",
   "ADMIN_EMAIL",
@@ -27,6 +30,12 @@ function validateEnv() {
   const isProd = process.env.NODE_ENV === "production";
   if (isProd && !process.env.CORS_ORIGINS) {
     console.warn("WARN: CORS_ORIGINS is not set in production; browser requests will be blocked.");
+  }
+  if (isProd && !process.env.BREVO_API_KEY && !(process.env.EMAIL_USER && process.env.EMAIL_PASS)) {
+    console.warn("WARN: neither BREVO_API_KEY nor EMAIL_USER/EMAIL_PASS is set in production; password reset and contact emails will fail.");
+  }
+  if (process.env.BREVO_API_KEY && !process.env.BREVO_SENDER_EMAIL) {
+    console.warn("WARN: BREVO_API_KEY is set but BREVO_SENDER_EMAIL is missing; emails will fail.");
   }
   const unset = optional.filter((k) => !process.env[k]);
   if (unset.length) console.warn(`WARN: optional env vars not set: ${unset.join(", ")}`);

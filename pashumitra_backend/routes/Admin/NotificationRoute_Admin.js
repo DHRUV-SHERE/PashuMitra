@@ -13,6 +13,10 @@ const roleMap = {
 router.post("/send", async (req, res) => {
   const { title, message, type, role } = req.body;
 
+  if (typeof title !== "string" || !title.trim() || typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ message: "Title and message are required" });
+  }
+
   try {
     let users;
 
@@ -31,8 +35,8 @@ router.post("/send", async (req, res) => {
 
     const notification = new Notification({
       userIds: users.map(u => u._id),
-      title,
-      message,
+      title: title.trim(),
+      message: message.trim(),
       type: type || "info",
       isReadBy: [],
     });
@@ -49,7 +53,8 @@ router.post("/send", async (req, res) => {
 // ✅ Get all notifications (admin view)
 router.get("/", async (req, res) => {
   try {
-    const notes = await Notification.find().sort({ createdAt: -1 });
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 200, 1), 500);
+    const notes = await Notification.find().sort({ createdAt: -1 }).limit(limit);
     res.json(notes);
   } catch (err) {
     res.status(500).json({ error: err.message });

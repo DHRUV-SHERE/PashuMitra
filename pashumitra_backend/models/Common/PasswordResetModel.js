@@ -13,13 +13,12 @@ const passwordResetSchema = new mongoose.Schema({
   expiresAt: {
     type: Date,
     required: true,
-    index: { expires: '10m' }, // Auto delete after 10 minutes
   },
 }, { 
   timestamps: true 
 });
 
-// Create TTL index
+// TTL index: document is removed once expiresAt passes (single definition)
 passwordResetSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model('PasswordReset', passwordResetSchema);

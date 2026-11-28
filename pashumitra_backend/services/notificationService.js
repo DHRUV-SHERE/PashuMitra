@@ -1,4 +1,5 @@
 // services/notificationService.js
+import mongoose from "mongoose";
 import Notification from "../models/Common/notificationModel.js";
 
 export class NotificationService {

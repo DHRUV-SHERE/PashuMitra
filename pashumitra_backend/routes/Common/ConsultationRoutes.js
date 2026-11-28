@@ -7,7 +7,7 @@ import User from "../../models/UserModel.js";
 import Farmer from "../../models/Farmer/FarmerModel.js";
 import PDFDocument from "pdfkit";
 import auth from "../../middleware/auth.js";
-const { requireRole, requireSelfOrAdmin } = auth;
+const { requireRole, requireSelfOrAdmin, requireParticipant } = auth;
 
 const router = express.Router();
 
@@ -20,6 +20,12 @@ const notifyUser = async (userId, payload) => {
   if (!userId) return;
   await Notification.create({ ...payload, userIds: [userId] });
 };
+
+// Consultation is visible to its doctor (User _id), its farmer (via Farmer profile userId), or an Admin
+const canAccessConsultation = (consultation, user) =>
+  user.role === "Admin" ||
+  String(consultation.doctorId) === user.id ||
+  String(consultation.farmerId?.userId) === user.id;
 
 // ✅ Create consultation request - UPDATED to include animal details and symptoms
 router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
@@ -72,7 +78,10 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
     }
 
     // 3️⃣ Fetch doctor fee
-    const doctorProfile = await Doctor.findById(doctorId);
+    // doctorId is the doctor's User _id; fall back to profile _id for legacy callers
+    const doctorProfile =
+      (await Doctor.findOne({ userId: doctorId })) ||
+      (mongoose.isValidObjectId(doctorId) ? await Doctor.findById(doctorId) : null);
     const fee = doctorProfile?.fee || 0;
 
     // 4️⃣ Create ConsultationRequest with new fields
@@ -111,7 +120,7 @@ router.post("/", requireRole("Farmer", "Admin"), async (req, res) => {
 });
 
 // ✅ Check consultation status for farmer
-router.get("/status/:doctorId/:farmerUserId", async (req, res) => {
+router.get("/status/:doctorId/:farmerUserId", requireParticipant("params", "doctorId", "farmerUserId"), async (req, res) => {
   try {
     const { doctorId, farmerUserId } = req.params;
 
@@ -257,7 +266,7 @@ router.get("/farmer/:farmerUserId", requireSelfOrAdmin("farmerUserId"), async (r
 });
 
 // ✅ Doctor -> list requests - UPDATED: Include animal details
-router.get("/doctor/:doctorId/requests", async (req, res) => {
+router.get("/doctor/:doctorId/requests", requireSelfOrAdmin("doctorId"), async (req, res) => {
   try {
     const { status } = req.query;
     
@@ -442,6 +451,10 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ error: "Consultation not found" });
     }
 
+    if (!canAccessConsultation(consultation, req.user)) {
+      return res.status(403).json({ error: "You do not have access to this consultation" });
+    }
+
     console.log("Consultation doctorId:", consultation.doctorId);
 
     // Get user details for farmer
@@ -508,7 +521,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // ✅ Get consultation history for doctor - UPDATED to include animal details and symptoms
-router.get("/doctor/:doctorId/history", async (req, res) => {
+router.get("/doctor/:doctorId/history", requireSelfOrAdmin("doctorId"), async (req, res) => {
   try {
     const { doctorId } = req.params;
     const { status, search, page = 1, limit = 20 } = req.query;
@@ -756,6 +769,10 @@ router.get("/:id/prescription", async (req, res) => {
 
     if (!consultation) {
       return res.status(404).json({ error: "Consultation not found" });
+    }
+
+    if (!canAccessConsultation(consultation, req.user)) {
+      return res.status(403).json({ error: "You do not have access to this consultation" });
     }
 
     console.log("Consultation found for prescription:", consultation._id);
