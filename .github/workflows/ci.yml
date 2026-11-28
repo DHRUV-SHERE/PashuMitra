@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs of the same branch / PR
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (syntax, unit, integration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pashumitra_backend
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pashumitra_backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check all backend .js/.mjs files
+        run: find . \( -name '*.js' -o -name '*.mjs' \) -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Integration tests (real server + MongoDB service)
+        run: npm run test:integration
+        env:
+          CI_MONGO_URI: mongodb://127.0.0.1:27017/pashumitra_ci
+          CI_SHOW_SERVER_LOG: "1"
+
+  frontend:
+    name: Frontend (lint, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pashumitra_frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pashumitra_frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Existing lint debt: reported but not blocking (yet)
+      - name: Lint (non-blocking)
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Report lint result
+        if: steps.lint.outcome == 'failure'
+        run: echo "::warning title=Frontend lint::eslint reported problems (non-blocking, existing debt). See the 'Lint' step log."
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build (includes SEO prerender postbuild)
+        run: npm run build
+
+  admin-panel:
+    name: Admin panel (lint, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: admin-panel
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin-panel/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (non-blocking)
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Report lint result
+        if: steps.lint.outcome == 'failure'
+        run: echo "::warning title=Admin panel lint::eslint reported problems (non-blocking, existing debt). See the 'Lint' step log."
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
