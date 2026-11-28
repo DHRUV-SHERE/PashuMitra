@@ -1,0 +1,31 @@
+name: Keep services awake
+
+# Pings the Render backend (prevents free-tier idle sleep) and, through it,
+# MongoDB Atlas (prevents the free cluster from being paused for inactivity).
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (Render sleeps after 15 min idle)
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend + database
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Repository variable BACKEND_URL is not set; skipping."
+            exit 0
+          fi
+          URL="${BACKEND_URL%/}/api/keepalive"
+          for i in 1 2 3 4; do
+            code=$(curl -s -o /tmp/out.txt -w "%{http_code}" --max-time 60 "$URL" || echo 000)
+            echo "attempt $i: HTTP $code"
+            cat /tmp/out.txt 2>/dev/null; echo
+            [ "$code" = "200" ] && exit 0
+            sleep 20   # cold start on Render can take a while
+          done
+          echo "Backend did not respond with 200" >&2
+          exit 1
