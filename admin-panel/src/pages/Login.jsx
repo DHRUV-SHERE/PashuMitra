@@ -2,12 +2,12 @@ import { API_BASE_URL } from "../config/api";
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Shield, User, Lock } from "lucide-react";
+import { Shield, User, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 import resources from "../resource";
+import PasswordInput from "../components/PasswordInput";
 
 export default function LoginPage({ onLogin }) {
-  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -49,12 +49,17 @@ export default function LoginPage({ onLogin }) {
           <img
             src={resources.Illustration.src}
             alt=""
+            width="768"
+            height="558"
+            decoding="async"
             className="w-3/5 max-w-sm h-auto mb-8 rounded-xl"
           />
           <div className="flex items-center gap-4">
             <img
               src={resources.Logo.src}
               alt="PashuMitra logo"
+              width="56"
+              height="56"
               className="w-14 h-14 object-contain bg-white rounded-full p-2"
             />
             <div>
@@ -72,7 +77,7 @@ export default function LoginPage({ onLogin }) {
         <main className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8">
           <div className="w-full max-w-md">
             <div className="lg:hidden flex items-center justify-center gap-3 mb-6">
-              <img src={resources.Logo.src} alt="" className="w-10 h-10 object-contain" />
+              <img src={resources.Logo.src} alt="" width="40" height="40" className="w-10 h-10 object-contain" />
               <span className="text-xl font-semibold text-gray-900">PashuMitra</span>
             </div>
             <div className="bg-white border border-gray-200 shadow-sm rounded-xl p-6 sm:p-8">
@@ -103,37 +108,16 @@ export default function LoginPage({ onLogin }) {
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" aria-hidden="true" />
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className={`pl-10 pr-11 ${inputCls}`}
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-5 h-5" />
-                      ) : (
-                        <Eye className="w-5 h-5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
+                <PasswordInput
+                  id="password"
+                  label="Password"
+                  icon={Lock}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
 
                 <button
                   type="submit"

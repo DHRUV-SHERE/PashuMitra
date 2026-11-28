@@ -45,3 +45,12 @@ export const SPECIALIZATIONS = [
   "Veterinary Preventive Medicine",
   "Veterinary Biotechnology",
 ];
+
+/** Informational password strength (never blocks beyond the 8-char backend rule). */
+export const passwordStrength = (v = "") => {
+  if (!v) return { level: 0, label: "" };
+  if (v.length < 8) return { level: 1, label: "Weak" };
+  const variety = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((r) => r.test(v)).length;
+  if (variety >= 3 && v.length >= 10) return { level: 3, label: "Strong" };
+  return { level: 2, label: "OK" };
+};

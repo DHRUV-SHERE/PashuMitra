@@ -83,7 +83,7 @@ const AdminDashboard = ({ onLogout }) => {
         >
           <div className="flex h-full flex-col overflow-y-auto">
             <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4">
-              <img src={resources.Logo.src} alt="PashuMitra logo" className="h-10 w-10 object-contain" />
+              <img src={resources.Logo.src} alt="PashuMitra logo" width="40" height="40" className="h-10 w-10 object-contain" />
               <div>
                 <h2 className="font-semibold text-gray-900">PashuMitra</h2>
                 <p className="text-sm text-gray-500">Admin Panel</p>

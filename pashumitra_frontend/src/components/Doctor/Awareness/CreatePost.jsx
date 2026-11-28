@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import { PlusCircle, Heart, Share2, X } from "lucide-react";
 import toast from "react-hot-toast";
-import resources from "../../../resource"; // 👈 तुझा loader resource
+import Spinner from "../../Common/Spinner";
 import { API_BASE_URL, apiFetch } from "../../../config/api";
 import { Panel } from "../../Dashboard";
 
@@ -92,11 +92,7 @@ const CreatePostTab = () => {
         {/* Loader Overlay (only on form) */}
         {loading && (
           <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-xl z-20">
-            <img
-              src={resources.CustomLoader.src}
-              alt="Uploading..."
-              className="w-20 h-20"
-            />
+            <Spinner size={56} label="Uploading" />
           </div>
         )}
 

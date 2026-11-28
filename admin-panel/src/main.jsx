@@ -2,8 +2,10 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router-dom"
 import App from "./App.jsx"
-import "./config/api.js"
+import { warmUpBackend } from "./config/api.js"
 import "./index.css"
+
+warmUpBackend()
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

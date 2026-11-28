@@ -11,7 +11,6 @@ import Farmer_Hero_3 from './assets/Farmer_Hero_3.webp';
 import Common_Hero_1 from './assets/Common_Hero_1.webp';
 import Common_Hero_2 from './assets/Common_Hero_2.webp';
 import customVerificationMark from './assets/Verified.png'
-import CustomLoader from './assets/CustomLoader.gif';
 import Jeet from './assets/Doctor/Jeet.webp';
 import Herin from './assets/Doctor/Herin.webp';
 import Dhruv from './assets/Doctor/Dhruv.webp';
@@ -61,10 +60,6 @@ const resources = {
     customVerificationMark: {
         src: customVerificationMark,
         alt: 'Custom Verification Mark',
-    },
-    CustomLoader: {
-        src: CustomLoader,
-        alt: 'Custom Loader',
     },
     Common_Hero_1: {
         src: Common_Hero_1,

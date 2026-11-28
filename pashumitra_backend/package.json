@@ -28,7 +28,11 @@
     "node-cron": "^4.6.0",
     "nodemailer": "^10.6.1",
     "pdfkit": "^0.21.0",
+<<<<<<< HEAD
     "socket.io": "^4.8.4",
+=======
+    "socket.io": "^4.8.1",
+>>>>>>> origin/main
     "streamifier": "^0.1.1"
   },
   "devDependencies": {
