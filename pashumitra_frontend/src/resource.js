@@ -11,7 +11,7 @@ import Common_Hero_1 from './assets/Common_Hero_1.jpg';
 import Common_Hero_2 from './assets/Common_Hero_2.webp';
 import customVerificationMark from './assets/Verified.png'
 import CustomLoader from './assets/CustomLoader.gif';
-import Jeet from './assets/Doctor/jeet.jpg';
+import Jeet from './assets/Doctor/Jeet.jpg';
 import Herin from './assets/Doctor/Herin.jpg';
 import Dhruv from './assets/Doctor/Dhruv.jpg';
 import DoctorWithCow from './assets/Doctor/DoctorWithCow.png';
