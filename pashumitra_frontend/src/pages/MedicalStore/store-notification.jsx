@@ -126,7 +126,7 @@ export default function StoreNotificationsPage() {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+    <div className="min-h-screen bg-gray-50 px-4 sm:px-6 py-6">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
@@ -134,7 +134,7 @@ export default function StoreNotificationsPage() {
               <Bell className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-lg md:text-2xl font-semibold text-gray-900">
+              <h1 className="text-2xl font-semibold text-gray-900">
                 Store Notifications
               </h1>
               <p className="text-sm text-gray-500">

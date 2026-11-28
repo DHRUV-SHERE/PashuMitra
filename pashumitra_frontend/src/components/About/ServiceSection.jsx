@@ -1,6 +1,3 @@
-"use client"
-
-import { motion } from "framer-motion"
 import {
   PackageCheck,
   MessageCircleHeart,
@@ -8,88 +5,39 @@ import {
   PhoneCall,
   CalendarClock,
   HandHeart,
-} from "lucide-react"
+} from "lucide-react";
+
+const services = [
+  { icon: PackageCheck, title: "Medicine inventory", description: "Check availability of veterinary medicines across nearby stores." },
+  { icon: Truck, title: "Medicine transport", description: "Request transport of medicines from alternate nearby stores." },
+  { icon: MessageCircleHeart, title: "Expert consultation", description: "Chat with veterinary doctors for emergencies and guidance." },
+  { icon: PhoneCall, title: "Emergency helpline", description: "Get immediate contact support for animal-related emergencies." },
+  { icon: CalendarClock, title: "Predictive supply", description: "Forecast medicine demand based on seasonal diseases." },
+  { icon: HandHeart, title: "Community medicine bank", description: "Receive donated medicines from NGOs and government initiatives." },
+];
 
 export default function ServicesSection() {
-  const services = [
-    {
-      icon: PackageCheck,
-      title: "Medicine Inventory System",
-      description: "Check availability of veterinary medicines across nearby stores.",
-    },
-    {
-      icon: Truck,
-      title: "Medicine Transport System",
-      description: "Request transport of medicines from alternate nearby stores.",
-    },
-    {
-      icon: MessageCircleHeart,
-      title: "Expert Consultation Portal",
-      description: "Chat with veterinary doctors for emergencies and guidance.",
-    },
-    {
-      icon: PhoneCall,
-      title: "Emergency Helpline",
-      description: "Get immediate contact support for animal-related emergencies.",
-    },
-    {
-      icon: CalendarClock,
-      title: "Predictive Medicine Supply",
-      description: "Forecast medicine demand based on seasonal diseases.",
-    },
-    {
-      icon: HandHeart,
-      title: "Community Medicine Bank",
-      description: "Receive donated medicines from NGOs and government initiatives.",
-    },
-  ]
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-      },
-    },
-  }
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.5 },
-    },
-  }
-
   return (
-    <section className="py-16 bg-white">
-      <div className="container mx-auto px-4">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-12 text-gray-900">Our Veterinary Services</h2>
-
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          {services.map((service, index) => (
-            <motion.div
-              key={index}
-              className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 hover:shadow-lg transition-shadow"
-              variants={itemVariants}
+    <section aria-labelledby="services-title" className="bg-white py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <h2 id="services-title" className="mb-10 text-3xl font-bold text-gray-900">
+          What services does PashuMitra offer?
+        </h2>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {services.map((service) => (
+            <div
+              key={service.title}
+              className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
             >
-              <div className="bg-blue-100 rounded-2xl w-14 h-14 flex items-center justify-center mb-4">
-                <service.icon className="h-7 w-7 text-blue-600" />
-              </div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900">{service.title}</h3>
-              <p className="text-gray-600">{service.description}</p>
-            </motion.div>
+              <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <service.icon size={22} aria-hidden="true" />
+              </span>
+              <h3 className="mb-1 font-semibold text-gray-900">{service.title}</h3>
+              <p className="text-sm text-gray-600">{service.description}</p>
+            </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
-  )
+  );
 }

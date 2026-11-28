@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Search, Plus, Edit3, Trash2, ChevronDown, Filter, X, GripVertical, RefreshCw, Package, ArrowRight, List, BarChart3, AlertTriangle, Upload } from "lucide-react"
 import resources from "../../resource"
+import { StatusBadge } from "../../components/MedicalStore/StoreUI"
 import { API_BASE_URL, apiFetch } from "../../config/api";
 
 const categories = ["All Categories", "Antibiotic", "Analgesic", "Antipyretic", "Vitamin Supplement", "Antacid", "Antihistamine", "Antifungal", "Antiseptic", "Antiviral"]
@@ -286,19 +287,19 @@ export default function InventoryManagement() {
   const outOfStockMedicines = medicines.filter(med => med.quantity === 0)
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         
         {/* Header */}
         <div
           className="mb-6"
         >
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Inventory Management</h1>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-1">Inventory Management</h1>
           <p className="text-gray-600">Manage your medicine stock and inventory</p>
         </div>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
             <div className="flex items-center justify-between">
               <div>
@@ -344,10 +345,10 @@ export default function InventoryManagement() {
 
         {error && (
           <div
-            className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6 flex justify-between items-center"
+            className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-6 flex justify-between items-center"
           >
             <span>{error}</span>
-            <button onClick={() => setError("")} className="text-red-700 hover:text-red-900">
+            <button type="button" aria-label="Dismiss error" onClick={() => setError("")} className="text-red-700 hover:text-red-900 min-h-[44px] min-w-[44px] inline-flex items-center justify-center">
               <X size={16} />
             </button>
           </div>
@@ -355,7 +356,7 @@ export default function InventoryManagement() {
 
         {!storeId ? (
           <div
-            className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded"
+            className="bg-amber-50 border border-amber-200 text-amber-700 px-4 py-3 rounded-xl"
           >
             Loading store information...
           </div>
@@ -458,7 +459,7 @@ export default function InventoryManagement() {
                   <div className="min-h-[400px] max-h-[500px] overflow-y-auto">
                     {loading ? (
                       <div className="flex justify-center items-center py-8">
-                        <img src={resources.CustomLoader.src} alt="Loading..." className="w-12 h-12" />
+                        <img src={resources.CustomLoader.src} alt="Loading..." width="48" height="48" className="w-12 h-12" />
                       </div>
                     ) : medicineList.length === 0 ? (
                       <div className="text-center text-gray-500 py-8">
@@ -607,7 +608,7 @@ export default function InventoryManagement() {
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="w-full">
+                        <table className="w-full min-w-[640px]">
                           <thead>
                             <tr className="border-b border-gray-200">
                               <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Medicine</th>
@@ -637,22 +638,19 @@ export default function InventoryManagement() {
                                 </td>
                                 <td className="py-3 px-4">
                                   <div className="flex items-center gap-2">
-                                    <span className={`text-sm font-medium ${
-                                      medicine.quantity === 0 ? 'text-red-600' : 
-                                      medicine.quantity < 10 ? 'text-yellow-600' : 'text-green-600'
-                                    }`}>
+                                    <span className="text-sm font-medium text-gray-900">
                                       {medicine.quantity}
                                     </span>
-                                    {medicine.quantity < 10 && medicine.quantity > 0 && (
-                                      <AlertTriangle className="w-3 h-3 text-yellow-500" />
-                                    )}
+                                    <StatusBadge
+                                      status={medicine.quantity === 0 ? "out of stock" : medicine.quantity < 10 ? "low stock" : "in stock"}
+                                    />
                                   </div>
                                 </td>
                                 <td className="py-3 px-4">
                                   <span className="text-sm font-semibold text-green-600">₹{medicine.price}</span>
                                 </td>
                                 <td className="py-3 px-4">
-                                  <span className="text-sm text-red-600">{medicine.expiry}</span>
+                                  <span className="text-sm text-gray-600">{medicine.expiry}</span>
                                 </td>
                                 <td className="py-3 px-4">
                                   <div className="flex gap-2">
@@ -661,15 +659,15 @@ export default function InventoryManagement() {
                                         setSelectedMedicine(medicine)
                                         setIsModalOpen(true)
                                       }}
-                                      className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
-                                      title="Edit"
+                                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      title="Edit" aria-label="Edit medicine"
                                     >
                                       <Edit3 size={14} />
                                     </button>
                                     <button
                                       onClick={() => handleDeleteMedicine(medicine._id)}
-                                      className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
-                                      title="Delete"
+                                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-red-600 hover:bg-red-50 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                                      title="Delete" aria-label="Delete medicine"
                                     >
                                       <Trash2 size={14} />
                                     </button>

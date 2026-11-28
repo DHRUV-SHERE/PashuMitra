@@ -2,26 +2,33 @@ import Navbar from "../components/Common/Navbar"
 import Hero from "../components/Common/Hero"
 import HowItWorks from "../components/Common/HowItWorks"
 import Features from "../components/Common/Features"
-import ProcessFlow from "../components/Common/Processflow"
 import WhyToChoose from "../components/Common/WhyToChoose"
 import Roles from "../components/Roles"
 import Footer from "../components/Footer"
 import ProjectInfo from "../components/Common/ProjectInfo"
+import HomeIntro from "../components/Common/HomeIntro"
+import HomeFaq from "../components/Common/HomeFaq"
+import Seo from "../seo/Seo"
+import { pageSeo } from "../seo/routes"
 
-const FarmerDashboard = () => {
+const Home = () => {
   return (
-    <div className="w-full bg-gray-50">
+    <div className="w-full bg-white">
+      <Seo {...pageSeo("/")} />
       <Navbar />
-      <Hero />
-      <HowItWorks />
-      <Features />
-      <ProcessFlow />
-      <WhyToChoose />
-      <ProjectInfo />
-      <Roles />
+      <main>
+        <Hero />
+        <HomeIntro />
+        <HowItWorks />
+        <Features />
+        <WhyToChoose />
+        <HomeFaq />
+        <ProjectInfo />
+        <Roles />
+      </main>
       <Footer />
     </div>
   )
 }
 
-export default FarmerDashboard
+export default Home

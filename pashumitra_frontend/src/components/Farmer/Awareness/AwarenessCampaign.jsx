@@ -18,7 +18,7 @@ export default function AwarenessCampaigns() {
   });
   const [registrations, setRegistrations] = useState([]);
 
-  // ✅ Fetch farmer registrations
+  // Fetch farmer registrations
   useEffect(() => {
     const fetchRegs = async () => {
       const farmer = JSON.parse(localStorage.getItem("user"));
@@ -34,7 +34,7 @@ export default function AwarenessCampaigns() {
     fetchRegs();
   }, []);
 
-  // ✅ Fetch active campaigns
+  // Fetch active campaigns
   useEffect(() => {
     const fetchCampaigns = async () => {
       try {
@@ -49,7 +49,7 @@ export default function AwarenessCampaigns() {
     fetchCampaigns();
   }, []);
 
-  // ✅ Handle checkbox change
+  // Handle checkbox change
   const toggleAnimal = (animal) => {
     setFormData((prev) => {
       const updated = prev.selectedAnimals.includes(animal)
@@ -59,7 +59,7 @@ export default function AwarenessCampaigns() {
     });
   };
 
-  // ✅ Register Farmer
+  // Register Farmer
   const handleRegister = async () => {
     try {
       const farmer = JSON.parse(localStorage.getItem("user"));
@@ -99,7 +99,7 @@ export default function AwarenessCampaigns() {
         payload
       );
 
-      // ✅ Update state immediately so UI reflects
+      // Update state immediately so UI reflects
       setRegistrations((prev) => [...prev, selectedCampaign._id]);
 
       toast.success("Registered successfully!", {

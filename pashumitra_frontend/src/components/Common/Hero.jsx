@@ -7,6 +7,8 @@ const slides = [
   {
     id: 1,
     image: resources.Common_Hero_1.src,
+    width: 600,
+    height: 315,
     titleParts: {
       before: "Connecting Rural ",
       highlight: "Healthcare",
@@ -22,6 +24,8 @@ const slides = [
   {
     id: 2,
     image: resources.Common_Hero_2.src,
+    width: 600,
+    height: 337,
     titleParts: {
       before: "Expert ",
       highlight: "Consultation",
@@ -37,6 +41,8 @@ const slides = [
   {
     id: 3,
     image: resources.Farmer_Hero_3.src,
+    width: 1600,
+    height: 1067,
     titleParts: {
       before: "Smart ",
       highlight: "Medicine",
@@ -72,6 +78,10 @@ export const HeroCarousel = () => {
 
   return (
     <section aria-label="Highlights" className="relative h-[100svh] min-h-[560px] overflow-hidden">
+      <h1 className="sr-only">
+        PashuMitra: livestock healthcare platform for farmers, veterinary doctors and
+        medical stores in India
+      </h1>
       {slides.map((slide, index) => (
         <div
           key={slide.id}
@@ -84,20 +94,27 @@ export const HeroCarousel = () => {
               : "translate-x-full"
           }`}
         >
-          <div
-            className="h-full bg-cover bg-center relative"
-            style={{ backgroundImage: `url(${slide.image})` }}
-          >
+          <div className="h-full relative">
+            <img
+              src={slide.image}
+              alt=""
+              width={slide.width}
+              height={slide.height}
+              fetchPriority={index === 0 ? "high" : "auto"}
+              loading={index === 0 ? "eager" : "lazy"}
+              decoding={index === 0 ? "sync" : "async"}
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
             <div className="absolute inset-0 bg-black/35" />
             <div className="relative h-full flex items-center justify-center text-center px-4">
               <div className="max-w-4xl mx-auto text-white bg-black/40 rounded-xl p-5 sm:p-8">
-                <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 sm:mb-6 leading-tight">
+                <p className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 sm:mb-6 leading-tight">
                   {slide.titleParts.before}
                   <span className="text-blue-300">
                     {slide.titleParts.highlight}
                   </span>
                   {slide.titleParts.after}
-                </h1>
+                </p>
                 <p className="text-base sm:text-xl md:text-2xl mb-6 sm:mb-8 leading-relaxed max-w-3xl mx-auto">
                   {slide.subtitle}
                 </p>

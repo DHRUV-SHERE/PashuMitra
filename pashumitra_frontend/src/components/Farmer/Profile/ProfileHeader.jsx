@@ -22,7 +22,7 @@ const ProfileHeader = ({ userData, verificationData }) => {
           </div>
         </div>
 
-        {/* ✅ Verification Badge */}
+        {/* Verification Badge */}
         {isVerified && (
           <div className="flex items-center gap-2 bg-green-100 text-green-700 px-3 py-2 rounded-full text-sm sm:text-base font-medium self-start sm:self-auto">
             <img

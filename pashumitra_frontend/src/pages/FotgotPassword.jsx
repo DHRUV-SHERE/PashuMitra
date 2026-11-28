@@ -1,8 +1,11 @@
-import React, { useState } from "react";
-import { ArrowLeftCircle } from "lucide-react";
+import { useState } from "react";
+import { validators } from "../components/Common/formRules";
+import { CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import resources from "../resource";
+import { AuthShell, BackLink, Field, Alert, PrimaryButton } from "../components/Common/FormKit";
 import { apiFetch } from "../config/api";
+import Seo from "../seo/Seo";
+import { pageSeo } from "../seo/routes";
 
 const ForgotPassword = () => {
   const [step, setStep] = useState(1);
@@ -148,180 +151,105 @@ const ForgotPassword = () => {
     }
   };
 
+  const titles = {
+    1: ["Reset your password", "Enter your email and we will send you a 6-digit verification code."],
+    2: ["Enter verification code", "Check your email for the code, then choose a new password."],
+    3: ["Password updated", "You can now log in with your new password."],
+  };
+  const isSuccess = /successfully|sent/i.test(message);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-200 flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-lg p-5 sm:p-8">
-        <div className="flex items-center mb-6">
-          <img
-            src={resources.Logo.src}
-            alt="PashuMitra Logo"
-            className="h-10 bg-cover"
-          />
-          <h1 className="text-3xl sm:text-4xl font-bold text-blue-600 ml-2">PashuMitra</h1>
-        </div>
-
-        <div className="mb-6 text-left">
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">
-            {step === 1 && "Reset Your Password"}
-            {step === 2 && "Enter Verification Code"}
-            {step === 3 && "Password Updated"}
-          </h2>
-          <p className="text-gray-500 mt-1">
-            {step === 1 && "Enter your email to receive a verification code"}
-            {step === 2 && "Check your email and enter the 6-digit code"}
-            {step === 3 && "Your password has been updated successfully"}
-          </p>
-        </div>
-
-        <div className="flex justify-start mb-4">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="flex items-center min-h-[44px] text-blue-600 hover:underline font-medium"
-          >
-            <ArrowLeftCircle className="mr-1" size={18} />
-            Back
-          </button>
-        </div>
-
-        {message && (
-          <div
-            role="alert"
-            className={`text-sm mb-3 px-4 py-2 rounded ${
-              message.includes("successfully") || message.includes("sent")
-                ? "bg-green-100 text-green-700"
-                : "bg-red-100 text-red-700"
-            }`}
-          >
-            {message}
-          </div>
-        )}
-
-        {/* Step 1: Email Input */}
-        {step === 1 && (
-          <form className="space-y-4" onSubmit={handleEmailSubmit}>
-            <div>
-              <label htmlFor="fp-email" className="block text-sm font-medium text-gray-700 mb-1 text-left">
-                Email Address
-              </label>
-              <input
-                id="fp-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address"
-                className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg font-semibold py-3 rounded-md transition-colors disabled:opacity-50"
-            >
-              {loading ? "Sending..." : "Send Verification Code"}
-            </button>
-          </form>
-        )}
-
-        {/* Step 2: Code and New Password */}
-        {step === 2 && (
-          <form className="space-y-4" onSubmit={handleCodeSubmit}>
-            <div>
-              <label htmlFor="fp-code" className="block text-sm font-medium text-gray-700 mb-1 text-left">
-                Verification Code
-              </label>
-              <input
-                id="fp-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Enter 6-digit code"
-                className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-center text-lg tracking-widest"
-                maxLength={6}
-                required
-              />
-              <button
-                type="button"
-                onClick={resendCode}
-                disabled={loading}
-                className="text-sm text-blue-600 hover:underline mt-1 min-h-[44px] disabled:opacity-50"
-              >
-                Resend code
-              </button>
-            </div>
-
-            <div>
-              <label htmlFor="fp-new-password" className="block text-sm font-medium text-gray-700 mb-1 text-left">
-                New Password
-              </label>
-              <input
-                id="fp-new-password"
-                type="password"
-                autoComplete="new-password"
-                aria-describedby="fp-pw-hint"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter new password (at least 8 characters)"
-                className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                minLength={8}
-                required
-              />
-              <p id="fp-pw-hint" className="mt-1 text-xs text-gray-600">At least 8 characters</p>
-            </div>
-
-            <div>
-              <label htmlFor="fp-confirm-password" className="block text-sm font-medium text-gray-700 mb-1 text-left">
-                Confirm Password
-              </label>
-              <input
-                id="fp-confirm-password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm new password"
-                className="w-full border rounded-md py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                minLength={8}
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg font-semibold py-3 rounded-md transition-colors disabled:opacity-50"
-            >
-              {loading ? "Updating..." : "Reset Password"}
-            </button>
-          </form>
-        )}
-
-        {/* Step 3: Success */}
-        {step === 3 && (
-          <div className="text-center space-y-4">
-            <div className="text-green-600 text-5xl mb-2" aria-hidden="true">✓</div>
-            <p className="text-gray-700">Your password has been updated successfully.</p>
-            <button
-              onClick={() => navigate('/login')}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg font-semibold py-3 rounded-md transition-colors"
-            >
-              Go to Login
-            </button>
-          </div>
-        )}
-
-        <div className="flex justify-center text-sm mt-4">
-          <span className="text-gray-600">
-            Step {step} of 3
-          </span>
-        </div>
+    <AuthShell>
+      <Seo {...pageSeo("/forgot-password")} />
+      <BackLink onClick={() => navigate(-1)}>Back</BackLink>
+      <div className="mb-6 mt-2">
+        <p className="mb-1 text-xs font-medium text-gray-600">Step {step} of 3</p>
+        <h1 className="text-2xl font-semibold text-gray-900">{titles[step][0]}</h1>
+        <p className="mt-1 text-sm text-gray-600">{titles[step][1]}</p>
       </div>
-    </div>
+
+      <Alert message={message} tone={isSuccess ? "success" : "error"} />
+
+      {step === 1 && (
+        <form className="space-y-4" onSubmit={handleEmailSubmit}>
+          <Field
+            label="Email address"
+            name="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+            placeholder="you@example.com"
+            validate={validators.email}
+          />
+          <PrimaryButton type="submit" loading={loading} loadingText="Sending...">
+            Send Verification Code
+          </PrimaryButton>
+        </form>
+      )}
+
+      {step === 2 && (
+        <form className="space-y-4" onSubmit={handleCodeSubmit}>
+          <div>
+            <Field
+              label="Verification code"
+              name="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/D/g, "").slice(0, 6))}
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="6-digit code"
+            />
+            <button
+              type="button"
+              onClick={resendCode}
+              disabled={loading}
+              className="min-h-[44px] text-sm font-medium text-blue-600 hover:underline disabled:opacity-50"
+            >
+              Resend code
+            </button>
+          </div>
+          <Field
+            label="New password"
+            name="newPassword"
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            hint="At least 8 characters"
+            validate={validators.password}
+          />
+          <Field
+            label="Confirm password"
+            name="confirmPassword"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            validate={(v) => (v && v !== newPassword ? "Passwords do not match" : "")}
+          />
+          <PrimaryButton type="submit" loading={loading} loadingText="Updating...">
+            Reset Password
+          </PrimaryButton>
+        </form>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-4 text-center">
+          <CheckCircle2 className="mx-auto text-green-600" size={48} aria-hidden="true" />
+          <PrimaryButton type="button" onClick={() => navigate("/login")}>
+            Go to Login
+          </PrimaryButton>
+        </div>
+      )}
+    </AuthShell>
   );
 };
 

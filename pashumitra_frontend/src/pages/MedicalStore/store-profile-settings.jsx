@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
-import { Clock, Store, Calendar } from "lucide-react";
+import { Clock, Store, Calendar, Check } from "lucide-react";
 import resources from "../../resource";
 import { API_BASE_URL } from "../../config/api";
 
@@ -280,7 +280,7 @@ export default function StoreProfileSchedule() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-gray-50 px-4 sm:px-6 py-6">
       <motion.div
         initial="hidden"
         animate="visible"
@@ -294,7 +294,7 @@ export default function StoreProfileSchedule() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+              <h1 className="text-2xl font-semibold text-gray-900 mb-2">
                 Store Profile & Schedule
               </h1>
               <p className="text-gray-600">
@@ -331,7 +331,7 @@ export default function StoreProfileSchedule() {
           {profile.verificationStatus === "approved" ? (
             <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
               <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
-                <span className="text-white text-xs font-bold">✓</span>
+                <Check size={12} className="text-white" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-green-800 font-semibold">

@@ -360,21 +360,21 @@ export default function CommunityMedicineBank() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div
-        className="bg-white shadow-lg border-b"
+        className="bg-white shadow-sm border-b border-gray-200"
       >
-        <div className="max-w-7xl mx-auto px-4 py-8 text-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center">
           <div
             className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4"
           >
             <Package className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-semibold text-gray-900 mb-3">
             Community Medicine Bank
           </h1>
-          <p className="text-gray-600 max-w-3xl mx-auto mb-6 text-lg">
+          <p className="text-gray-600 max-w-3xl mx-auto mb-6">
             Share unused medicines with fellow farmers and access donated medicines when needed. 
             <span className="block text-sm text-gray-500 mt-2">Together we can reduce waste and help each other.</span>
           </p>
@@ -440,7 +440,7 @@ export default function CommunityMedicineBank() {
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         <>
           {activeTab === "available" ? (
             <div

@@ -19,6 +19,8 @@ import {
   Users
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import Seo from "../seo/Seo";
+import { NOT_FOUND_SEO } from "../seo/routes";
 
 export default function ErrorPage() {
   const navigate = useNavigate();
@@ -35,16 +37,11 @@ export default function ErrorPage() {
     try {
       parsedUser = JSON.parse(userData);
       userRole = parsedUser.role; // Extract role from user object
-      console.log("🔍 Debug - Parsed user data:", parsedUser);
-      console.log("🔍 Debug - User role:", userRole);
     } catch (error) {
       console.error("Error parsing user data:", error);
     }
   }
 
-  console.log("🔍 Debug - Token exists:", !!token);
-  console.log("🔍 Debug - User data exists:", !!userData);
-  console.log("🔍 Debug - Final userRole:", userRole);
 
   // Check if user is considered "logged in" (has user data in localStorage)
   const isUserLoggedIn = !!(userData && userRole);
@@ -131,14 +128,12 @@ export default function ErrorPage() {
   // Get suggestions based on user role
   const getSuggestions = () => {
     if (!isUserLoggedIn) {
-      console.log("🔍 User not logged in, using default suggestions");
       return roleBasedSuggestions.default;
     }
     
     // Check for exact match in our suggestions
     if (userRole && roleBasedSuggestions[userRole]) {
       const suggestions = roleBasedSuggestions[userRole];
-      console.log("🔍 Found role-specific suggestions:", suggestions.length);
       return suggestions;
     }
     
@@ -150,11 +145,9 @@ export default function ErrorPage() {
     
     if (matchedRole && roleBasedSuggestions[matchedRole]) {
       const suggestions = roleBasedSuggestions[matchedRole];
-      console.log("🔍 Found case-insensitive match:", matchedRole);
       return suggestions;
     }
     
-    console.log("🔍 No role match found, using default");
     return roleBasedSuggestions.default;
   };
 
@@ -177,9 +170,10 @@ export default function ErrorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <Seo {...NOT_FOUND_SEO} />
       <div
-        className="max-w-4xl w-full bg-white rounded-2xl shadow-xl overflow-hidden"
+        className="max-w-4xl w-full bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
       >
         <div className="p-8">
           {/* Error Header */}
@@ -191,7 +185,7 @@ export default function ErrorPage() {
             </div>
 
             <h1
-              className="text-4xl font-bold text-gray-800 mb-4"
+              className="text-4xl font-semibold text-gray-900 mb-4"
             >
               404
             </h1>
@@ -226,11 +220,11 @@ export default function ErrorPage() {
               
               {suggestions.length > 0 && suggestions !== roleBasedSuggestions.default ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-2">
-                  {suggestions.map((suggestion, index) => (
+                  {suggestions.map((suggestion) => (
                     <button
                       key={suggestion.name}
                       onClick={() => navigate(suggestion.path)}
-                      className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-100 text-left"
+                      className="flex items-center gap-3 p-3 min-h-[44px] bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-100 text-left"
                     >
                       <suggestion.icon className="w-5 h-5 text-blue-600 flex-shrink-0" />
                       <span className="text-sm font-medium text-gray-700">
@@ -261,11 +255,11 @@ export default function ErrorPage() {
                 Get Started with PashuMitra
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {suggestions.map((suggestion, index) => (
+                {suggestions.map((suggestion) => (
                   <button
                     key={suggestion.name}
                     onClick={() => navigate(suggestion.path)}
-                    className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 text-left"
+                    className="flex items-center gap-3 p-3 min-h-[44px] bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 text-left"
                   >
                     <suggestion.icon className="w-5 h-5 text-gray-600 flex-shrink-0" />
                     <span className="text-sm font-medium text-gray-700">
@@ -283,7 +277,7 @@ export default function ErrorPage() {
           >
             <button
               onClick={() => navigate(-1)}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors border border-gray-200 min-w-32"
+              className="flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors border border-gray-200 min-w-32"
             >
               <ArrowLeft className="w-4 h-4" />
               Go Back
@@ -291,7 +285,7 @@ export default function ErrorPage() {
 
             <button
               onClick={() => navigate("/")}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors min-w-32"
+              className="flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors min-w-32"
             >
               <Home className="w-4 h-4" />
               Go Home

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Edit } from "lucide-react";
+import { Edit, Check } from "lucide-react";
 import EditProfileModal from "./EditProfile";
 import axios from "axios";
 import toast from "react-hot-toast"; // for better user feedback
@@ -13,7 +13,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
   const [verificationStatus, setVerificationStatus] = useState("not_submitted");
   const [isVerified, setIsVerified] = useState(false);
 
-  // ✅ Fetch verification status based on User._id (and role comes from userData.role)
+  // Fetch verification status based on User._id (and role comes from userData.role)
   const fetchVerificationStatus = async () => {
     if (!userData?._id || !userData?.role) return;
 
@@ -32,7 +32,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
     fetchVerificationStatus(); // runs once on mount
   }, [userData?._id, userData?.role]);
 
-  // ✅ Upload verification document
+  // Upload verification document
   const handleVerificationUpload = async (e) => {
     e.preventDefault();
     if (!file) return toast.error("Please select a file");
@@ -51,7 +51,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
 
       setFile(null); // clear file input
 
-      await fetchVerificationStatus(); // ✅ fetch updated status immediately
+      await fetchVerificationStatus(); // fetch updated status immediately
       await onUserUpdate(); // refresh parent if needed
     } catch (err) {
       console.error(err);
@@ -166,7 +166,7 @@ const ProfileInformation = ({ userData, onUserUpdate }) => {
       {verificationStatus === "approved" && (
         <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
           <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-            <span className="text-white text-xs">✓</span>
+            <Check className="w-4 h-4 text-white" aria-hidden="true" />
           </div>
           <div>
             <p className="text-green-800 font-semibold">Verification Successful</p>

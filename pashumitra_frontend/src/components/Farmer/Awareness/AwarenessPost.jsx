@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Heart, MessageCircle } from "lucide-react";
+import { Heart, MessageCircle, X, ImageIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { API_BASE_URL, apiFetch } from "../../../config/api";
 
@@ -112,14 +112,19 @@ export default function FarmerPosts() {
 
               {/* Post Image */}
               <div className="w-full max-h-[400px] bg-gray-100 overflow-hidden flex justify-center items-center">
-                <img
-                  src={
-                    post.images?.[0]?.url ||
-                    "https://via.placeholder.com/600x300.png?text=Post+Image"
-                  }
-                  alt="Post"
-                  className="w-full h-full object-cover"
-                />
+                {post.images?.[0]?.url ? (
+                  <img
+                    src={post.images[0].url}
+                    alt={post.title ? `Image for ${post.title}` : "Post"}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-40 w-full items-center justify-center text-gray-400" role="img" aria-label="No image attached">
+                    <ImageIcon size={40} aria-hidden="true" />
+                  </div>
+                )}
               </div>
 
               {/* Content */}
@@ -164,9 +169,7 @@ export default function FarmerPosts() {
                 </div>
               </div>
 
-              {/* 🔹 Bottom-to-up Drawer (INSIDE the post card) */}
-              {/* 🔹 Bottom-to-up Drawer (INSIDE the post card) */}
-              <>
+                                          <>
                 {isActive && (
                   <>
                     {/* Backdrop (click to close) */}
@@ -185,9 +188,10 @@ export default function FarmerPosts() {
                         </h4>
                         <button
                           onClick={() => setActivePostId(null)}
-                          className="text-gray-500 hover:text-gray-800"
+                          aria-label="Close comments"
+                          className="text-gray-500 hover:text-gray-800 min-h-[44px] min-w-[44px] flex items-center justify-center"
                         >
-                          ✕
+                          <X className="w-5 h-5" aria-hidden="true" />
                         </button>
                       </div>
 

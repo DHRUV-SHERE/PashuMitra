@@ -436,7 +436,8 @@ const CampaignsTab = () => {
             <div className="flex flex-wrap gap-4 text-sm text-gray-500 mt-3">
               <span>
                 <Calendar className="w-4 h-4 inline mr-1" />{" "}
-                {new Date(campaign.startDate).toLocaleDateString()} →{" "}
+                {new Date(campaign.startDate).toLocaleDateString()}{" "}
+                <ArrowRight className="w-4 h-4 inline mx-1" aria-hidden="true" />{" "}
                 {new Date(campaign.endDate).toLocaleDateString()}
               </span>
               <span>

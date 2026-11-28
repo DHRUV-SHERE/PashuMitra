@@ -26,7 +26,6 @@ export default function Header() {
     }, 600);
   };
 
-  // ✅ FIXED: Correct notification endpoint
   const fetchUnreadCount = async () => {
     try {
       if (!userId) return;
@@ -46,6 +45,11 @@ export default function Header() {
     return () => clearInterval(interval);
   }, [userId]);
 
+  const isActivePath = (href) => {
+    const path = location.pathname.toLowerCase().replace(/\/$/, "");
+    return path === href.toLowerCase() || (href.endsWith("/home") && path === "/medicalstore");
+  };
+
   const navItems = [
     { name: "Home", href: "/medicalstore/home" },
     { name: "Inventory", href: "/medicalstore/inventory" },
@@ -61,29 +65,30 @@ export default function Header() {
       aria-label="Main"
       className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50"
     >
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <div className="flex-shrink-0">
             <h1 className="m-0">
-<button type="button" onClick={() => navigate("/medicalstore/home")} className="text-xl font-bold text-blue-700 flex items-center gap-2 min-h-[44px]">
-              <img src={resources.Logo.src} alt="PashuMitra Logo" className="h-8 w-8" />
-              <span className="hidden sm:inline">PashuMitra - Medical Store Portal</span>
-              <span className="sm:hidden">Medical Store</span>
+<button type="button" onClick={() => navigate("/medicalstore/home")} className="text-lg sm:text-xl font-semibold text-blue-700 flex items-center gap-2 min-h-[44px] rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <img src={resources.LogoSmall.src} alt="PashuMitra Logo" width="32" height="32" className="h-8 w-8" />
+              <span className="hidden xl:inline">PashuMitra - Medical Store Portal</span>
+              <span className="xl:hidden">Medical Store</span>
             </button>
 </h1>
           </div>
 
           {/* Desktop Navigation */}
           <div className="hidden lg:block">
-            <div className="ml-10 flex items-baseline space-x-1">
+            <div className="ml-6 flex items-center space-x-1">
               {navItems.map((item) => {
-                const isActive = location.pathname === item.href;
+                const isActive = isActivePath(item.href);
                 return (
                   <button
                     key={item.name}
                     onClick={() => navigate(item.href)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                    aria-current={isActive ? "page" : undefined}
+                    className={`min-h-[44px] px-3 xl:px-4 rounded-lg text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       isActive
                         ? "bg-blue-600 text-white"
                         : "text-gray-700 hover:text-blue-700 hover:bg-blue-50"
@@ -103,7 +108,7 @@ export default function Header() {
               type="button"
               aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
               onClick={() => navigate("/medicalstore/notifications")}
-              className="relative p-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors"
+              className="relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <Bell className="h-6 w-6 text-gray-600" />
               {unreadCount > 0 && (
@@ -118,7 +123,7 @@ export default function Header() {
  type="button"
  aria-label="Profile"
               onClick={() => navigate("/medicalstore/profile")}
-              className="p-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <User className="h-6 w-6 text-gray-600" />
             </button>
@@ -127,7 +132,8 @@ export default function Header() {
             <>
               {!isLoggingOut && (
                 <button
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
+                  type="button"
+                  className="flex items-center gap-2 min-h-[44px] px-4 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                   onClick={handleLogout}
                 >
                   <LogOut className="w-4 h-4" />
@@ -145,7 +151,7 @@ export default function Header() {
               aria-expanded={isMenuOpen}
               aria-controls="mobile-nav"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="inline-flex items-center justify-center p-2.5 rounded-lg text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
             >
               {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
@@ -159,7 +165,7 @@ export default function Header() {
         >
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
             {navItems.map((item) => {
-              const isActive = location.pathname === item.href;
+              const isActive = isActivePath(item.href);
               return (
                 <button
                   key={item.name}
@@ -167,7 +173,8 @@ export default function Header() {
                     navigate(item.href);
                     setIsMenuOpen(false);
                   }}
-                  className={`block w-full text-left px-4 py-3 rounded-lg text-base font-medium transition-colors ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`block w-full text-left min-h-[44px] px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     isActive
                       ? "bg-blue-600 text-white"
                       : "text-gray-700 hover:text-blue-700 hover:bg-blue-50"
@@ -184,7 +191,7 @@ export default function Header() {
  type="button"
  aria-label="Notifications"
                 onClick={() => navigate("/medicalstore/notifications")}
-                className="relative p-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                className="relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <Bell className="h-6 w-6 text-gray-600" />
                 {unreadCount > 0 && (
@@ -198,13 +205,13 @@ export default function Header() {
  type="button"
  aria-label="Profile"
                 onClick={() => navigate("/medicalstore/profile")}
-                className="p-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <User className="h-6 w-6 text-gray-600" />
               </button>
 
               <button
-                className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
+                className="flex items-center gap-2 min-h-[44px] px-3 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                 onClick={handleLogout}
               >
                 <LogOut className="w-4 h-4" />

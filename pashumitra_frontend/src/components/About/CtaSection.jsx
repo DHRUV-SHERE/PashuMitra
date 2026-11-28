@@ -1,27 +1,27 @@
-"use client"
-
-import { ArrowRight } from "lucide-react"
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 export default function CTASection() {
   return (
-    <section className="py-16 bg-white">
-      <div className="container mx-auto px-4">
-        <div
-          className="max-w-4xl mx-auto bg-blue-50 rounded-2xl p-8 md:p-12 text-center"
-        >
-          <h2 className="text-3xl md:text-4xl font-bold mb-6 text-gray-900">
-            Ready to Transform Your Farming Experience?
+    <section className="bg-white py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="mx-auto max-w-3xl rounded-xl border border-gray-200 bg-blue-50 p-8 text-center md:p-10">
+          <h2 className="mb-3 text-2xl font-semibold text-gray-900 sm:text-3xl">
+            Ready to get started?
           </h2>
-          <p className="text-lg text-gray-700 mb-8 max-w-2xl mx-auto">
-            Join thousands of farmers who are already benefiting from our platform. Get started today and see the
-            difference technology can make.
+          <p className="mx-auto mb-6 max-w-xl text-gray-700">
+            Create a free account as a farmer, doctor or medical store and start
+            using PashuMitra today.
           </p>
-          <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-2xl px-8 py-6 text-lg flex items-center justify-center mx-auto">
+          <Link
+            to="/signup"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
             Get Started
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </button>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>
-  )
+  );
 }

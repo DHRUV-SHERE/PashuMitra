@@ -1,538 +1,496 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useCallback } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import toast from "react-hot-toast";
 import {
-  LogIn,
   ShoppingCart,
-  Truck,
-  TrendingUp,
   Package,
-  CheckCircle,
-  FileText,
   AlertTriangle,
-  Zap,
-  Users,
-  Heart,
-  Brain,
-  Mail,
-  Phone,
-  MapPin,
-  ArrowRight,
-  Play,
+  CheckCircle,
+  ArrowLeftRight,
+  Plus,
+  Boxes,
+  ClipboardList,
+  HeartHandshake,
+  CalendarClock,
+  Check,
+  X,
+  Truck,
+  RefreshCw,
+  ChevronRight,
+  Inbox,
+  PackageCheck,
 } from "lucide-react";
-import resources from "../../resource";
+import { API_BASE_URL, apiFetch } from "../../config/api";
+import {
+  PageContainer,
+  PageHeader,
+  Card,
+  StatCard,
+  StatusBadge,
+  LoadingState,
+  EmptyState,
+  ErrorState,
+  primaryBtn,
+  secondaryBtn,
+} from "../../components/MedicalStore/StoreUI";
 
-const VeterinaryPortal = () => {
-  // 🧠 Animation presets
-  const fadeInUp = {
-    initial: { opacity: 0, y: 60 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.6 },
+const LOW_STOCK_LIMIT = 10; // same threshold the Inventory page uses
+
+const quickActions = [
+  { label: "Add medicine", to: "/medicalstore/inventory", icon: Plus },
+  { label: "Inventory", to: "/medicalstore/inventory", icon: Boxes },
+  { label: "Orders", to: "/medicalstore/Requests", icon: ClipboardList },
+  { label: "Community medicine bank", to: "/medicalstore/communityBank", icon: HeartHandshake },
+  { label: "Transfers", to: "/medicalstore/Transfer", icon: ArrowLeftRight },
+  { label: "Schedule", to: "/medicalstore/Transport", icon: CalendarClock },
+];
+
+const actionBtn =
+  "inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
+
+export default function StoreDashboard() {
+  const navigate = useNavigate();
+  const [storeData, setStoreData] = useState(null);
+  const [medicines, setMedicines] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [incomingTransfers, setIncomingTransfers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errors, setErrors] = useState([]);
+
+  const loadAll = useCallback(async (user) => {
+    const storeId = user._id;
+    setLoading(true);
+    const errs = [];
+
+    const jobs = [
+      // Store medicines (same endpoint as Inventory page)
+      (async () => {
+        try {
+          const res = await apiFetch(`${API_BASE_URL}/api/medicines/store/${storeId}`);
+          if (!res.ok) throw new Error("medicines");
+          setMedicines(await res.json());
+        } catch (e) {
+          console.error("Dashboard: medicines fetch failed", e);
+          errs.push("inventory");
+        }
+      })(),
+      // Orders (same endpoints as Requests page)
+      (async () => {
+        try {
+          const [community, regular] = await Promise.all([
+            axios.get(`${API_BASE_URL}/api/community-medicine-orders/store/${storeId}`),
+            axios.get(`${API_BASE_URL}/api/medicine-orders/store/${storeId}`),
+          ]);
+          const shape = (list, type) =>
+            (list || []).map((order) => ({
+              id: order._id,
+              type,
+              name:
+                order.farmerName ||
+                order.farmerDetails?.name ||
+                order.farmerId?.fullName ||
+                "Farmer",
+              status: order.status,
+              medicine: order.medicineName,
+              quantity: `${order.quantityRequested} units`,
+              date: order.requestDate || order.createdAt,
+            }));
+          setOrders([
+            ...shape(community.data.data, "community"),
+            ...shape(regular.data.data, "regular"),
+          ]);
+        } catch (e) {
+          console.error("Dashboard: orders fetch failed", e);
+          errs.push("orders");
+        }
+      })(),
+      // Incoming transfers (same endpoints as Transfer page)
+      (async () => {
+        try {
+          const [regIn, comIn] = await Promise.all([
+            axios.get(`${API_BASE_URL}/api/medicine-orders/transfers/incoming/${storeId}`),
+            axios.get(`${API_BASE_URL}/api/community-medicine-orders/transfers/incoming/${storeId}`),
+          ]);
+          setIncomingTransfers([...(regIn.data.data || []), ...(comIn.data.data || [])]);
+        } catch (e) {
+          console.error("Dashboard: transfers fetch failed", e);
+          errs.push("transfers");
+        }
+      })(),
+    ];
+
+    await Promise.all(jobs);
+    setErrors(errs);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let user = null;
+    try {
+      user = JSON.parse(localStorage.getItem("user"));
+    } catch {
+      user = null;
+    }
+    if (user && user.role === "MedicalStore") {
+      setStoreData(user);
+      loadAll(user);
+    } else {
+      setLoading(false);
+    }
+  }, [loadAll]);
+
+  const refresh = () => {
+    if (storeData) loadAll(storeData);
   };
 
-  const staggerContainer = {
-    animate: {
-      transition: { staggerChildren: 0.1 },
-    },
+  // ---- Order actions: identical endpoints/payloads to the Requests page ----
+  const handleAccept = async (request) => {
+    try {
+      const response =
+        request.type === "community"
+          ? await axios.patch(
+              `${API_BASE_URL}/api/community-medicine-orders/${request.id}/approve`,
+              { storeNotes: "Order approved successfully" }
+            )
+          : await axios.patch(
+              `${API_BASE_URL}/api/medicine-orders/${request.id}/approve`,
+              {
+                storeNotes: "Order approved successfully",
+                expectedDeliveryDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+              }
+            );
+      if (response.data.success) {
+        toast.success(
+          request.type === "community"
+            ? "Community medicine request approved!"
+            : "Regular medicine request approved!"
+        );
+        refresh();
+      }
+    } catch (error) {
+      console.error("Error approving request:", error);
+      toast.error(error.response?.data?.message || "Failed to approve request");
+    }
   };
 
-  const scaleOnHover = {
-    whileHover: { scale: 1.05 },
-    transition: { type: "spring", stiffness: 300 },
+  const handleReject = async (request) => {
+    try {
+      const url =
+        request.type === "community"
+          ? `${API_BASE_URL}/api/community-medicine-orders/${request.id}/reject`
+          : `${API_BASE_URL}/api/medicine-orders/${request.id}/reject`;
+      const response = await axios.patch(url, { storeNotes: "Request rejected by store" });
+      if (response.data.success) {
+        toast.success(
+          request.type === "community"
+            ? "Community medicine request rejected!"
+            : "Regular medicine request rejected!"
+        );
+        refresh();
+      }
+    } catch (error) {
+      console.error("Error rejecting request:", error);
+      toast.error("Failed to reject request");
+    }
   };
 
-  // 🎞️ Hero carousel slides
-  const slides = [
-    {
-      id: 1,
-      image: resources.MedicalStore1?.src || "https://images.unsplash.com/photo-1580281657527-47f249e8f4df?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170",
-      title: "Empowering Veterinary Medicine Stores",
-      subtitle:
-        "Connect farmers with essential livestock medicines faster and manage your supply chain seamlessly.",
-      button: "Get Started",
-    },
-    // {
-    //   id: 2,
-    //   image: resources.MedicalStore2?.src || "../../assets/store/1.jpg",
-    //   title: "Streamlined Medicine Distribution",
-    //   subtitle:
-    //     "Track orders, manage inventory, and deliver medicines efficiently with our smart platform.",
-    //   button: "Join Now",
-    // },
-    // {
-    //   id: 3,
-    //   image: resources.MedicalStore3?.src || "../../assets/store/1.jpg",
-    //   title: "Collaborate with Veterinary Experts",
-    //   subtitle:
-    //     "Partner with nearby stores and veterinarians to ensure no farmer is left without care.",
-    //   button: "Learn More",
-    // },
-  ];
+  const handleComplete = async (request) => {
+    try {
+      const endpoint =
+        request.type === "community"
+          ? `${API_BASE_URL}/api/community-medicine-orders/${request.id}/complete`
+          : `${API_BASE_URL}/api/medicine-orders/${request.id}/complete`;
+      const response = await axios.patch(endpoint, {
+        storeNotes: "Order completed successfully",
+      });
+      if (response.data.success) {
+        toast.success("Order marked as completed!");
+        refresh();
+      }
+    } catch (error) {
+      console.error("Error completing order:", error);
+      toast.error("Failed to complete order");
+    }
+  };
 
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
-  const prevSlide = () =>
-    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+  // ---- Derived numbers ----
+  const isApproved = (s) => s === "approved" || s === "accepted";
+  const pendingOrders = orders.filter((o) => o.status === "pending");
+  const approvedOrders = orders.filter((o) => isApproved(o.status));
+  const completedCount = orders.filter((o) => o.status === "completed").length;
+  const actionQueue = [...pendingOrders, ...approvedOrders];
+  const lowStock = medicines.filter((m) => m.quantity > 0 && m.quantity < LOW_STOCK_LIMIT);
+  const outOfStock = medicines.filter((m) => m.quantity === 0);
+  const alerts = [...outOfStock, ...lowStock];
+  const pendingTransfers = incomingTransfers.filter((t) => t.status === "transferred").length;
+  const recentOrders = [...orders]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 5);
+
+  const fmtDate = (d) => {
+    const dt = new Date(d);
+    return isNaN(dt) ? "" : dt.toLocaleDateString();
+  };
+
+  const storeName = storeData?.storeName || storeData?.fullName || "";
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* =========================
-          HERO SECTION (Carousel)
-      ========================== */}
-      <div className="relative w-full h-[100vh] overflow-hidden rounded-none">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentSlide}
-            initial={{ opacity: 0, scale: 1.1 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.8, ease: "easeInOut" }}
-            className="absolute inset-0"
-          >
-            {/* Background */}
-            <div
-              className="absolute inset-0 bg-cover bg-center"
-              style={{
-                backgroundImage: `url(${slides[currentSlide].image})`,
-              }}
+    <PageContainer>
+      <PageHeader
+        title="Store dashboard"
+        subtitle={
+          storeName
+            ? `${storeName} - orders, stock and transfers at a glance`
+            : "Orders, stock and transfers at a glance"
+        }
+        actions={
+          <>
+            <button type="button" onClick={refresh} className={secondaryBtn} disabled={loading}>
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+              Refresh
+            </button>
+            <Link to="/medicalstore/inventory" className={primaryBtn}>
+              <Plus size={16} aria-hidden="true" />
+              Add medicine
+            </Link>
+          </>
+        }
+      />
+
+      {errors.length > 0 && (
+        <ErrorState
+          message={`Could not load: ${errors.join(", ")}. Figures below may be incomplete.`}
+          onRetry={refresh}
+        />
+      )}
+
+      {/* Summary cards */}
+      <section aria-label="Summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <StatCard
+          icon={ShoppingCart}
+          tone="amber"
+          label="New orders"
+          value={loading ? "-" : pendingOrders.length}
+          hint="Awaiting your action"
+          onClick={() => navigate("/medicalstore/Requests")}
+        />
+        <StatCard
+          icon={Package}
+          tone="blue"
+          label="Medicines in stock"
+          value={loading ? "-" : medicines.filter((m) => m.quantity > 0).length}
+          hint={`${medicines.length} listed in total`}
+          onClick={() => navigate("/medicalstore/inventory")}
+        />
+        <StatCard
+          icon={AlertTriangle}
+          tone="red"
+          label="Low / out of stock"
+          value={loading ? "-" : lowStock.length + outOfStock.length}
+          hint={`${lowStock.length} low, ${outOfStock.length} out`}
+          onClick={() => navigate("/medicalstore/inventory")}
+        />
+        <StatCard
+          icon={CheckCircle}
+          tone="green"
+          label="Completed orders"
+          value={loading ? "-" : completedCount}
+          onClick={() => navigate("/medicalstore/Requests")}
+        />
+        <StatCard
+          icon={ArrowLeftRight}
+          tone="blue"
+          label="Incoming transfers"
+          value={loading ? "-" : pendingTransfers}
+          hint="Pending requests"
+          onClick={() => navigate("/medicalstore/Transfer")}
+        />
+      </section>
+
+      {/* Quick actions */}
+      <section aria-label="Quick actions">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {quickActions.map(({ label, to, icon: Icon }) => (
+            <Link
+              key={label}
+              to={to}
+              className="flex items-center gap-3 min-h-[44px] bg-white rounded-xl border border-gray-200 px-4 py-3 shadow-sm text-sm font-medium text-gray-700 hover:border-blue-300 hover:text-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40" />
-            </div>
-
-            {/* Overlay content */}
-            <div className="relative z-10 flex items-center justify-center h-full px-6 text-center">
-              <div className="max-w-3xl">
-                <motion.h1
-                  initial={{ opacity: 0, y: 40 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="text-4xl md:text-6xl font-bold text-white mb-6"
-                >
-                  {slides[currentSlide].title}
-                </motion.h1>
-
-                <motion.p
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                  className="text-lg md:text-xl text-gray-200 mb-8"
-                >
-                  {slides[currentSlide].subtitle}
-                </motion.p>
-
-                <motion.button
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.7 }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-white text-blue-700 font-semibold px-8 py-4 rounded-lg flex items-center justify-center mx-auto gap-2"
-                >
-                  {slides[currentSlide].button}
-                  <ArrowRight className="w-5 h-5" />
-                </motion.button>
-              </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Navigation Buttons */}
-        <button
-          onClick={prevSlide}
-          className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-3 rounded-full transition"
-        >
-          ‹
-        </button>
-        <button
-          onClick={nextSlide}
-          className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-3 rounded-full transition"
-        >
-          ›
-        </button>
-
-        {/* Dots */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-          {slides.map((_, index) => (
-            <div
-              key={index}
-              onClick={() => setCurrentSlide(index)}
-              className={`w-3 h-3 rounded-full cursor-pointer transition-all ${
-                index === currentSlide ? "bg-white w-6" : "bg-white/50"
-              }`}
-            ></div>
+              <Icon size={18} className="text-blue-600 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
           ))}
         </div>
-      </div>
-
-      {/* =========================
-          HOW IT WORKS
-      ========================== */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <motion.div className="text-center mb-16" {...fadeInUp}>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              How It Works
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Follow our streamlined 4-step process to efficiently serve farmers
-              and manage veterinary medicine distribution.
-            </p>
-          </motion.div>
-
-          <motion.div
-            className="grid md:grid-cols-2 lg:grid-cols-4 gap-8"
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true }}
-          >
-            {[
-              {
-                step: 1,
-                icon: LogIn,
-                title: "Login & Update Medicine Inventory",
-                description:
-                  "Access your store dashboard and update available medicine inventory, pricing, and availability status.",
-              },
-              {
-                step: 2,
-                icon: ShoppingCart,
-                title: "Receive Medicine Orders from Farmers",
-                description:
-                  "Get medicine orders from local farmers and livestock owners in your area.",
-              },
-              {
-                step: 3,
-                icon: Truck,
-                title: "Arrange Transport if Not Available Locally",
-                description:
-                  "Coordinate with nearby livestock medicine stores if required medicines are not available locally.",
-              },
-              {
-                step: 4,
-                icon: TrendingUp,
-                title: "Manage and Track Supply Chain",
-                description:
-                  "Monitor all supply chain activities, track deliveries, and ensure timely fulfillment of urgent veterinary needs.",
-              },
-            ].map((item, index) => (
-              <motion.div
-                key={index}
-                className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow"
-                variants={fadeInUp}
-                {...scaleOnHover}
-              >
-                <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mb-6">
-                  <span className="text-2xl font-bold text-blue-600">
-                    {item.step}
-                  </span>
-                </div>
-                <div className="bg-blue-600 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-                  <item.icon className="w-6 h-6 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">
-                  {item.title}
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  {item.description}
-                </p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
       </section>
 
-      {/* =========================
-          ROLE & FEATURES
-      ========================== */}
-      <section className="py-20 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <motion.div className="text-center mb-16" {...fadeInUp}>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Your Role & Available Features
-            </h2>
-            <p className="text-xl text-gray-600 max-w-4xl mx-auto">
-              As a veterinary medicine store owner, access all the tools you
-              need to serve farmers and ensure livestock health in your
-              community.
-            </p>
-          </motion.div>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        {/* Orders needing action */}
+        <Card className="xl:col-span-2">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900">Orders needing action</h2>
+            <Link
+              to="/medicalstore/Requests"
+              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            >
+              View all <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
 
-          <motion.div
-            className="grid md:grid-cols-2 lg:grid-cols-4 gap-8"
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true }}
-          >
-            {[
-              {
-                icon: Package,
-                title: "Manage Stock",
-                description:
-                  "Update medicine availability, track inventory levels, and manage stock alerts.",
-              },
-              {
-                icon: CheckCircle,
-                title: "Approve / Process Orders",
-                description:
-                  "Review and approve farmer orders and ensure dosage guidance.",
-              },
-              {
-                icon: FileText,
-                title: "Create Transport Requests",
-                description:
-                  "Request other stores when medicines are unavailable locally.",
-              },
-              {
-                icon: AlertTriangle,
-                title: "Access Awareness Portal",
-                description:
-                  "Stay informed about seasonal disease alerts and preventive care.",
-              },
-            ].map((item, index) => (
-              <motion.div
-                key={index}
-                className="bg-gray-50 rounded-2xl p-8 hover:bg-blue-50 transition-colors group"
-                variants={fadeInUp}
-                {...scaleOnHover}
-              >
-                <div className="bg-blue-600 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-700 transition-colors">
-                  <item.icon className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">
-                  {item.title}
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  {item.description}
-                </p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =========================
-          BENEFITS SECTION
-      ========================== */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <motion.div className="text-center mb-16" {...fadeInUp}>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Benefits for Your Medical Store
-            </h2>
-            <p className="text-xl text-gray-600 max-w-4xl mx-auto">
-              Join our network and transform how you serve farmers while growing
-              your business sustainably.
-            </p>
-          </motion.div>
-
-          <motion.div
-            className="grid md:grid-cols-2 gap-8"
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true }}
-          >
-            {[
-              {
-                icon: Zap,
-                title: "Faster Medicine Distribution",
-                percentage: "60% Faster",
-                description:
-                  "Real-time inventory sharing and logistics coordination between stores.",
-              },
-              {
-                icon: Users,
-                title: "Seamless Store Coordination",
-                percentage: "100% Coverage",
-                description:
-                  "Collaborate with nearby veterinary stores to ensure supply continuity.",
-              },
-              {
-                icon: Heart,
-                title: "Reduced Livestock Mortality",
-                percentage: "45% Reduction",
-                description:
-                  "Early medicine access helps prevent livestock deaths and boosts income.",
-              },
-              {
-                icon: Brain,
-                title:
-                  "Predictive Planning for High-Demand Medicines",
-                percentage: "Smart Planning",
-                description:
-                  "AI-powered forecasting helps stock up during seasonal demand.",
-              },
-            ].map((item, index) => (
-              <motion.div
-                key={index}
-                className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow"
-                variants={fadeInUp}
-                {...scaleOnHover}
-              >
-                <div className="flex items-start gap-6">
-                  <div className="bg-blue-100 w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0">
-                    <item.icon className="w-8 h-8 text-blue-600" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-3 mb-3">
-                      <h3 className="text-xl font-bold text-gray-900">
-                        {item.title}
-                      </h3>
-                      <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-semibold">
-                        {item.percentage}
-                      </span>
+          {loading ? (
+            <LoadingState label="Loading orders..." />
+          ) : actionQueue.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="You're all caught up"
+              text="New and approved orders that need action will appear here."
+            />
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {actionQueue.map((request) => (
+                <li
+                  key={`${request.type}-${request.id}`}
+                  className="py-4 flex flex-col lg:flex-row lg:items-center gap-3"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-gray-900 truncate">{request.medicine}</p>
+                      <StatusBadge status={request.status} />
+                      <StatusBadge
+                        tone={request.type === "community" ? "blue" : "gray"}
+                        label={request.type === "community" ? "Community" : "Regular"}
+                      />
                     </div>
-                    <p className="text-gray-600 leading-relaxed">
-                      {item.description}
+                    <p className="text-sm text-gray-500 mt-1">
+                      {request.name} - {request.quantity} - {fmtDate(request.date)}
                     </p>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
 
-      {/* =========================
-          STATISTICS SECTION
-      ========================== */}
-      <section className="py-20 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            className="grid grid-cols-2 lg:grid-cols-4 gap-8"
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true }}
-          >
-            {[
-              { number: "500+", label: "Medical Stores" },
-              { number: "10K+", label: "Farmers Served" },
-              { number: "24/7", label: "Support Available" },
-              { number: "99.9%", label: "Uptime Guarantee" },
-            ].map((stat, index) => (
-              <motion.div key={index} className="text-center" variants={fadeInUp}>
-                <motion.div
-                  className="text-4xl lg:text-5xl font-bold text-blue-600 mb-2"
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  transition={{ type: "spring", stiffness: 200, delay: index * 0.1 }}
-                  viewport={{ once: true }}
-                >
-                  {stat.number}
-                </motion.div>
-                <div className="text-gray-600 font-semibold">{stat.label}</div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+                  <div className="flex flex-wrap gap-2">
+                    {request.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleAccept(request)}
+                          className={`${actionBtn} bg-green-600 hover:bg-green-700 focus-visible:ring-green-500`}
+                        >
+                          <Check size={16} aria-hidden="true" />
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleReject(request)}
+                          className={`${actionBtn} bg-red-600 hover:bg-red-700 focus-visible:ring-red-500`}
+                        >
+                          <X size={16} aria-hidden="true" />
+                          Reject
+                        </button>
+                        {request.type === "regular" && (
+                          <Link
+                            to="/medicalstore/Requests"
+                            className={`${actionBtn} bg-orange-600 hover:bg-orange-700 focus-visible:ring-orange-500`}
+                          >
+                            <Truck size={16} aria-hidden="true" />
+                            Transfer
+                          </Link>
+                        )}
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleComplete(request)}
+                        className={`${actionBtn} bg-purple-600 hover:bg-purple-700 focus-visible:ring-purple-500`}
+                      >
+                        <PackageCheck size={16} aria-hidden="true" />
+                        Mark completed
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      {/* =========================
-          CTA SECTION
-      ========================== */}
-      <section className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-4xl lg:text-5xl font-bold mb-6">
-              Ready to Transform Your Veterinary Store?
-            </h2>
-            <p className="text-xl text-blue-100 mb-10 leading-relaxed">
-              Join our network of veterinary medicine stores and start serving
-              farmers more efficiently while growing your business.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <motion.button
-                className="bg-white text-blue-600 px-8 py-4 rounded-lg font-semibold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                Go to Dashboard <ArrowRight className="w-5 h-5" />
-              </motion.button>
-              <motion.button
-                className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white hover:text-blue-600 transition-colors flex items-center justify-center gap-2"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Play className="w-5 h-5" /> Watch Demo
-              </motion.button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+        {/* Low-stock alerts */}
+        <Card>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900">Stock alerts</h2>
+            <Link
+              to="/medicalstore/inventory"
+              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            >
+              Inventory <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          {loading ? (
+            <LoadingState label="Loading stock..." />
+          ) : alerts.length === 0 ? (
+            <EmptyState
+              icon={CheckCircle}
+              title="Stock levels look healthy"
+              text={`No medicine below ${LOW_STOCK_LIMIT} units.`}
+            />
+          ) : (
+            <ul className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+              {alerts.slice(0, 8).map((m) => (
+                <li key={m._id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{m.name}</p>
+                    <p className="text-xs text-gray-500">{m.quantity} units left</p>
+                  </div>
+                  <StatusBadge
+                    status={m.quantity === 0 ? "out of stock" : "low stock"}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
 
-      {/* =========================
-          SUPPORT SECTION
-      ========================== */}
-      <section className="py-16 px-4 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <motion.div className="text-center mb-12" {...fadeInUp}>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              24/7 Support for Your Store
-            </h2>
-            <p className="text-lg text-gray-600">
-              We're here to help you succeed every step of the way.
-            </p>
-          </motion.div>
-
-          <motion.div
-            className="grid md:grid-cols-3 gap-8"
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true }}
-          >
-            {[
-              {
-                icon: Mail,
-                title: "Email Support",
-                contact: "support@vetportal.com",
-                description: "Get help via email",
-              },
-              {
-                icon: Phone,
-                title: "Phone Support",
-                contact: "+1 555 VET HELP",
-                description: "(+1 555 838 4357)",
-              },
-              {
-                icon: MapPin,
-                title: "Regional Offices",
-                contact: "50+ locations nationwide",
-                description: "Find local support",
-              },
-            ].map((item, index) => (
-              <motion.div
-                key={index}
-                className="bg-white rounded-xl p-6 text-center shadow-md hover:shadow-lg transition-shadow"
-                variants={fadeInUp}
-                {...scaleOnHover}
-              >
-                <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <item.icon className="w-8 h-8 text-blue-600" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-blue-600 font-semibold mb-1">
-                  {item.contact}
-                </p>
-                <p className="text-gray-600 text-sm">{item.description}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-    </div>
+      {/* Recent orders */}
+      <Card>
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent orders</h2>
+        {loading ? (
+          <LoadingState label="Loading orders..." />
+        ) : recentOrders.length === 0 ? (
+          <EmptyState
+            icon={ShoppingCart}
+            title="No orders yet"
+            text="Orders from farmers will show up here."
+          />
+        ) : (
+          <div className="overflow-x-auto -mx-5 px-5">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr className="text-left text-gray-500 border-b border-gray-200">
+                  <th scope="col" className="py-2 pr-4 font-medium">Medicine</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Farmer</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Qty</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Date</th>
+                  <th scope="col" className="py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOrders.map((o) => (
+                  <tr key={`${o.type}-${o.id}`} className="border-b border-gray-100 last:border-0">
+                    <td className="py-3 pr-4 font-medium text-gray-900">{o.medicine}</td>
+                    <td className="py-3 pr-4 text-gray-600">{o.name}</td>
+                    <td className="py-3 pr-4 text-gray-600">{o.quantity}</td>
+                    <td className="py-3 pr-4 text-gray-600">{fmtDate(o.date)}</td>
+                    <td className="py-3">
+                      <StatusBadge status={o.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </PageContainer>
   );
-};
-
-export default VeterinaryPortal;
+}

@@ -8,7 +8,7 @@ import { API_BASE_URL } from "../../config/api";
 
 const UserProfile = () => {
   const [userData, setUserData] = useState(null);
-  const [verificationData, setVerificationData] = useState(null); // ✅ New
+  const [verificationData, setVerificationData] = useState(null); // New
   const user = JSON.parse(localStorage.getItem("user"));
 
   const fetchUserData = async () => {
@@ -18,7 +18,7 @@ const UserProfile = () => {
       );
       setUserData(res.data);
 
-      // ✅ Also fetch verification status
+      // Also fetch verification status
       const farmerId = res.data?.farmerProfile?._id;
       if (farmerId) {
         const vRes = await axios.get(
@@ -55,7 +55,7 @@ const UserProfile = () => {
           userData={userData}
           verificationData={verificationData}
         />{" "}
-        {/* ✅ Pass verificationData */}
+        {/* Pass verificationData */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
           <div className="md:col-span-1">
             <ProfileCard userData={userData} />
@@ -63,7 +63,7 @@ const UserProfile = () => {
           <div className="md:col-span-2">
             <ProfileInformation
               userData={userData}
-              onUserUpdate={fetchUserData} // ✅ important
+              onUserUpdate={fetchUserData} // important
             />
           </div>
         </div>

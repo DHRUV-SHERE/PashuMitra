@@ -1,119 +1,95 @@
-import React, { useState } from "react";
-import { Home, Package, LayoutDashboard, Menu, X } from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 import resources from "../../resource";
+
+const links = [
+  { to: "/", label: "Home" },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact Us" },
+];
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { pathname } = useLocation();
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
+  const linkClass = (to) =>
+    `rounded-md px-3 py-2.5 text-sm font-medium ${
+      pathname === to
+        ? "text-blue-600"
+        : "text-gray-600 hover:text-blue-600"
+    }`;
 
   return (
-    <nav aria-label="Main" className="bg-white shadow-sm">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
-            <div className="flex-shrink-0 flex items-center">
-              <div className="h-8 w-auto rounded-md flex items-center justify-center">
-                <img
-                  src={resources.Logo.src}
-                  alt="PashuMitra logo"
-                  className="h-8"
-                />
-              </div>
-              <span className="ml-2 text-lg font-semibold  text-blue-600">
-                PashuMitra
-              </span>
-            </div>
-          </div>
+    <nav aria-label="Main" className="sticky top-0 z-40 border-b border-gray-200 bg-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex h-16 items-center justify-between">
+          <Link to="/" className="flex min-h-[44px] items-center gap-2">
+            <img
+              src={resources.LogoSmall.src}
+              alt=""
+              width="32"
+              height="32"
+              className="h-8 w-8 object-contain"
+            />
+            <span className="text-lg font-semibold text-blue-600">PashuMitra</span>
+          </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex md:items-center md:space-x-6">
-            <div className="flex space-x-4">
-              <a
-                href="/"
-                className="text-gray-600 hover:text-blue-600 px-3 py-2.5 rounded-md text-sm font-medium flex items-center"
+          <div className="hidden items-center gap-2 md:flex">
+            {links.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                aria-current={pathname === l.to ? "page" : undefined}
+                className={linkClass(l.to)}
               >
-                <Home size={18} className="mr-1" />
-                Home
-              </a>
-            </div>
-            <div className="flex space-x-4">
-              <a
-                href="/about"
-                className="text-gray-600 hover:text-blue-600 px-3 py-2.5 rounded-md text-sm font-medium flex items-center"
-              >
-                {/* <Home size={18} className="mr-1" /> */}
-                About
-              </a>
-            </div>
-            <div className="flex space-x-4">
-              <a
-                href="/contact"
-                className="text-gray-600 hover:text-blue-600 px-3 py-2.5 rounded-md text-sm font-medium flex items-center"
-              >
-                {/* <Home size={18} className="mr-1" /> */}
-                Contact Us
-              </a>
-            </div>
-            <div className="flex items-center space-x-2">
-              <a
-                href="/login"
-                className="text-gray-600 hover:text-blue-600 px-3 py-2.5 rounded-md text-sm font-medium"
-              >
-                Login
-              </a>
-              <a
-                href="/signup"
-                className="bg-blue-600 text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-blue-700"
-              >
-                Get Started
-              </a>
-            </div>
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="flex md:hidden items-center">
-            <button
-              type="button"
-              onClick={toggleMenu}
-              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={isMenuOpen}
-              aria-controls="mobile-menu"
-              className="inline-flex items-center justify-center p-2.5 rounded-md text-gray-600 hover:text-blue-600 hover:bg-gray-100"
+                {l.label}
+              </Link>
+            ))}
+            <Link to="/login" className={linkClass("/login")}>
+              Log in
+            </Link>
+            <Link
+              to="/signup"
+              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
             >
-              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
+              Get Started
+            </Link>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-menu"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-blue-600 md:hidden"
+          >
+            {isMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile menu */}
       {isMenuOpen && (
-        <div id="mobile-menu" className="md:hidden border-t border-gray-200">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-            {[
-              { href: "/", label: "Home", icon: true },
-              { href: "/about", label: "About" },
-              { href: "/contact", label: "Contact Us" },
-              { href: "/login", label: "Login" },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-gray-700 hover:text-blue-600 hover:bg-gray-50 px-3 py-3 rounded-md text-base font-medium flex items-center min-h-[44px]"
+        <div id="mobile-menu" className="border-t border-gray-200 md:hidden">
+          <div className="space-y-1 px-4 pb-4 pt-2">
+            {[...links, { to: "/login", label: "Log in" }].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setIsMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-md px-3 text-base font-medium text-gray-700 hover:bg-gray-50 hover:text-blue-600"
               >
-                {item.icon && <Home size={18} className="mr-2" aria-hidden="true" />}
                 {item.label}
-              </a>
+              </Link>
             ))}
-            <a
-              href="/signup"
-              className="bg-blue-600 text-white px-4 py-3 rounded-md text-base font-medium hover:bg-blue-700 flex items-center justify-center min-h-[44px]"
+            <Link
+              to="/signup"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 text-base font-semibold text-white hover:bg-blue-700"
             >
               Get Started
-            </a>
+            </Link>
           </div>
         </div>
       )}

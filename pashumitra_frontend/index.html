@@ -1,72 +1,52 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" href="./src/assets/Final Logo PashuMitra.png" />
-
-    <!-- Viewport -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Primary Meta Tags -->
-    <title>PashuMitra - Smart Veterinary Healthcare Solution</title>
-    <meta
-      name="description"
-      content="PashuMitra is a smart veterinary healthcare platform for farmers, medical stores, and veterinarians. Track livestock health, manage medicines, request consultations, and improve animal welfare with real-time digital solutions."
-    />
-    <meta
-      name="keywords"
-      content="PashuMitra, veterinary healthcare, livestock management, animal health tracking, medicine ordering system, vet consultation, farmers portal, vet awareness campaigns"
-    />
-    <meta name="author" content="PashuMitra Development Team" />
+    <!-- Icons, manifest, theme -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#2563EB" />
+    <meta name="author" content="PashuMitra project team" />
 
-    <!-- Open Graph / Facebook -->
-    <meta property="og:title" content="PashuMitra - Smart Veterinary Healthcare Solution" />
-    <meta
-      property="og:description"
-      content="A digital platform that connects farmers, doctors, and medical stores for efficient veterinary healthcare and livestock management."
-    />
-    <meta property="og:image" content="./src/assets/Final Logo PashuMitra.png" />
-    <meta property="og:url" content="https://pashumitra.in" />
-    <meta property="og:type" content="website" />
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="PashuMitra - Smart Veterinary Healthcare Solution" />
-    <meta
-      name="twitter:description"
-      content="A platform for digital livestock care, medicine management, and veterinary consultations."
-    />
-    <meta name="twitter:image" content="./src/assets/Final Logo PashuMitra.png" />
-
-    <!-- Robots -->
-    <meta name="robots" content="index, follow" />
-
-    <!-- Theme Color -->
-    <meta name="theme-color" content="#0D9488" />
-
-    <!-- Structured Data (JSON-LD) for SEO) -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "PashuMitra",
-        "url": "https://pashumitra.in",
-        "logo": "https://pashumitra.in/logo.png",
-        "description": "Smart veterinary healthcare platform for farmers, medical stores, and veterinarians.",
-        "foundingDate": "2025",
-        "sameAs": [
-          "https://facebook.com/pashumitra",
-          "https://instagram.com/pashumitra",
-          "https://linkedin.com/company/pashumitra"
-        ]
-      }
-    </script>
+    <!--
+      Default SEO tags. Every tag marked data-seo-static is replaced per route:
+      at build time by scripts/prerender-meta.mjs (from src/seo/routes.js) and at
+      runtime by the <Seo> component, which removes these on mount.
+    -->
+    <title data-seo-static>PashuMitra - Livestock Healthcare Platform for India</title>
+    <meta data-seo-static name="description" content="PashuMitra is a web platform that connects farmers, veterinary doctors and medical stores in India for livestock consultations, medicine search and ordering." />
+    <meta data-seo-static name="robots" content="index, follow, max-image-preview:large" />
+    <link data-seo-static rel="canonical" href="https://pashumitra.vercel.app/" />
+    <link data-seo-static rel="alternate" hreflang="en-IN" href="https://pashumitra.vercel.app/" />
+    <link data-seo-static rel="alternate" hreflang="x-default" href="https://pashumitra.vercel.app/" />
+    <meta data-seo-static property="og:type" content="website" />
+    <meta data-seo-static property="og:site_name" content="PashuMitra" />
+    <meta data-seo-static property="og:locale" content="en_IN" />
+    <meta data-seo-static property="og:title" content="PashuMitra - Livestock Healthcare Platform for India" />
+    <meta data-seo-static property="og:description" content="PashuMitra is a web platform that connects farmers, veterinary doctors and medical stores in India for livestock consultations, medicine search and ordering." />
+    <meta data-seo-static property="og:url" content="https://pashumitra.vercel.app/" />
+    <meta data-seo-static property="og:image" content="https://pashumitra.vercel.app/og-image.png" />
+    <meta data-seo-static property="og:image:width" content="1200" />
+    <meta data-seo-static property="og:image:height" content="630" />
+    <meta data-seo-static name="twitter:card" content="summary_large_image" />
+    <meta data-seo-static name="twitter:title" content="PashuMitra - Livestock Healthcare Platform for India" />
+    <meta data-seo-static name="twitter:description" content="PashuMitra is a web platform that connects farmers, veterinary doctors and medical stores in India for livestock consultations, medicine search and ordering." />
+    <meta data-seo-static name="twitter:image" content="https://pashumitra.vercel.app/og-image.png" />
   </head>
 
   <body>
     <div id="root"></div>
+    <noscript data-seo-static>
+      <main>
+        <h1>PashuMitra</h1>
+        <p>PashuMitra is a web platform that connects farmers, veterinary doctors and medical stores in India. Please enable JavaScript to use it.</p>
+        <p><a href="/">Home</a> | <a href="/about">About</a> | <a href="/contact">Contact</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,40 +1,39 @@
-"use client";
-
+import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import resources from "../../resource";
 
 export default function HeroSection() {
   return (
-    <div className="relative overflow-hidden">
-      <div className="flex flex-col-reverse lg:flex-row items-center min-h-[80vh] w-full">
-        
-        {/* Left: Text Section */}
-        <div
-          className="w-full lg:w-2/5 px-6 lg:px-16 py-12 z-10 bg-white text-center lg:text-left"
-        >
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6">
-            Empowering <br /> The Farmers
+    <section className="bg-white">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-20">
+        <div>
+          <h1 className="text-4xl font-bold leading-tight text-gray-900 sm:text-5xl">
+            Empowering farmers with <span className="text-blue-600">digital care</span>
           </h1>
-          <p className="text-lg md:text-xl text-gray-700 mb-8 max-w-xl mx-auto lg:mx-0">
-            We're bridging the gap between technology and agriculture, helping farmers increase profits and access resources directly.
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-gray-600">
+            PashuMitra is a student-built web platform that helps farmers in India
+            reach veterinary doctors and medicines directly, bridging the gap
+            between technology and agriculture.
           </p>
-          <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-2xl px-8 py-4 text-lg flex items-center mx-auto lg:mx-0">
-            Learn More
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </button>
+          <Link
+            to="/contact"
+            className="mt-8 inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Get in touch
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
         </div>
-
-        {/* Right: Diagonally Clipped Image with 60% Width */}
-        <div className="w-full lg:w-3/5 h-[60vh] lg:h-[80vh] relative">
-          <div
-            className="absolute inset-0 bg-blue-600 bg-cover bg-center"
-            style={{
-              backgroundImage: `url(${resources.About.src})`,
-              clipPath: "polygon(15% 0, 100% 0, 100% 100%, 0% 100%)",
-            }}
-          ></div>
+        <div className="overflow-hidden rounded-xl border border-gray-200">
+          <img
+            src={resources.About.src}
+            alt="Farmers and technology working together"
+            width="1200"
+            height="800"
+            decoding="async"
+            className="aspect-[3/2] w-full object-cover"
+          />
         </div>
       </div>
-    </div>
+    </section>
   );
 }

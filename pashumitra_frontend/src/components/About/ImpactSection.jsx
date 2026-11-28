@@ -1,116 +1,31 @@
-"use client"
+import { ShieldCheck, Eye, Zap, Sprout } from "lucide-react";
 
-import { useEffect, useState, useRef } from "react"
-import { useInView } from "framer-motion"
-import {
-  Stethoscope,
-  PackageCheck,
-  Truck,
-  PhoneCall,
-  CalendarCheck,
-  HeartHandshake,
-  MessageCircleHeart,
-} from "lucide-react"
+const values = [
+  { icon: ShieldCheck, title: "Trust", description: "Registered doctors and stores so you know who you are working with." },
+  { icon: Eye, title: "Transparency", description: "Clear medicine availability and order status, with no middlemen." },
+  { icon: Zap, title: "Speed", description: "Faster access to advice and medicine when animals need care." },
+  { icon: Sprout, title: "Community", description: "Shared resources that help every farming household." },
+];
 
 export default function ImpactSection() {
-  const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, amount: 0.3 })
-
-  const stats = [
-    {
-      icon: Stethoscope,
-      value: 4200,
-      label: "Emergency Consultations",
-      color: "bg-blue-600",
-    },
-    {
-      icon: PackageCheck,
-      value: 9800,
-      label: "Medicines Delivered",
-      color: "bg-green-600",
-    },
-    {
-      icon: Truck,
-      value: 1600,
-      label: "Transport Requests Completed",
-      color: "bg-amber-600",
-    },
-    {
-      icon: PhoneCall,
-      value: 3100,
-      label: "Helpline Calls Assisted",
-      color: "bg-purple-600",
-    },
-    {
-      icon: CalendarCheck,
-      value: 2200,
-      label: "Seasonal Awareness Drives",
-      color: "bg-indigo-600",
-    },
-    {
-      icon: HeartHandshake,
-      value: 1350,
-      label: "Medicine Donations Processed",
-      color: "bg-rose-600",
-    },
-    {
-      icon: MessageCircleHeart,
-      value: 2750,
-      label: "Chats with Experts",
-      color: "bg-teal-600",
-    },
-  ]
-
   return (
-    <section className="py-16 bg-gray-50">
-      <div className="container mx-auto px-4">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-12 text-gray-900">Our Veterinary Impact</h2>
-
-        <div ref={ref} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {stats.map((stat, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-2xl shadow-md p-6 text-center"
-            >
-              <div className={`${stat.color} text-white rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4`}>
-                <stat.icon className="h-8 w-8" />
-              </div>
-              <CountUp
-                target={stat.value}
-                isInView={isInView}
-                className="text-3xl md:text-4xl font-bold text-gray-900 mb-2"
-              />
-              <p className="text-gray-600">{stat.label}</p>
+    <section aria-labelledby="values-title" className="border-t border-gray-200 bg-gray-50 py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <h2 id="values-title" className="mb-10 text-3xl font-bold text-gray-900">
+          What we stand for
+        </h2>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {values.map((v) => (
+            <div key={v.title} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <v.icon size={22} aria-hidden="true" />
+              </span>
+              <h3 className="mb-1 font-semibold text-gray-900">{v.title}</h3>
+              <p className="text-sm text-gray-600">{v.description}</p>
             </div>
           ))}
         </div>
       </div>
     </section>
-  )
-}
-
-function CountUp({ target, isInView, className }) {
-  const [count, setCount] = useState(0)
-
-  useEffect(() => {
-    if (!isInView) return
-
-    let start = 0
-    const duration = 2000
-    const increment = target / (duration / 16)
-
-    const timer = setInterval(() => {
-      start += increment
-      if (start > target) {
-        setCount(target)
-        clearInterval(timer)
-      } else {
-        setCount(Math.floor(start))
-      }
-    }, 16)
-
-    return () => clearInterval(timer)
-  }, [isInView, target])
-
-  return <div className={className}>{count.toLocaleString()}</div>
+  );
 }

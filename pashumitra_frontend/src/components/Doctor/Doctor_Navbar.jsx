@@ -83,9 +83,9 @@ export default function Navbar() {
             <h1 className="m-0">
 <button type="button" onClick={() => navigate("/doctor/home")} className="text-xl font-bold text-blue-700 flex items-center gap-2 min-h-[44px]">
               <img
-                src={resources.Logo.src}
+                src={resources.LogoSmall.src}
                 alt="PashuMitra Logo"
-                className="h-8 w-8"
+                className="h-8 w-8" width="32" height="32"
               />
               <span className="hidden sm:inline">PashuMitra - Doctor Portal</span>
               <span className="sm:hidden">Doctor Portal</span>
@@ -99,7 +99,8 @@ export default function Navbar() {
               <button
                 key={item.name}
                 onClick={() => navigate(item.path)}
-                className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                aria-current={location.pathname === item.path ? "page" : undefined}
+                className={`flex items-center min-h-[44px] px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   location.pathname === item.path
                     ? "bg-blue-600 text-white"
                     : "text-gray-700 hover:text-blue-700 hover:bg-blue-50"
@@ -117,7 +118,7 @@ export default function Navbar() {
             <button
  type="button"
  aria-label="Notifications"
-              className="relative p-2.5 rounded-lg text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+              className="relative min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
               onClick={() => navigate("/doctor/notifications")}
             >
               <Bell className="w-6 h-6" />
@@ -132,7 +133,7 @@ export default function Navbar() {
             <>
               {!isLoggingOut && (
                 <button
-                  className="hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
+                  className="hidden lg:flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
                   onClick={handleLogout}
                 >
                   <LogOut className="w-4 h-4" />
@@ -146,7 +147,7 @@ export default function Navbar() {
               type="button"
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileMenuOpen}
-              className="lg:hidden p-2.5 rounded-lg text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+              className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             >
               {isMobileMenuOpen ? (
@@ -173,7 +174,8 @@ export default function Navbar() {
                       navigate(item.path);
                       setIsMobileMenuOpen(false);
                     }}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                    aria-current={location.pathname === item.path ? "page" : undefined}
+                    className={`flex items-center gap-3 min-h-[44px] px-4 py-3 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       location.pathname === item.path
                         ? "bg-blue-600 text-white"
                         : "text-gray-700 hover:text-blue-700 hover:bg-blue-50"
@@ -187,7 +189,7 @@ export default function Navbar() {
                 {/* Logout */}
                 <button
                   onClick={handleLogout}
-                  className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors mt-2"
+                  className="flex items-center gap-3 min-h-[44px] px-4 py-3 rounded-lg text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors mt-2"
                 >
                   <LogOut className="w-4 h-4" />
                   Logout

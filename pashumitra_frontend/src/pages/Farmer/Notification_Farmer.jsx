@@ -19,7 +19,7 @@ export default function NotificationsPage() {
   const [query, setQuery] = useState("");
   const storedId = typeof window !== "undefined" ? localStorage.getItem("userId") : null;
 
-  // ✅ Fetch notifications from backend
+  // Fetch notifications from backend
   useEffect(() => {
     if (!storedId) return;
 
@@ -39,7 +39,7 @@ export default function NotificationsPage() {
     fetchNotifications();
   }, [storedId]);
 
-  // ✅ Mark one notification as read
+  // Mark one notification as read
   const markAsRead = async (id) => {
     if (!storedId) return;
 
@@ -62,7 +62,7 @@ export default function NotificationsPage() {
     }
   };
 
-  // ✅ Mark all as read
+  // Mark all as read
   const markAllRead = async () => {
     if (!storedId) return;
 
@@ -85,7 +85,7 @@ export default function NotificationsPage() {
     }
   };
 
-  // ✅ Delete one
+  // Delete one
   const deleteNotification = async (id) => {
     try {
       await axios.delete(`${API_BASE_URL}/api/notifications/${id}`);
@@ -98,7 +98,7 @@ export default function NotificationsPage() {
     }
   };
 
-  // 🔍 Search + Filter
+  // Search + Filter
   const filtered = notifications
     .filter((n) => (filter === "all" ? true : n.type === filter))
     .filter(

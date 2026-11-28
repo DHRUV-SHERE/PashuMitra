@@ -1,42 +1,5 @@
-"use client";
-
-import { motion } from "framer-motion";
-import {
-  Search,
-  User,
-  Bell,
-  Umbrella,
-  Sun,
-  Snowflake,
-  AlertTriangle,
-  CheckCircle,
-} from "lucide-react";
-import Hero from "../../components/Farmer/Home/Hero";
-import NewsSection from "../../components/Farmer/Home/news-section";
-import TestimonialsSection from "../../components/Farmer/Home/testomonial-section";
-import StatsSection from "../../components/Farmer/Home/state-section";
-import FarmerSteps from "../../components/Farmer/Home/farmer-demonstration-steps";
-
-const veterinarians = [
-  {
-    id: 1,
-    name: "Dr. Selmon Johnson",
-    specialty: "Large Animal Medicine",
-    experience: "15+ years",
-  },
-  {
-    id: 2,
-    name: "Dr. Fernandiz",
-    specialty: "Livestock Health",
-    experience: "12+ years",
-  },
-  {
-    id: 3,
-    name: "Dr. Ravi Gupta",
-    specialty: "Rural Veterinary Care",
-    experience: "10+ years",
-  },
-];
+import { Umbrella, Sun, Snowflake, AlertTriangle, CheckCircle } from "lucide-react";
+import FarmerDashboard from "../../components/Farmer/Dashboard/FarmerDashboard";
 
 const seasonalGuides = [
   {
@@ -106,243 +69,58 @@ const seasonalGuides = [
   },
 ];
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.2,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: "easeOut",
-    },
-  },
-};
-
-const cardHoverVariants = {
-  hover: {
-    scale: 1.02,
-    transition: {
-      duration: 0.3,
-      ease: "easeInOut",
-    },
-  },
-};
 
 export default function FarmerCareHomepage() {
-  const features = [
-    {
-      icon: Search,
-      title: "Find Medicine",
-      description:
-        "Search for veterinary medicines by name, type, or condition. Find the right treatment for your animals.",
-      color: "bg-blue-50 text-blue-600",
-    },
-    {
-      icon: User,
-      title: "Expert Consultation",
-      description:
-        "Connect with qualified veterinarians for professional advice and treatment plans.",
-      color: "bg-green-50 text-green-600",
-    },
-    {
-      icon: Bell,
-      title: "Community Support",
-      description:
-        "Access community medicine bank and share resources with fellow farmers.",
-      color: "bg-purple-50 text-purple-600",
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <Hero />
-      <StatsSection />
+    <div className="min-h-screen bg-gray-50 pb-6">
+      <FarmerDashboard />
 
-      {/* Features Section */}
-      <section className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {features.map((feature, index) => (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.2 }}
-                viewport={{ once: true }}
-                whileHover={{ y: -5 }}
-                className="bg-white rounded-xl p-8 shadow-sm hover:shadow-md transition-all duration-300"
-              >
-                <div
-                  className={`w-16 h-16 rounded-full ${feature.color} flex items-center justify-center mb-6`}
-                >
-                  <feature.icon className="h-8 w-8" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-4 mt-2">
+        <h2 className="text-lg font-semibold text-gray-900">Season care guide</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {seasonalGuides.map((guide) => {
+            const IconComponent = guide.icon;
+            return (
+              <div key={guide.id} className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className={`w-10 h-10 rounded-lg flex items-center justify-center ${guide.bgColor}`}>
+                    <IconComponent size={20} className={guide.iconColor} aria-hidden="true" />
+                  </span>
+                  <h3 className="text-base font-semibold text-gray-900">{guide.season}</h3>
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                  {feature.title}
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  {feature.description}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          {/* Meet Our Expert Veterinarians Section */}
-          <motion.section
-            initial="hidden"
-            animate="visible"
-            variants={containerVariants}
-            className="mb-16"
-          >
-            <motion.h2
-              variants={itemVariants}
-              className="text-3xl md:text-4xl font-bold text-gray-900 text-center mb-12"
-            >
-              Meet Our Expert Veterinarians
-            </motion.h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {veterinarians.map((vet, index) => (
-                <motion.div
-                  key={vet.id}
-                  variants={itemVariants}
-                  whileHover="hover"
-                  className="bg-white rounded-xl shadow-lg p-6 text-center border border-gray-200"
-                >
-                  <motion.div
-                    variants={cardHoverVariants}
-                    className="flex flex-col items-center"
-                  >
-                    {/* Number Badge instead of Image */}
-                    <div className="w-20 h-20 rounded-full bg-yellow-100 flex items-center justify-center mb-4 border-4 border-yellow-200">
-                      <span className="text-2xl font-bold text-blue-600">
-                        {index + 1}
-                      </span>
-                    </div>
-
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                      {vet.name}
-                    </h3>
-                    <p className="text-blue-600 font-medium mb-2">
-                      {vet.specialty}
-                    </p>
-                    <p className="text-gray-600 text-sm">{vet.experience}</p>
-                  </motion.div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.section>
-
-          {/* Seasonal Animal Health Guide Section */}
-          <motion.section
-            initial="hidden"
-            animate="visible"
-            variants={containerVariants}
-          >
-            <motion.h2
-              variants={itemVariants}
-              className="text-3xl md:text-4xl font-bold text-gray-900 text-center mb-12"
-            >
-              Seasonal Animal Health Guide
-            </motion.h2>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {seasonalGuides.map((guide) => {
-                const IconComponent = guide.icon;
-                return (
-                  <motion.div
-                    key={guide.id}
-                    variants={itemVariants}
-                    whileHover="hover"
-                    className={`${guide.bgColor} ${guide.borderColor} border rounded-xl p-6 shadow-lg`}
-                  >
-                    <motion.div variants={cardHoverVariants}>
-                      {/* Header */}
-                      <div className="flex items-center mb-6">
-                        <IconComponent
-                          className={`w-8 h-8 ${guide.iconColor} mr-3`}
-                        />
-                        <h3 className="text-xl font-semibold text-gray-900">
-                          {guide.season}
-                        </h3>
-                      </div>
-
-                      {/* Common Symptoms */}
-                      <div className="mb-6">
-                        <div className="flex items-center mb-3">
-                          <AlertTriangle className="w-5 h-5 text-red-500 mr-2" />
-                          <h4 className="font-semibold text-gray-900">
-                            Common Symptoms
-                          </h4>
-                        </div>
-                        <ul className="space-y-2">
-                          {guide.symptoms.map((symptom, index) => (
-                            <motion.li
-                              key={index}
-                              initial={{ opacity: 0, x: -10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: index * 0.1 }}
-                              className="text-gray-700 text-sm flex items-start"
-                            >
-                              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-2 mr-2 flex-shrink-0"></span>
-                              {symptom}
-                            </motion.li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* Prevention Tips */}
-                      <div>
-                        <div className="flex items-center mb-3">
-                          <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
-                          <h4 className="font-semibold text-gray-900">
-                            Prevention Tips
-                          </h4>
-                        </div>
-                        <ul className="space-y-2">
-                          {guide.prevention.map((tip, index) => (
-                            <motion.li
-                              key={index}
-                              initial={{ opacity: 0, x: -10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: index * 0.1 + 0.3 }}
-                              className="text-gray-700 text-sm flex items-start"
-                            >
-                              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-2 mr-2 flex-shrink-0"></span>
-                              {tip}
-                            </motion.li>
-                          ))}
-                        </ul>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </motion.section>
+                <div className="mb-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle className="w-4 h-4 text-red-500" aria-hidden="true" />
+                    <h4 className="text-sm font-semibold text-gray-900">Common symptoms</h4>
+                  </div>
+                  <ul className="space-y-1.5">
+                    {guide.symptoms.map((x) => (
+                      <li key={x} className="text-gray-700 text-sm flex items-start">
+                        <span className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-2 mr-2 shrink-0"></span>
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <CheckCircle className="w-4 h-4 text-green-600" aria-hidden="true" />
+                    <h4 className="text-sm font-semibold text-gray-900">Prevention tips</h4>
+                  </div>
+                  <ul className="space-y-1.5">
+                    {guide.prevention.map((x) => (
+                      <li key={x} className="text-gray-700 text-sm flex items-start">
+                        <span className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-2 mr-2 shrink-0"></span>
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-      {/* Farmer Steps Section */}
-      <FarmerSteps />
-
-      <NewsSection />
-
-      <TestimonialsSection />
     </div>
   );
 }

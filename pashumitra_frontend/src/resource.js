@@ -1,29 +1,34 @@
 import Logo from './assets/Final Logo PashuMitra.png';
-import About from './assets/About.png';
-import ContactHero from './assets/Contact Us.png';
-import FarmerLogo from './assets/FarmerLogo.jpg'
-import MedicalStoreLogo from './assets/MedicalStoreLogo.jpg'
-import VaternityLogo from './assets/VaternityLogo.jpeg'
-import Farmer_Hero_1 from './assets/Farmer_Hero_1.jpg';
-import Farmer_Hero_2 from './assets/Farmer_Hero_2.jpg';
-import Farmer_Hero_3 from './assets/Farmer_Hero_3.jpg';
-import Common_Hero_1 from './assets/Common_Hero_1.jpg';
+import LogoSmall from './assets/LogoSmall.webp';
+import About from './assets/About.webp';
+import ContactHero from './assets/Contact Us.webp';
+import FarmerLogo from './assets/FarmerLogo.webp'
+import MedicalStoreLogo from './assets/MedicalStoreLogo.webp'
+import VaternityLogo from './assets/VaternityLogo.webp'
+import Farmer_Hero_1 from './assets/Farmer_Hero_1.webp';
+import Farmer_Hero_2 from './assets/Farmer_Hero_2.webp';
+import Farmer_Hero_3 from './assets/Farmer_Hero_3.webp';
+import Common_Hero_1 from './assets/Common_Hero_1.webp';
 import Common_Hero_2 from './assets/Common_Hero_2.webp';
 import customVerificationMark from './assets/Verified.png'
 import CustomLoader from './assets/CustomLoader.gif';
-import Jeet from './assets/Doctor/Jeet.jpg';
-import Herin from './assets/Doctor/Herin.jpg';
-import Dhruv from './assets/Doctor/Dhruv.jpg';
-import DoctorWithCow from './assets/Doctor/DoctorWithCow.png';
-import DigitalHealthMonitoring from './assets/Doctor/DigitalHealthMonitoring.jpg';
-import SeasonalVaccination from './assets/Doctor/SeasonalVaccination.png';
-import EarlyMastitisDetection from './assets/Doctor/EarlyMastitisDetection.png';
-import Trasportation from './assets/store/Transportation.png';
+import Jeet from './assets/Doctor/Jeet.webp';
+import Herin from './assets/Doctor/Herin.webp';
+import Dhruv from './assets/Doctor/Dhruv.webp';
+import DoctorWithCow from './assets/Doctor/DoctorWithCow.webp';
+import DigitalHealthMonitoring from './assets/Doctor/DigitalHealthMonitoring.webp';
+import SeasonalVaccination from './assets/Doctor/SeasonalVaccination.webp';
+import EarlyMastitisDetection from './assets/Doctor/EarlyMastitisDetection.webp';
+import Trasportation from './assets/store/Transportation.webp';
 
 const resources = {
     Logo: {
         src: Logo,
         alt: 'Logo',
+    },
+    LogoSmall: {
+        src: LogoSmall,
+        alt: 'PashuMitra logo',
     },
     About: {
         src: About,

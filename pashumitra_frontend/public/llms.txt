@@ -1,0 +1,23 @@
+# PashuMitra
+
+> PashuMitra is a web platform that connects farmers, veterinary doctors and medical stores in India so livestock owners can consult doctors, find veterinary medicines at nearby stores and order them. It is an academic project built by students of U.V. Patel College of Engineering, Ganpat University, Mehsana, Gujarat. Creating an account is free.
+
+PashuMitra has three kinds of users: farmers, veterinary doctors and medical stores. The logged-in portals (/farmer, /doctor, /medicalstore) are private and not meant for indexing; the pages below are public.
+
+## Main pages
+
+- [Home](https://pashumitra.vercel.app/): What PashuMitra is, how it works for each role, what you can do on the platform, and frequently asked questions.
+- [About PashuMitra](https://pashumitra.vercel.app/about): Who builds PashuMitra, the services it offers and the values behind it.
+- [Contact PashuMitra](https://pashumitra.vercel.app/contact): Email, phone numbers, location, message form and answers to common support questions.
+
+## Sign up
+
+- [Choose a role](https://pashumitra.vercel.app/signup): Overview of the three account types.
+- [Farmer sign up](https://pashumitra.vercel.app/signup/farmer): Create a farmer account to consult doctors, search medicines and order them.
+- [Veterinary doctor sign up](https://pashumitra.vercel.app/signup/doctor): Register as a veterinary doctor to answer consultation requests and share awareness posts.
+- [Medical store sign up](https://pashumitra.vercel.app/signup/store): Register a medical store to list medicine inventory and fulfil farmer requests.
+
+## Optional
+
+- [Full description for language models](https://pashumitra.vercel.app/llms-full.txt): Longer factual description of the platform, how it works step by step, and FAQ.
+- [Sitemap](https://pashumitra.vercel.app/sitemap.xml): List of public pages.

@@ -18,6 +18,7 @@ import {
   Star,
   Calendar,
   Clock as ClockIcon,
+  Loader2,
 } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
@@ -418,7 +419,7 @@ export default function MedicineRequests() {
       case "high":
         return "text-red-600 bg-red-50 border-red-200";
       case "medium":
-        return "text-yellow-600 bg-yellow-50 border-yellow-200";
+        return "text-amber-700 bg-amber-50 border-amber-200";
       case "low":
         return "text-green-600 bg-green-50 border-green-200";
       default:
@@ -429,16 +430,16 @@ export default function MedicineRequests() {
   const getStatusColor = (status) => {
     switch (status) {
       case "pending":
-        return "text-blue-600 bg-blue-50 border-blue-200";
+        return "text-amber-700 bg-amber-50 border-amber-200";
       case "approved":
       case "accepted":
         return "text-green-600 bg-green-50 border-green-200";
       case "rejected":
         return "text-red-600 bg-red-50 border-red-200";
       case "completed":
-        return "text-purple-600 bg-purple-50 border-purple-200";
+        return "text-green-600 bg-green-50 border-green-200";
       case "transferred":
-        return "text-orange-600 bg-orange-50 border-orange-200";
+        return "text-blue-600 bg-blue-50 border-blue-200";
       default:
         return "text-gray-600 bg-gray-50 border-gray-200";
     }
@@ -874,12 +875,12 @@ export default function MedicineRequests() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-gray-50">
       {transferModal.open && <TransferModal />}
 
-      <div className="mx-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 mb-8">
+        <div className="flex flex-col gap-4">
           <h1
             className="text-2xl font-semibold text-gray-900"
           >
@@ -895,7 +896,7 @@ export default function MedicineRequests() {
                 <button
                   key={tab}
                   onClick={() => setActiveFilter(tab)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                  className={`min-h-[44px] px-4 rounded-md text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     activeFilter === tab
                       ? "bg-blue-600 text-white shadow-sm"
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
@@ -914,7 +915,7 @@ export default function MedicineRequests() {
                 <button
                   key={type}
                   onClick={() => setActiveType(type)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                  className={`min-h-[44px] px-4 rounded-md text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                     activeType === type
                       ? "bg-purple-600 text-white shadow-sm"
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
@@ -928,26 +929,26 @@ export default function MedicineRequests() {
         </div>
 
         {/* Statistics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white p-4 rounded-lg shadow-sm border text-center">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
             <div className="text-2xl font-bold text-gray-900">
               {allRequests.length}
             </div>
             <div className="text-sm text-gray-600">Total Requests</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border text-center">
+          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
             <div className="text-2xl font-bold text-yellow-600">
               {allRequests.filter((r) => r.status === "pending").length}
             </div>
             <div className="text-sm text-gray-600">Pending</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border text-center">
+          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
             <div className="text-2xl font-bold text-blue-600">
               {allRequests.filter((r) => r.type === "regular").length}
             </div>
             <div className="text-sm text-gray-600">Regular Orders</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border text-center">
+          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 text-center">
             <div className="text-2xl font-bold text-purple-600">
               {allRequests.filter((r) => r.type === "community").length}
             </div>
@@ -957,8 +958,9 @@ export default function MedicineRequests() {
 
         {/* Loading State */}
         {loading && (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div role="status" className="flex justify-center items-center gap-3 py-12 text-gray-500">
+            <Loader2 className="animate-spin" size={20} aria-hidden="true" />
+            <span className="text-sm">Loading requests...</span>
           </div>
         )}
 
@@ -968,7 +970,7 @@ export default function MedicineRequests() {
             {filteredRequests.map((request, index) => (
               <div
                 key={`${request.type}-${request.id}`}
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
+                className="bg-white rounded-xl shadow-sm border border-gray-200 p-5"
               >
                 {/* Header with user info and badges */}
                 <div className="flex items-start justify-between mb-4">
@@ -1196,7 +1198,7 @@ export default function MedicineRequests() {
                                   new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
                                 ) // 7 days from now
                         }
-                        className="flex-1 flex items-center justify-center gap-2 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-2 bg-green-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-green-700 transition-colors"
                       >
                         <Check size={16} />
                         Accept
@@ -1207,7 +1209,7 @@ export default function MedicineRequests() {
                             ? handleRejectCommunity(request.id)
                             : handleRejectRegular(request.id)
                         }
-                        className="flex-1 flex items-center justify-center gap-2 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-2 bg-red-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-red-700 transition-colors"
                       >
                         <X size={16} />
                         Reject
@@ -1218,7 +1220,7 @@ export default function MedicineRequests() {
                         onClick={() => {
                           setTransferModal({ open: true, order: request });
                         }}
-                        className="w-full flex items-center justify-center gap-2 bg-orange-600 text-white py-2 px-4 rounded-lg hover:bg-orange-700 transition-colors"
+                        className="w-full flex items-center justify-center gap-2 bg-orange-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-orange-700 transition-colors"
                       >
                         <Truck size={16} />
                         Transfer to Another Store
@@ -1274,7 +1276,7 @@ export default function MedicineRequests() {
                         onClick={() =>
                           handleCompleteOrder(request.id, request.type)
                         }
-                        className="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium"
+                        className="w-full bg-purple-600 text-white min-h-[44px] px-4 rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium"
                       >
                         Mark as Completed
                       </button>
@@ -1291,7 +1293,7 @@ export default function MedicineRequests() {
                           toast.error("Contact information not available");
                         }
                       }}
-                      className="w-full flex items-center justify-center gap-2 border border-blue-600 text-blue-600 py-2 px-4 rounded-lg hover:bg-blue-50 transition-colors text-sm font-medium"
+                      className="w-full flex items-center justify-center gap-2 border border-blue-600 text-blue-600 min-h-[44px] px-4 rounded-lg hover:bg-blue-50 transition-colors text-sm font-medium"
                     >
                       <Phone size={16} />
                       Contact Farmer

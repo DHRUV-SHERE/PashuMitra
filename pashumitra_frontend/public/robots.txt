@@ -1,11 +1,78 @@
-# Allow all search engines to crawl the website
+# PashuMitra - public pages are open to search engines and AI crawlers.
+# Logged-in portals and API-like paths are not for indexing.
+
 User-agent: *
 Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
 
-# Block sensitive API routes (optional for security)
-Disallow: /api/
-Disallow: /admin/
-Disallow: /dashboard/
+# Search engines
+User-agent: Googlebot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
 
-# Sitemap Location
-Sitemap: https://pashumitra.in/sitemap.xml
+User-agent: Bingbot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+# AI search and assistant crawlers
+User-agent: GPTBot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /farmer/
+Disallow: /doctor/
+Disallow: /medicalstore/
+
+Sitemap: https://pashumitra.vercel.app/sitemap.xml
